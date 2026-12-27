@@ -475,24 +475,26 @@ function progressChart(exId) {
   const step = (vals, y) => pts.map((p, i) => (i ? `H${f(x(p, i))}V${f(y(vals[i]))}` : `M${f(x(p, i))} ${f(y(vals[i]))}`)).join('');
   const main = pts.map((p) => (lv ? (p.level ?? 0) + 1 : p.weight));
   const reps = pts.map((p) => p.top);
-  const y1 = band(main, 24, 58), y2 = band(reps, 92, 118);
+  const y1 = band(main, 32, 62), y2 = band(reps, 106, 126);
   const n = pts.length - 1;
   const lastX = f(x(pts[n], n));
   const mainTxt = (v) => (lv ? `Stufe ${v}` : v ? `${String(v).replace('.', ',')} kg` : 'ohne');
   const day = (t) => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
-  const svg = `<svg class="chart" viewBox="0 0 ${W} 146" role="img" aria-label="Verlauf: ${lv ? 'Stufe' : 'Gewicht'} und Wiederholungen">
+  const svg = `<svg class="chart" viewBox="0 0 ${W} 154" role="img" aria-label="Verlauf: ${lv ? 'Stufe' : 'Gewicht'} und Wiederholungen">
     <text x="${L}" y="12">${lv ? 'Stufe' : 'Gewicht'}</text>
-    <line class="grid" x1="${L}" x2="${R}" y1="66" y2="66"/>
+    <text x="${L}" y="${f(y1(main[0]) - 7)}">${mainTxt(main[0])}</text>
+    <line class="grid" x1="${L}" x2="${R}" y1="70" y2="70"/>
     <path class="line" d="${step(main, y1)}"/>
     <circle class="dot" cx="${lastX}" cy="${f(y1(main[n]))}" r="4"/>
     <text class="val" x="${R + 10}" y="${f(y1(main[n]) + 4)}">${mainTxt(main[n])}</text>
-    <text x="${L}" y="84">Wdh. im besten Satz</text>
-    <line class="grid" x1="${L}" x2="${R}" y1="126" y2="126"/>
+    <text x="${L}" y="88">Wdh. im besten Satz</text>
+    <text x="${L}" y="${f(y2(reps[0]) - 7)}">${Number(reps[0])}</text>
+    <line class="grid" x1="${L}" x2="${R}" y1="134" y2="134"/>
     <path class="line reps" d="${step(reps, y2)}"/>
     <circle class="dot reps" cx="${lastX}" cy="${f(y2(reps[n]))}" r="4"/>
     <text class="val" x="${R + 10}" y="${f(y2(reps[n]) + 4)}">${Number(reps[n])}</text>
-    <text x="${L}" y="141">${day(t0)}</text>
-    <text x="${R}" y="141" text-anchor="end">${day(t1)}</text>
+    <text x="${L}" y="150">${day(t0)}</text>
+    <text x="${R}" y="150" text-anchor="end">${day(t1)}</text>
   </svg>`;
   const b = bests().get(exId);
   const top = Math.max(...main);
