@@ -1,7 +1,10 @@
-// Welche Übungen schon echte (KI-)Bilder haben: Übungs-ID → Anzahl der Bilder.
-// Dateien liegen in img/exercises/<id>-1.webp, <id>-2.webp, …
-// Die Anzahl muss zu `poses` der Übung in data/exercises.js passen.
-// Übungen, die hier fehlen, zeigen die gezeichnete Platzhalter-Figur.
+// Welche Übungen schon echte (KI-)Bilder haben: Übungs-ID bzw. Bild-Schlüssel → Anzahl der Bilder.
+// Die Anzahl muss zu `poses` der Übung (bzw. der Stufe) in data/exercises.js passen.
+// Zwei Trainingsmodelle (Einstellung „Trainingsmodell“):
+//   IMAGES   – Mann: img/exercises/<id>-1.webp, <id>-2.webp, …   (im Precache von sw.js)
+//   IMAGES_W – Frau: img/exercises/w/<id>-1.webp, <id>-2.webp, … (nicht im Precache; die App lädt sie nach,
+//              wenn „Frau“ gewählt ist, siehe warmModelImages in js/figure.js)
+// Fehlt ein Bild im gewählten Modell, zeigt die App das andere Modell, fehlt beides, die Platzhalter-Figur.
 export const IMAGES = {
   'deadlift': 2,
   'goblet-squat': 2,
@@ -68,4 +71,8 @@ export const IMAGES = {
   'overhead-carry': 2,
   'half-getup': 3,
   'bulgarian-split-squat': 2,
+};
+
+// Frau: gleiche Schlüssel und Anzahlen wie oben, Dateien unter img/exercises/w/
+export const IMAGES_W = {
 };

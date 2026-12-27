@@ -1,6 +1,6 @@
-import { EXERCISES, EX, CATEGORIES, PACK_HINT } from '../data/exercises.js';
+import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
-import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
+import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady } from './figure.js';
 import { get, update, save, exState, bells, programProgress, resetAll, loadLive, clearLive } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor } from './workout.js';
@@ -40,6 +40,45 @@ const dateStr = (iso) => new Date(iso).toLocaleDateString('de-DE', { weekday: 's
 const mins = (s) => `${Math.round(s / 60)} min`;
 // Stufe als Text (Index → „Stufe 3“)
 const stufe = (lv) => `Stufe ${lv + 1}`;
+const gearName = (id) => GEAR.find((g) => g.id === id)?.name ?? '';
+const MODEL_OPTS = [['m', 'Mann'], ['w', 'Frau']];
+
+/** Auswahl „Trainingsmodell: Mann · Frau“ (Einrichtung, Einstellungen, Planseite). Erst sichtbar, wenn alle Frauenbilder da sind. */
+function modelHtml() {
+  if (!womanReady()) return '';
+  const cur = get().settings.model;
+  return `<div class="seg two" id="model" role="group" aria-label="Trainingsmodell">${MODEL_OPTS.map(([k, t]) => `<button data-model="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>`;
+}
+
+function bindModel(root = document, onChange = null) {
+  if (!$('#model', root)) return;
+  $('#model', root).onclick = (e) => {
+    const b = e.target.closest('[data-model]');
+    if (!b) return;
+    update((s) => (s.settings.model = b.dataset.model));
+    $('#model', root).querySelectorAll('[data-model]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    warmModelImages();
+    onChange?.();
+  };
+}
+
+/** Pilates-Hilfsmittel als Chips (die Matte ist immer dabei). */
+function gearHtml() {
+  const g = get().profile.gear;
+  return `<div class="chips" id="gear" role="group" aria-label="Pilates-Hilfsmittel"><span class="chip on fixed">Matte</span>${GEAR.map((x) => `<button class="chip ${g.includes(x.id) ? 'on' : ''}" data-gear="${x.id}" aria-pressed="${g.includes(x.id)}">${x.name}</button>`).join('')}</div>`;
+}
+
+function bindGear(root = document) {
+  $('#gear', root).onclick = (e) => {
+    const b = e.target.closest('[data-gear]');
+    if (!b) return;
+    const id = b.dataset.gear;
+    update((s) => (s.profile.gear = s.profile.gear.includes(id) ? s.profile.gear.filter((x) => x !== id) : [...s.profile.gear, id]));
+    const on = get().profile.gear.includes(id);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  };
+}
 
 // ---------------- Router ----------------
 
@@ -554,17 +593,20 @@ function renderProgram(pid) {
     <p class="muted small">${p.level} · ${p.weeks ? `${p.weeks} Wochen · ` : ''}${p.perWeek}× pro Woche</p></header>
     <p>${p.description}</p>
     ${p.more ? `<details class="more"><summary>Mehr dazu</summary><p>${p.more}</p></details>` : ''}
+    ${p.safety ? `<p class="muted small">${p.safety}</p>` : ''}
+    ${womanReady() ? `<div class="plan-model"><span class="muted small">Modell</span>${modelHtml()}</div>` : ''}
     ${st.activeProgram === pid ? '<p class="badge">Das ist dein aktiver Plan</p>' : `<button class="btn primary" id="activate">Als aktiven Plan wählen</button>`}
     ${dayNote && st.activeProgram === pid ? `<p class="note muted small" id="daynote">${dayNote}</p>` : ''}
     ${p.workouts.map((w, i) => `
       <section class="card">
         <div class="row-between"><h2>${w.name}</h2><small class="muted">ca. ${estimateMinutes(forWeek(w, planWeek(p, pr.done)))} min</small></div>
-        ${workoutList(w, true)}
+        ${workoutList(forWeek(w, null), true)}
         <button class="btn" data-start="${i}">Diese Einheit starten</button>
       </section>`).join('')}
     ${pr.done ? `<button class="link" id="reset">Fortschritt in diesem Plan zurücksetzen (${pr.done} Einheiten)</button>` : ''}
   `;
   dayNote = ''; // nur einmal zeigen
+  bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // Bilder der Seite sofort im neuen Modell
   $('#activate') && ($('#activate').onclick = () => {
     update((s) => activateProgram(s, pid));
     route();
@@ -608,7 +650,8 @@ function renderExercise(id) {
   const cur = exAt(id, lv); // Stufen-Übung: Bilder der aktuellen Stufe
   const hist = get().history.flatMap((h) => h.entries.filter((en) => en.ex === id && en.sets?.length).map((en) => ({ ...en, date: h.date }))).slice(0, 8);
   view().innerHTML = `
-    <header class="top"><a href="#/uebungen" class="back">‹ Zurück</a><h1>${e.name}</h1><p class="muted small">${e.en} · ${e.muscles}</p></header>
+    <header class="top"><a href="#/uebungen" class="back">‹ Zurück</a><h1>${e.name}</h1><p class="muted small">${e.en} · ${e.muscles}</p>
+    ${e.gear ? `<p class="muted small">Mit ${gearName(e.gear)}. ${get().profile.gear.includes(e.gear) ? '' : `Ohne ${gearName(e.gear)} nimmt der Trainer: ${EX[e.mat].name}.`}</p>` : ''}</header>
     ${visualHtml(cur, { size: 'lg' })}
     ${filmstripHtml(cur)}
     ${e.levels ? `<section class="card"><h3>Stufen</h3>
@@ -791,31 +834,52 @@ function dayEditor(container, onChange) {
 
 function renderSetup() {
   view().innerHTML = `
-    <header class="top center"><div class="logo">${ICON.kettlebell}</div><h1>Kettlebell Coach</h1><p class="muted">Dein persönlicher Trainer für Kettlebell-Training. Drei kurze Fragen, dann geht's los.</p></header>
+    <header class="top center"><div class="logo">${ICON.kettlebell}</div><h1>Kettlebell Coach</h1><p class="muted">Dein persönlicher Trainer für Kettlebell-Training. Ein paar kurze Fragen, dann geht's los.</p></header>
     <section class="card"><h3>1. Welche Kettlebells hast du?</h3>
       <div id="bells"></div>
       <label class="toggle nokb"><span>Ich starte ohne Kettlebell</span><input type="checkbox" id="nokb"><i></i></label>
-      <p class="muted small" id="nokb-info" hidden>Du startest mit dem Plan „Körpergewicht“: Boden, Wand und ein Rucksack genügen. Kettlebells kannst du später in den Einstellungen eintragen.</p>
+      <div id="nokb-box" hidden>
+        <div class="seg two" id="start-plan" role="group" aria-label="Plan ohne Kettlebell">${[['koerpergewicht', 'Körpergewicht'], ['pilates', 'Pilates']].map(([k, t], i) => `<button data-plan="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
+        <p class="muted small" id="nokb-info">Du startest mit dem Plan „Körpergewicht“: Boden, Wand und ein Rucksack genügen. Kettlebells kannst du später in den Einstellungen eintragen.</p>
+        <div id="gear-box" hidden><p class="muted small">Eine Matte genügt. Was hast du außerdem?</p>${gearHtml()}</div>
+      </div>
     </section>
     <section class="card"><h3>2. An welchen Tagen willst du trainieren?</h3><p class="muted small">2–3 Tage mit Pause dazwischen sind für den Anfang ideal.</p><div id="days"></div></section>
     <section class="card"><h3>3. Was sind deine Ziele?</h3><div class="chips" id="goals">${GOALS.map(([id, n]) => `<button class="chip ${get().profile.goals.includes(id) ? 'on' : ''}" data-g="${id}">${n}</button>`).join('')}</div></section>
+    ${womanReady() ? `<section class="card"><h3>4. Wer soll die Übungen zeigen?</h3>${modelHtml()}<p class="muted small">Gilt für alle Übungsbilder. Ändern kannst du das jederzeit unter Mehr oder auf jeder Planseite.</p></section>` : ''}
     <section class="card note" id="reco"><b>Empfehlung:</b> Starte mit <b>„Grundlagen: Technik & Basis“</b> (4 Wochen). Danach Kraft oder Kondition – Mobilität passt jederzeit dazu.</section>
     <button class="btn primary xl" id="done">Los geht's</button>
     <p class="disclaimer">Training auf eigene Verantwortung. Bei Bluthochdruck, Herz-Kreislauf-Erkrankungen, Schwangerschaft, akuten Rücken- oder Schulterbeschwerden vorher ärztlich abklären lassen. Wenn möglich, die Grundübungen einmal von einer Trainerin oder einem Trainer prüfen lassen.</p>`;
   bellEditor($('#bells'));
+  bindGear();
+  bindModel();
   let noKb = false;
+  let plan = 'koerpergewicht'; // Plan ohne Kettlebell: Körpergewicht oder Pilates
   let daysTouched = false;
   dayEditor($('#days'), () => (daysTouched = true));
-  $('#nokb').onchange = (e) => {
-    noKb = e.target.checked;
+  const NOKB_INFO = {
+    koerpergewicht: 'Du startest mit dem Plan „Körpergewicht“: Boden, Wand und ein Rucksack genügen. Kettlebells kannst du später in den Einstellungen eintragen.',
+    pilates: 'Du startest mit dem Plan „Pilates“: 3 ruhige Einheiten pro Woche auf der Matte, je etwa 20 bis 25 Minuten.',
+  };
+  const sync = () => {
     $('#bells').hidden = noKb;
-    $('#nokb-info').hidden = !noKb;
+    $('#nokb-box').hidden = !noKb;
     $('#reco').hidden = noKb;
+    $('#nokb-info').textContent = NOKB_INFO[plan];
+    $('#gear-box').hidden = plan !== 'pilates';
     // Körpergewicht-Plan: seine 4 Tage vorschlagen, solange die Tage noch nicht von Hand gewählt sind
     if (!daysTouched) {
-      update((s) => (s.profile.days = noKb ? [...PROGRAM.koerpergewicht.days] : [...DEFAULT_DAYS]));
+      update((s) => (s.profile.days = noKb && PROGRAM[plan].days ? [...PROGRAM[plan].days] : [...DEFAULT_DAYS]));
       dayEditor($('#days'), () => (daysTouched = true));
     }
+  };
+  $('#nokb').onchange = (e) => { noKb = e.target.checked; sync(); };
+  $('#start-plan').onclick = (e) => {
+    const b = e.target.closest('[data-plan]');
+    if (!b) return;
+    plan = b.dataset.plan;
+    $('#start-plan').querySelectorAll('[data-plan]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    sync();
   };
   $('#goals').onclick = (e) => {
     const b = e.target.closest('[data-g]');
@@ -827,9 +891,9 @@ function renderSetup() {
   $('#done').onclick = () => {
     update((s) => {
       s.profile.onboarded = true;
-      s.activeProgram = noKb ? 'koerpergewicht' : 'grundlagen';
+      s.activeProgram = noKb ? plan : 'grundlagen';
       s.ex = {};
-      if (noKb) s.profile.kbDays = [...DEFAULT_DAYS]; // Wechsel zu einem Kettlebell-Plan: Mo, Mi, Fr
+      if (noKb && PROGRAM[plan].days) s.profile.kbDays = [...DEFAULT_DAYS]; // Wechsel zu einem Kettlebell-Plan: Mo, Mi, Fr
     });
     location.hash = '#/heute';
   };
@@ -847,6 +911,10 @@ function renderSettings() {
       </div>
       <p class="muted small" id="cal-msg" aria-live="polite"></p>
     </section>
+    ${womanReady() ? `<section class="card"><h3>Trainingsmodell</h3>${modelHtml()}
+      <p class="muted small">Für alle Übungsbilder, auch auf jeder Planseite umschaltbar.</p></section>` : ''}
+    <section class="card"><h3>Pilates-Hilfsmittel</h3>${gearHtml()}
+      <p class="muted small">Fehlt ein Hilfsmittel, nimmt der Trainer eine Variante auf der Matte.</p></section>
     <section class="card"><h3>Trainer</h3>
       ${toggle('voice', 'Sprachansagen', st.settings.voice)}
       <div class="field">Ansagen
@@ -874,6 +942,8 @@ function renderSettings() {
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>Kettlebell Coach · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
   bellEditor($('#bells'));
   dayEditor($('#days'));
+  bindModel();
+  bindGear();
   $('#cal-time').onchange = (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((s) => (s.settings.calTime = e.target.value)); };
   $('#cal').onclick = async () => {
     const s = get();
@@ -988,6 +1058,8 @@ if (!framed) {
   save();
   askPersist();
   checkMoved();
+  // Trainingsmodell „Frau“: deren Bilder im Hintergrund für offline nachladen (sobald der Service Worker steuert)
+  navigator.serviceWorker?.ready.then(() => setTimeout(warmModelImages, 3000)).catch(() => {});
   // Unterbrochenes Training von heute: beim Öffnen zuerst „Heute“ mit der Karte zum Fortsetzen zeigen
   if (get().profile.onboarded && loadLive() && !/^#\/?(heute)?$/.test(location.hash)) history.replaceState(null, '', '#/heute');
   route();

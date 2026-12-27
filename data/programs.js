@@ -20,7 +20,12 @@
 // days an einem Plan: Trainingstage, die beim Aktivieren eingestellt werden (0 = So … 6 = Sa).
 // fromWeek / toWeek an einem Block: nur ab bzw. bis zu dieser Planwoche (z. B. Snatch erst ab Woche 3).
 // Weitere Block-Felder: bw (ohne Kettlebell, auch bei Kettlebell-Übungen), level (feste Stufe
-// einer Stufen-Übung, z. B. im Aufwärmen; sonst gilt die aktuelle Stufe des Nutzers).
+// einer Stufen-Übung, z. B. im Aufwärmen; sonst gilt die aktuelle Stufe des Nutzers),
+// hold (Zeitübung ohne Gewicht, die trotzdem anstrengt, z. B. Unterarmstütz: danach normale Wechselpause).
+// setRest an einer Einheit: Pause zwischen Sätzen statt 30 bzw. 60 s (Pilates: ruhiger Fluss).
+// warmup.noSet: kein Aufwärmsatz der ersten Hauptübung (Pilates: das Aufwärmen ist schon die Vorbereitung).
+// Übungen mit gear (Ring, Band, Ball) ersetzt der Trainer durch ihre Matten-Variante (mat), wenn das
+// Hilfsmittel fehlt (forWeek in js/workout.js).
 
 export const WARMUP = [
   { type: 'timed', ex: 'cat-cow', seconds: 30 },
@@ -50,6 +55,37 @@ export const COOLDOWN_BW = [
   { type: 'timed', ex: 'hip-flexor-stretch', seconds: 30, sides: true },
   { type: 'timed', ex: 'cat-cow', seconds: 40 },
 ];
+
+// Pilates: Aufwärmen und Cool-down auf der Matte
+export const WARMUP_PI = [
+  { type: 'timed', ex: 'pi-breathing', seconds: 45, note: 'Seitlich in die Rippen einatmen, lang ausatmen und den Bauch sanft nach innen ziehen.' },
+  { type: 'timed', ex: 'cat-cow', seconds: 30, note: 'Langsam, im Rhythmus deiner Atmung.' },
+  { type: 'timed', ex: 'pi-roll-down', seconds: 30, note: 'Zwei- bis dreimal langsam ab- und wieder aufrollen.' },
+  { type: 'timed', ex: 'pi-open-book', seconds: 30, sides: true },
+];
+
+export const COOLDOWN_PI = [
+  { type: 'timed', ex: 'pi-rest', seconds: 40 },
+  { type: 'timed', ex: 'pi-twist', seconds: 30, sides: true },
+  { type: 'timed', ex: 'pi-breathing', seconds: 30, note: 'Ganz ruhig ausatmen und nachspüren.' },
+];
+
+const WARM_PI = { type: 'warmup', list: WARMUP_PI, noSet: true };
+const COOL_PI = { type: 'cooldown', list: COOLDOWN_PI };
+
+// Pilates: Haltezeiten und Stufen steigen mit den Planwochen (Woche 1–2, 3–4, 5–6)
+const HUNDRED = [
+  { type: 'timed', ex: 'pi-hundred', level: 0, seconds: 30, hold: true, toWeek: 2, note: 'Fünf Zählzeiten einatmen, fünf ausatmen. Der Rumpf bleibt ruhig.' },
+  { type: 'timed', ex: 'pi-hundred', level: 1, seconds: 40, hold: true, fromWeek: 3, toWeek: 4, note: 'Fünf Zählzeiten einatmen, fünf ausatmen. Zieht der Nacken, den Kopf ablegen.' },
+  { type: 'timed', ex: 'pi-hundred', level: 2, seconds: 50, hold: true, fromWeek: 5, note: 'Die Beine nur so tief, wie der untere Rücken ruhig liegt. Zieht der Nacken, den Kopf ablegen.' },
+];
+const PLANK = [
+  { type: 'timed', ex: 'pi-plank', level: 0, seconds: 20, rounds: 2, hold: true, toWeek: 2, note: 'Lang machen vom Kopf bis zu den Knien, ruhig weiteratmen.' },
+  { type: 'timed', ex: 'pi-plank', level: 1, seconds: 25, rounds: 2, hold: true, fromWeek: 3, toWeek: 4, note: 'Lang machen vom Kopf bis zu den Fersen, ruhig weiteratmen.' },
+  { type: 'timed', ex: 'pi-plank', level: 2, seconds: 30, rounds: 2, hold: true, fromWeek: 5, note: 'Beine im Wechsel heben, das Becken bleibt ruhig.' },
+];
+/** Sätze eines Pilates-Blocks: Woche 1–2 zwei Sätze, ab Woche 3 drei. */
+const grow = (b) => [{ ...b, sets: 2, toWeek: 2 }, { ...b, sets: 3, fromWeek: 3 }];
 
 const WARM_BW = { type: 'warmup', list: WARMUP_BW };
 const COOL_BW = { type: 'cooldown', list: COOLDOWN_BW };
@@ -319,6 +355,74 @@ export const PROGRAMS = [
           { type: 'pair', name: 'Supersatz 2', rounds: 2, bw: true, items: [{ ex: 'pike-pushup', reps: [4, 8] }, { ex: 'back-extension', reps: [8, 15] }] },
           { type: 'interval', name: 'Tabata', work: 20, rest: 10, rounds: 8, exercises: ['squat-thrust', 'mountain-climber'], bw: true },
           COOL_BW,
+        ],
+      },
+    ],
+  },
+  {
+    id: 'pilates',
+    name: 'Pilates: Matte & Körpermitte',
+    short: 'Pilates',
+    goal: 'Körpermitte',
+    level: 'Einsteiger',
+    weeks: 6,
+    perWeek: 3,
+    bw: true,
+    pilates: true, // ruhige Ansagen, Bewertung nach Kontrolle statt Wiederholungen in Reserve
+    description:
+      'Ruhiges Training auf der Matte für Körpermitte, Rücken und Haltung. Du startest einfach, Stufen und Haltezeiten steigen über die Wochen.',
+    more:
+      'Langsam und kontrolliert, im Rhythmus der Atmung: meist mit dem Ausatmen bewegen, die Wirbelsäule bleibt neutral, der Bauch sanft angespannt. Pilates-Ring, Mini-Band und kleiner Ball sind optional – fehlt eins, nimmt der Trainer eine Variante auf der Matte (Mehr › Pilates-Hilfsmittel). Haltezeiten und Stufen von Hundert und Unterarmstütz steigen in Woche 3 und 5, ab Woche 3 gibt es einen Satz mehr.',
+    safety:
+      'Nacken entlasten: Zieht es bei Übungen mit gehobenem Kopf, den Kopf ablegen. Bei Schmerz abbrechen. Bei Schwangerschaft, Bandscheiben- oder Rückenbeschwerden vorher ärztlich abklären.',
+    workouts: [
+      {
+        id: 'a',
+        name: 'A – Mitte & Rücken',
+        setRest: 20, // ruhiger Fluss: kurze Pausen zwischen den Sätzen
+        changeRest: 30,
+        blocks: [
+          WARM_PI,
+          ...HUNDRED,
+          ...grow({ type: 'sets', ex: 'pi-roll-up', reps: [4, 8], bw: true, note: 'Langsam, Wirbel für Wirbel. Mit dem Ausatmen rollen.' }),
+          ...grow({ type: 'sets', ex: 'pi-ring-bridge', reps: [5, 8], bw: true }),
+          { type: 'sets', ex: 'pi-toe-tap', sets: 2, reps: [5, 8], bw: true },
+          { type: 'sets', ex: 'pi-swimming', sets: 2, reps: [5, 8], bw: true },
+          ...PLANK,
+          COOL_PI,
+        ],
+      },
+      {
+        id: 'b',
+        name: 'B – Seitlage & Hüfte',
+        setRest: 20,
+        changeRest: 30,
+        blocks: [
+          WARM_PI,
+          ...HUNDRED,
+          ...grow({ type: 'sets', ex: 'pi-bridge', reps: [5, 8], bw: true, note: 'Wirbel für Wirbel hoch und genauso zurück.' }),
+          { type: 'sets', ex: 'pi-band-clam', sets: 2, reps: [8, 10], bw: true },
+          { type: 'sets', ex: 'pi-side-kick', sets: 2, reps: [8, 10], bw: true },
+          { type: 'sets', ex: 'pi-leg-circles', sets: 2, reps: [4, 6], bw: true, note: 'Nach der Hälfte die Richtung wechseln.' },
+          { type: 'timed', ex: 'pi-side-plank', level: 0, seconds: 20, sides: true, hold: true, fromWeek: 3, toWeek: 4 },
+          { type: 'timed', ex: 'pi-side-plank', level: 1, seconds: 20, sides: true, hold: true, fromWeek: 5 },
+          COOL_PI,
+        ],
+      },
+      {
+        id: 'c',
+        name: 'C – Fluss & Drehung',
+        setRest: 20,
+        changeRest: 30,
+        blocks: [
+          WARM_PI,
+          ...grow({ type: 'sets', ex: 'pi-ball-rollback', reps: [5, 8], bw: true }),
+          { type: 'sets', ex: 'pi-toe-tap', sets: 2, reps: [5, 8], bw: true },
+          { type: 'sets', ex: 'pi-ring-sidelift', sets: 2, reps: [6, 8], bw: true },
+          { type: 'sets', ex: 'pi-spine-twist', sets: 2, reps: [3, 5], bw: true },
+          ...grow({ type: 'sets', ex: 'pi-swimming', reps: [5, 8], bw: true }),
+          ...PLANK,
+          COOL_PI,
         ],
       },
     ],

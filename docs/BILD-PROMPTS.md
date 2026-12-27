@@ -1165,9 +1165,503 @@ Same character and style, same camera position and scale. Wall chest stretch, hi
 
 ---
 
+## 3c. Trainingsmodell Frau (alle Übungen)
+
+Die App zeigt die Bilder wahlweise mit einem Mann oder einer Frau (Mehr › Trainingsmodell). Für jedes
+vorhandene Bild (Abschnitte 3, 3b, Checkliste in Abschnitt 4) und für jedes Pilates-Bild (Abschnitt 3d)
+gibt es eine **Frauen-Variante mit gleichem Dateinamen im Unterordner `img/exercises/w/`**, z. B.
+`img/exercises/w/swing-1.webp`. Pose, Kamera, Bildausschnitt, Hintergrund und Format sind **identisch**
+zur Männer-Variante – nur die Figur ist eine Frau. Eingetragen wird sie in `data/images.js` unter
+`IMAGES_W` (nicht im Precache von `sw.js`).
+
+Einmal am Anfang eines neuen Chats senden (danach die Prompts aus Abschnitt 3 und 3b bzw. 3d,
+jeweils mit dem Männerbild als Vorlage für Pose und Ausschnitt):
+
+```text
+Same style, background, framing and scale as the existing series. New character for a parallel series: one athletic woman in her early thirties, average healthy build, dark-brown hair tied back in a low ponytail, neutral friendly face. Clothing: plain fitted grey sports t-shirt (not cropped), black knee-length training tights or shorts, simple grey flat training shoes. Shown exactly as respectfully and neutrally as the male character: no sexualised posing, no emphasis on the body, no make-up focus. No logos, no brands, not resembling any real person. I will give you the male image of the same exercise: copy pose, camera angle, scale and position exactly, only replace the man with this woman.
+```
+
+**Kopf richtig herum:** Bei Boden-, Umkehr- und Bauchlage-Positionen kam es schon vor, dass der Kopf
+verdreht oder auf dem Kopf stand. Vor dem Speichern prüfen: Gesicht zeigt in die Richtung, die der Prompt
+nennt, Kinn unten, Hinterkopf zur Matte bzw. zur Decke, wie es zur Lage des Körpers passt.
+
+## 3d. Pilates-Plan (Mann und Frau)
+
+Gleiche Figur, gleicher Stil, gleicher Hintergrund wie oben, **ohne Kettlebell**, barfuß oder in
+schlichten grauen Socken auf einer **schlichten dunkelgrauen Matte** ohne Muster. Hilfsmittel klar
+erkennbar und schlicht grau, ohne Logo: **Pilates-Ring** (flexibler Ring, etwa 35 cm, zwei kleine Polster),
+**Mini-Band** (flaches Gummiband als Schlaufe), **kleiner weicher Ball** (etwa 20 cm).
+Jede Datei gibt es zweimal: `img/exercises/<name>.webp` (Mann, Eintrag in `IMAGES`, Precache) und
+`img/exercises/w/<name>.webp` (Frau, Eintrag in `IMAGES_W`, kein Precache). Stufen haben eigene
+Bild-Schlüssel (`img` in `data/exercises.js`), z. B. `pi-hundred-feet`.
+
+Einmal vor dieser Serie senden:
+
+```text
+Same character and style as before. Pilates mat exercises: NO kettlebell. The character is barefoot or in plain grey socks on one plain dark-grey exercise mat without pattern. Equipment, only when named: a plain grey Pilates ring (flexible circle about 35 cm with two small pads), a plain grey flat mini resistance band loop, or a small soft grey ball about 20 cm. No logos, no text. Calm, controlled movement, neutral spine. IMPORTANT: the head must always be anatomically correct and the right way up for the body position – in lying, side-lying, prone and rolled-down positions check that the face, chin and neck are oriented naturally and the head is never upside down or twisted.
+```
+
+### Atmung in Rückenlage – `pi-breathing`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-breathing-1.webp`
+```text
+Same character and style. Lying on the back on the mat, knees bent about 90 degrees, feet flat hip-width, arms relaxed on the mat beside the body, neutral spine with a small natural gap under the lower back, calm relaxed face, eyes open.
+```
+
+### Abrollen im Stand – `pi-roll-down`
+
+Stand, Seitenansicht nach rechts.
+
+`pi-roll-down-1.webp`
+```text
+Same character and style. Standing tall on the mat, feet hip-width, knees soft, arms hanging relaxed, long neck.
+```
+
+`pi-roll-down-2.webp`
+```text
+Same character and style. Same camera position and scale. Rolled down forward: spine rounded vertebra by vertebra, head and arms hanging relaxed toward the feet, knees softly bent, weight over the middle of the feet. Head hangs down naturally with the face toward the knees, the top of the head pointing to the floor.
+```
+
+### Buch öffnen – `pi-open-book`
+
+Seitlage, leicht von oben, Kopf links.
+
+`pi-open-book-1.webp`
+```text
+Same character and style. Lying on the left side on the mat, hips and knees bent about 90 degrees, knees stacked, head resting on the lower arm, both arms straight forward at shoulder height, palms together.
+```
+
+`pi-open-book-2.webp`
+```text
+Same character and style. Same camera position and scale. Same side-lying position, knees still stacked, the upper (right) arm opened in an arc up and back toward the floor behind, chest rotated open, the head turned to follow the hand. Face and head stay upright relative to the body, not upside down.
+```
+
+### Päckchen – `pi-rest`
+
+Seitenansicht nach rechts, Kopf rechts.
+
+`pi-rest-1.webp`
+```text
+Same character and style. Child's rest position on the mat: kneeling, buttocks sitting back toward the heels, torso folded forward over the thighs, forehead resting on the mat, arms long forward on the mat. Relaxed.
+```
+
+### Knie zur Seite sinken lassen – `pi-twist`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-twist-1.webp`
+```text
+Same character and style. Lying on the back, knees bent and together, feet flat, arms out to the sides in a T on the mat.
+```
+
+`pi-twist-2.webp`
+```text
+Same character and style. Same camera position and scale. Both knees lowered together to the side toward the viewer, shoulders and arms stay flat on the mat, head resting on the mat.
+```
+
+### Hundert, Stufe 1 – `pi-hundred-feet`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-hundred-feet-1.webp`
+```text
+Same character and style. Lying on the back, head resting on the mat, knees bent, feet flat. Both arms long beside the body, hovering a hand's width above the mat, palms down.
+```
+
+### Hundert, Stufe 2 – `pi-hundred`
+
+Bodenübung, leicht von oben, Kopf links. Kopf richtig herum: Gesicht schaut zu den Knien.
+
+`pi-hundred-1.webp`
+```text
+Same character and style. Lying on the back, head and shoulder blades lifted off the mat, chin slightly toward the chest, eyes looking toward the knees, legs in tabletop (knees over hips, shins parallel to the floor), arms long beside the body hovering above the mat.
+```
+
+### Hundert, Stufe 3 – `pi-hundred-long`
+
+Wie Stufe 2, Beine gestreckt.
+
+`pi-hundred-long-1.webp`
+```text
+Same character and style. Same as the Hundred in tabletop, but both legs extended together at about 60 degrees from the floor, lower back on the mat, arms long and hovering, head and shoulders lifted, looking toward the knees.
+```
+
+### Halbes Zurückrollen – `pi-rollback` (auch `pi-ball-rollback`)
+
+Sitz, Seitenansicht nach rechts.
+
+`pi-rollback-1.webp`
+```text
+Same character and style. Sitting tall on the mat, knees bent, feet flat, hands lightly on the backs of the thighs, long spine.
+```
+
+`pi-rollback-2.webp`
+```text
+Same character and style. Same camera position and scale. Rolled halfway back: pelvis tucked, lower back rounded in a C-curve, shoulders behind the hips, chin slightly toward the chest, arms reaching forward, feet stay on the mat.
+```
+
+### Aufrollen mit gebeugten Knien – `pi-roll-up-bent`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-roll-up-bent-1.webp`
+```text
+Same character and style. Lying on the back, knees bent, feet flat, arms reaching up toward the ceiling, head on the mat.
+```
+
+`pi-roll-up-bent-2.webp`
+```text
+Same character and style. Same camera position and scale. Rolled up to sitting: spine rounded forward over the bent knees, hands sliding along the thighs toward the knees, head in line with the rounded spine, face toward the knees.
+```
+
+### Aufrollen – `pi-roll-up`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-roll-up-1.webp`
+```text
+Same character and style. Lying flat on the back, legs long and together, arms stretched overhead on the mat.
+```
+
+`pi-roll-up-2.webp`
+```text
+Same character and style. Same camera position and scale. Rolled up and folded forward over the long legs: spine in a C-curve, arms reaching forward parallel to the legs, head between the arms, face toward the knees.
+```
+
+### Halbes Zurückrollen mit Ball – `pi-ball-rollback`
+
+Wie `pi-rollback`, mit kleinem weichem Ball hinter dem unteren Rücken.
+
+`pi-ball-rollback-1.webp`
+```text
+Same character and style. Sitting tall, knees bent, feet flat, a small soft grey exercise ball (about 20 cm) placed behind the lower back, arms long forward at shoulder height.
+```
+
+`pi-ball-rollback-2.webp`
+```text
+Same character and style. Same camera position and scale. Rolled back halfway into the small ball, lower back rounded and supported by the ball, arms long forward, chin slightly toward the chest, feet on the mat.
+```
+
+### Becken kippen – `pi-bridge-tilt`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-bridge-tilt-1.webp`
+```text
+Same character and style. Lying on the back, knees bent, feet flat hip-width, arms beside the body, neutral pelvis.
+```
+
+`pi-bridge-tilt-2.webp`
+```text
+Same character and style. Same camera position and scale. Pelvis tilted: pubic bone toward the navel, tailbone lifted just a hand's width off the mat, upper back stays down.
+```
+
+### Schulterbrücke – `pi-bridge`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-bridge-1.webp`
+```text
+Same character and style. Lying on the back, knees bent, feet flat hip-width, arms on the mat beside the body, head on the mat.
+```
+
+`pi-bridge-2.webp`
+```text
+Same character and style. Same camera position and scale. Shoulder bridge top position: spine rolled up until knees, hips and shoulders form a line, ribs down, head and shoulders on the mat.
+```
+
+### Schulterbrücke mit Beinstrecken – `pi-bridge-leg`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-bridge-leg-1.webp`
+```text
+Same character and style. Shoulder bridge top position, both feet on the mat, arms beside the body.
+```
+
+`pi-bridge-leg-2.webp`
+```text
+Same character and style. Same camera position and scale. In the bridge, the right leg (nearest to viewer) extended straight in line with the thigh, pelvis level, left foot on the mat.
+```
+
+### Schulterbrücke mit Ring – `pi-ring-bridge`
+
+Wie `pi-bridge`, Ring zwischen den Knien.
+
+`pi-ring-bridge-1.webp`
+```text
+Same character and style. Lying on the back, knees bent, feet flat, a plain grey Pilates ring (flexible circle about 35 cm with two small pads) held between the knees, arms beside the body.
+```
+
+`pi-ring-bridge-2.webp`
+```text
+Same character and style. Same camera position and scale. Shoulder bridge top position, gently squeezing the Pilates ring between the knees, knees, hips and shoulders in a line.
+```
+
+### Zehentippen – `pi-toe-tap`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-toe-tap-1.webp`
+```text
+Same character and style. Lying on the back, both legs in tabletop (knees over hips, shins parallel to the floor), arms on the mat beside the body, head on the mat.
+```
+
+`pi-toe-tap-2.webp`
+```text
+Same character and style. Same camera position and scale. The right leg (nearest to viewer) lowered with the same knee angle until the toes touch the mat, left leg stays in tabletop.
+```
+
+### Bein strecken im Wechsel – `pi-toe-tap-reach`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-toe-tap-reach-1.webp`
+```text
+Same character and style. Lying on the back, both legs in tabletop, arms beside the body.
+```
+
+`pi-toe-tap-reach-2.webp`
+```text
+Same character and style. Same camera position and scale. The right leg extended long on a diagonal, hovering just above the mat, left leg in tabletop, lower back on the mat.
+```
+
+### Beide Beine absenken – `pi-toe-tap-double`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-toe-tap-double-1.webp`
+```text
+Same character and style. Lying on the back, both legs together in tabletop, arms beside the body.
+```
+
+`pi-toe-tap-double-2.webp`
+```text
+Same character and style. Same camera position and scale. Both legs lowered together with bent knees until the toes touch the mat, lower back stays on the mat.
+```
+
+### Arme im Wechsel heben – `pi-swim-arms`
+
+Bauchlage, leicht von oben, Kopf rechts, Gesicht zur Matte.
+
+`pi-swim-arms-1.webp`
+```text
+Same character and style. Lying face down, arms long forward on the mat, legs long hip-width, forehead hovering just above the mat, face toward the mat.
+```
+
+`pi-swim-arms-2.webp`
+```text
+Same character and style. Same camera position and scale. Right arm lifted long a little off the mat, other arm stays down, head in line with the spine, face toward the mat.
+```
+
+### Schwimmen, Arm und Bein gegengleich – `pi-swimming`
+
+Bauchlage, leicht von oben, Kopf rechts.
+
+`pi-swimming-1.webp`
+```text
+Same character and style. Lying face down, arms long forward on the mat, legs long, forehead hovering above the mat.
+```
+
+`pi-swimming-2.webp`
+```text
+Same character and style. Same camera position and scale. Right arm and left leg lifted long and low off the mat at the same time, pelvis on the mat, face toward the mat.
+```
+
+### Schwimmen mit Halten – `pi-swim-full`
+
+Bauchlage, leicht von oben, Kopf rechts.
+
+`pi-swim-full-1.webp`
+```text
+Same character and style. Face down, right arm and left leg lifted, the other arm and leg just above the mat, chest slightly lifted, face toward the mat.
+```
+
+`pi-swim-full-2.webp`
+```text
+Same character and style. Same camera position and scale. Arms, chest and both legs hovering a little off the mat, long body, head in line with the spine, face toward the mat.
+```
+
+### Beinheben in Seitlage – `pi-side-kick`
+
+Seitlage, leicht von oben, Kopf links, auf dem unteren Arm.
+
+`pi-side-kick-1.webp`
+```text
+Same character and style. Lying on the left side, head resting on the lower arm, shoulders, hips and heels in one line, legs long and stacked, upper hand on the mat in front of the belly.
+```
+
+`pi-side-kick-2.webp`
+```text
+Same character and style. Same camera position and scale. Upper (right) leg lifted long to hip height, foot pointing forward, pelvis stacked.
+```
+
+### Bein vor und zurück – `pi-side-kick-front`
+
+Seitlage wie oben.
+
+`pi-side-kick-front-1.webp`
+```text
+Same character and style. Same side-lying start, legs long and stacked slightly in front of the body.
+```
+
+`pi-side-kick-front-2.webp`
+```text
+Same character and style. Same camera position and scale. Upper leg swung forward at hip height, pelvis stays stacked and still.
+```
+
+### Beine heben mit Ring – `pi-ring-sidelift`
+
+Seitlage wie oben, Ring zwischen den Fußgelenken.
+
+`pi-ring-sidelift-1.webp`
+```text
+Same character and style. Side-lying on the left side, legs long, a plain grey Pilates ring held between the ankles, head on the lower arm.
+```
+
+`pi-ring-sidelift-2.webp`
+```text
+Same character and style. Same camera position and scale. Both legs lifted together a hand's width off the mat, squeezing the ring between the ankles.
+```
+
+### Muschel – `pi-clam`
+
+Seitlage, leicht von oben, Kopf links.
+
+`pi-clam-1.webp`
+```text
+Same character and style. Lying on the left side, knees bent, heels in line with the buttocks, knees and feet together, head on the lower arm.
+```
+
+`pi-clam-2.webp`
+```text
+Same character and style. Same camera position and scale. Upper knee opened up toward the ceiling, feet stay together, pelvis stacked.
+```
+
+### Muschel mit gehobenen Füßen – `pi-clam-lift`
+
+Seitlage wie oben.
+
+`pi-clam-lift-1.webp`
+```text
+Same character and style. Side-lying clam position with both feet lifted together a hand's width off the mat, knees together.
+```
+
+`pi-clam-lift-2.webp`
+```text
+Same character and style. Same camera position and scale. Feet still lifted, upper knee opened.
+```
+
+### Muschel mit Band – `pi-band-clam`
+
+Wie `pi-clam`, Mini-Band knapp über den Knien.
+
+`pi-band-clam-1.webp`
+```text
+Same character and style. Side-lying clam position, a plain grey flat mini resistance band looped just above the knees, knees and feet together.
+```
+
+`pi-band-clam-2.webp`
+```text
+Same character and style. Same camera position and scale. Upper knee opened against the visibly stretched mini band, feet together.
+```
+
+### Beinkreisen – `pi-leg-circles`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-leg-circles-1.webp`
+```text
+Same character and style. Lying on the back, left knee bent with the foot on the mat, right leg straight up toward the ceiling, arms on the mat.
+```
+
+`pi-leg-circles-2.webp`
+```text
+Same character and style. Same camera position and scale. Right leg moved across and slightly down in a small circle, pelvis still.
+```
+
+### Beinkreisen mit langem Bein – `pi-leg-circles-long`
+
+Bodenübung, leicht von oben, Kopf links.
+
+`pi-leg-circles-long-1.webp`
+```text
+Same character and style. Lying on the back, left leg long on the mat, right leg straight up toward the ceiling, arms on the mat.
+```
+
+`pi-leg-circles-long-2.webp`
+```text
+Same character and style. Same camera position and scale. Right leg in a larger circle, moving down and out, pelvis still.
+```
+
+### Unterarmstütz auf den Knien – `pi-plank-knee`
+
+Seitenansicht nach rechts.
+
+`pi-plank-knee-1.webp`
+```text
+Same character and style. Forearm plank on the knees: elbows under the shoulders, forearms parallel, knees on the mat, straight line from knees to head, face toward the mat.
+```
+
+### Unterarmstütz – `pi-plank`
+
+Seitenansicht nach rechts.
+
+`pi-plank-1.webp`
+```text
+Same character and style. Forearm plank on forearms and the balls of the feet, body in one straight line, neck long, face toward the mat.
+```
+
+### Unterarmstütz mit Beinheben – `pi-plank-leg`
+
+Seitenansicht nach rechts.
+
+`pi-plank-leg-1.webp`
+```text
+Same character and style. Forearm plank with the right leg lifted straight a hand's width, pelvis level.
+```
+
+### Seitstütz auf dem Knie – `pi-side-plank-knee`
+
+Schräg von vorne, Kopf oben.
+
+`pi-side-plank-knee-1.webp`
+```text
+Same character and style. Side plank on the left forearm and the bent left knee, hips lifted, knee, hip and shoulder in a line, right hand on the hip, head upright in line with the spine.
+```
+
+### Seitstütz – `pi-side-plank`
+
+Schräg von vorne, Kopf oben.
+
+`pi-side-plank-1.webp`
+```text
+Same character and style. Side plank on the left forearm, legs long and stacked, body in one line, right hand on the hip, head upright in line with the spine.
+```
+
+### Drehung im Sitz – `pi-spine-twist`
+
+Sitz, Seitenansicht nach rechts.
+
+`pi-spine-twist-1.webp`
+```text
+Same character and style. Sitting tall, legs long and together, feet flexed, arms stretched out to the sides at shoulder height.
+```
+
+`pi-spine-twist-2.webp`
+```text
+Same character and style. Same camera position and scale. Upper body rotated toward the viewer, pelvis stays square, arms still out to the sides, head turning with the chest.
+```
+
+---
+
 ## 4. Checkliste aller Dateien
 
 Status: ✅ = in der App eingebaut, ☐ = fehlt noch.
+
+Die Frauen-Varianten (Abschnitt 3c) und die Pilates-Bilder (Abschnitt 3d) stehen als Dateiliste in `TASKS.md` (Aufgabe T16).
 
 | Übung | Dateien | Status |
 |---|---|---|

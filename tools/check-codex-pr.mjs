@@ -8,12 +8,14 @@
 // Standard: basis = origin/main, ziel = HEAD. Ohne Abhängigkeiten, nur Node und git.
 //
 // Erlaubt sind nur:
-//   - img/exercises/<id>-<n>.webp  neu oder geändert: RIFF/WEBP-Kopf, 800 × 800 px, kleiner als 100 KB
-//   - data/images.js               nur Zeilen der Form  'id': 2,
-//   - sw.js                        nur Bildzeilen  './img/exercises/<id>-<n>.webp',  und die Zeile mit VERSION
+//   - img/exercises/<id>-<n>.webp    Mann, neu oder geändert: RIFF/WEBP-Kopf, 800 × 800 px, kleiner als 100 KB
+//   - img/exercises/w/<id>-<n>.webp  Frau, gleiche Prüfung
+//   - data/images.js                 nur Zeilen der Form  'id': 2,  (in IMAGES bzw. IMAGES_W)
+//   - sw.js                          nur Bildzeilen  './img/exercises/<id>-<n>.webp',  und die Zeile mit VERSION
 //   - docs/BILD-PROMPTS.md, TASKS.md
 // Alles andere wird als Warnung ausgegeben. Dazu ein Abgleich: Jede Zahl in data/images.js braucht ihre
-// Bilddateien, und jedes Bild steht im Precache von sw.js.
+// Bilddateien; Männerbilder (IMAGES) stehen im Precache von sw.js, Frauenbilder (IMAGES_W) nicht
+// (die App lädt sie nach, wenn das Modell „Frau“ gewählt ist).
 //
 // Rückgabe: 0 = keine Warnung, 1 = Warnungen (bitte von Hand prüfen), 2 = Fehler beim Aufruf.
 
@@ -21,7 +23,7 @@ import { execFileSync } from 'node:child_process';
 
 const MAX_BYTES = 100 * 1024;
 const SIZE = 800;
-const IMG_RE = /^img\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.webp$/;
+const IMG_RE = /^img\/exercises\/(?:w\/)?[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.webp$/;
 const IMAGES_LINE = /^\s*'?[a-z0-9]+(?:-[a-z0-9]+)*'?\s*:\s*\d+\s*,?\s*$/;
 const SW_IMG_LINE = /^\s*'\.\/img\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.webp',?\s*$/;
 const SW_VERSION_LINE = /^const VERSION = 'kb-coach-v\d+';\s*$/;
@@ -63,7 +65,7 @@ function webpSize(buf) {
 
 function checkImage(file) {
   const before = warnings.length;
-  if (!IMG_RE.test(file)) warn(file, 'Dateiname passt nicht zu img/exercises/<id>-<n>.webp');
+  if (!IMG_RE.test(file)) warn(file, 'Dateiname passt nicht zu img/exercises/<id>-<n>.webp bzw. img/exercises/w/<id>-<n>.webp');
   let buf;
   try { buf = git(['show', `${target}:${file}`]); } catch { return warn(file, 'Datei lässt sich nicht lesen'); }
   if (buf.length >= MAX_BYTES) warn(file, `zu groß: ${(buf.length / 1024).toFixed(1)} KB (erlaubt unter 100 KB)`);
@@ -118,14 +120,24 @@ try {
   const imagesJs = gitText(['show', `${target}:data/images.js`]);
   const sw = gitText(['show', `${target}:sw.js`]);
   const tree = new Set(gitText(['ls-tree', '-r', '--name-only', target, '--', 'img/exercises']).split('\n').filter(Boolean));
-  const counts = [...imagesJs.matchAll(/^\s*'?([a-z0-9]+(?:-[a-z0-9]+)*)'?\s*:\s*(\d+)\s*,?\s*$/gm)].map((m) => [m[1], Number(m[2])]);
+  const counts = (text) => [...text.matchAll(/^\s*'?([a-z0-9]+(?:-[a-z0-9]+)*)'?\s*:\s*(\d+)\s*,?\s*$/gm)].map((m) => [m[1], Number(m[2])]);
+  // IMAGES (Mann) steht vor IMAGES_W (Frau)
+  const cut = imagesJs.indexOf('export const IMAGES_W');
+  const parts = [
+    { list: counts(cut < 0 ? imagesJs : imagesJs.slice(0, cut)), dir: 'img/exercises/', name: 'IMAGES', precache: true },
+    { list: cut < 0 ? [] : counts(imagesJs.slice(cut)), dir: 'img/exercises/w/', name: 'IMAGES_W', precache: false },
+  ];
   const expected = new Set();
-  for (const [id, n] of counts) {
-    for (let i = 1; i <= n; i++) {
-      const f = `img/exercises/${id}-${i}.webp`;
-      expected.add(f);
-      if (!tree.has(f)) warnings.push(`data/images.js: ${id} hat ${n} Bilder, es fehlt ${f}`);
-      if (!sw.includes(`'./${f}'`)) warnings.push(`sw.js: ${f} fehlt im Precache`);
+  for (const { list, dir, name, precache } of parts) {
+    for (const [id, n] of list) {
+      for (let i = 1; i <= n; i++) {
+        const f = `${dir}${id}-${i}.webp`;
+        expected.add(f);
+        if (!tree.has(f)) warnings.push(`data/images.js: ${id} hat in ${name} ${n} Bilder, es fehlt ${f}`);
+        const cached = sw.includes(`'./${f}'`);
+        if (precache && !cached) warnings.push(`sw.js: ${f} fehlt im Precache`);
+        if (!precache && cached) warnings.push(`sw.js: ${f} gehört nicht in den Precache (Frauenbilder lädt die App bei Bedarf)`);
+      }
     }
   }
   for (const f of tree) if (f.endsWith('.webp') && !expected.has(f)) warnings.push(`${f}: nicht in data/images.js eingetragen`);

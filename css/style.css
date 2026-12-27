@@ -473,6 +473,7 @@ section > .btn:not(.xl), .card > .btn:not(.xl) { margin-top: 8px; }
 .thumb .visual.photo { background: #f0f0f0; }
 .visual.xs .ph-badge, .visual.sm .ph-badge { display: none; }
 .ex-tile .visual.sm .ph-badge { display: none; }
+.pl-ring .ph-badge { display: none; }
 @media (prefers-color-scheme: dark) {
   .visual.photo { filter: brightness(.93); }
 }
@@ -1146,3 +1147,11 @@ body.in-workout { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Trainingsmodell und Pilates-Hilfsmittel (Einrichtung, Einstellungen) */
+.chip.fixed { display: inline-flex; align-items: center; cursor: default; }
+.card > .seg, #nokb-box .seg { margin: 8px 0; }
+#gear-box .chips { margin-bottom: 4px; }
+.seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.plan-model { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
+.plan-model .seg { flex: 1; margin: 0; }

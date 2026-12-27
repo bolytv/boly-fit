@@ -93,7 +93,7 @@ const usedKettlebell = () => get().history.some((h) => h.programId !== 'koerperg
 /**
  * Empfehlung für den nächsten Plan nach dem Abschluss (eine, einfach):
  * Grundlagen → Aufbau; Aufbau → Kraft oder Kondition je nach Zielen; Kraft ↔ Kondition;
- * Körpergewicht → noch einmal auf höheren Stufen, mit Kettlebell-Erfahrung Grundlagen (bzw. der nächste Schritt);
+ * Körpergewicht und Pilates → noch einmal auf höheren Stufen; Körpergewicht mit Kettlebell-Erfahrung Grundlagen (bzw. der nächste Schritt);
  * Mobilität → keine.
  */
 export function recommend(pid) {
@@ -107,6 +107,7 @@ export function recommend(pid) {
     case 'aufbau': return byGoal();
     case 'kraft': return 'kondition';
     case 'kondition': return 'kraft';
+    case 'pilates': return 'pilates'; // noch einmal, auf den erreichten Stufen
     case 'koerpergewicht':
       if (!usedKettlebell()) return 'koerpergewicht';
       return !planDone('grundlagen') ? 'grundlagen' : !planDone('aufbau') ? 'aufbau' : byGoal();
@@ -121,6 +122,7 @@ export const REASON = {
   kraft: 'Weniger Wiederholungen, mehr Spannung: Clean & Press, Front Squat und Get-up.',
   kondition: 'Kurz und intensiv: Swing-EMOM, Tabata und Zirkel.',
   koerpergewicht: 'Noch eine Runde mit denselben Einheiten, jetzt auf deinen höheren Stufen.',
+  pilates: 'Noch eine Runde mit denselben Einheiten, jetzt auf deinen höheren Stufen.',
 };
 
 // ---------- Bestwerte ----------

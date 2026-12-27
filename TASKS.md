@@ -17,8 +17,165 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 - [ ] T4 · Claude Code · Review und Qualitätskontrolle jedes weiteren Bild-PRs (laufend)
   - Geprüft werden Technik, Stil, Ausschnitt, Dateigrößen, Einträge in `images.js` und `sw.js` sowie die Darstellung in App und Trainer.
 
+- [ ] T16 · Codex · Bilder: Trainingsmodell Frau für alle Übungen und Pilates-Plan (Mann und Frau)
+  - Hintergrund: Die App hat jetzt den Plan „Pilates“ und die Einstellung „Trainingsmodell: Mann / Frau“ (Zweig `claude/pilates`). Die Auswahl Mann/Frau (Einrichtung, Mehr, Planseite) erscheint erst, wenn alle Bilder gemergt sind (`womanReady()` in `js/figure.js` prüft `data/images.js`); bis dahin zeigt die App den Mann. Es eilt nicht, gern in Gruppen.
+  - Ablauf wie bei T13 und T15 (Bilder mit ChatGPT erstellen); keine kostenpflichtigen APIs ohne Freigabe (siehe `AGENTS.md`).
+  - Prompts in `docs/BILD-PROMPTS.md`: Abschnitt 3c (Frau, Charakter-Prompt einmal vorweg, Pose und Ausschnitt exakt wie beim Männerbild derselben Datei), Abschnitt 3d (Pilates, je Datei ein Prompt).
+  - Gleicher Zeichenstil, Hintergrund #F0F0F0, Bildausschnitt und Format wie die vorhandenen Bilder: 800 × 800 px, WebP Qualität ca. 80, kleine Dateien (bisher ca. 10 KB, höchstens 100 KB).
+  - Die Frau in neutraler Sportkleidung (graues T-Shirt, schwarze Tights oder Shorts, graue Schuhe; Pilates barfuß oder graue Socken), respektvoll und nicht sexualisiert, genauso dargestellt wie der Mann.
+  - Pilates-Hilfsmittel klar erkennbar und schlicht grau ohne Logo: Ring, Mini-Band, kleiner Ball; dunkelgraue Matte.
+  - **Kopf richtig herum!** Bei früheren Bildern standen Köpfe in Umkehr- und Bodenpositionen verdreht oder auf dem Kopf. Bei Rückenlage, Seitlage, Bauchlage, Abrollen und Aufrollen jedes Bild vor dem Speichern prüfen: Gesicht, Kinn und Hals natürlich zur Körperlage, nie kopfüber.
+  - Dateinamen exakt wie unten. Frau: Unterordner `img/exercises/w/`, gleicher Name wie das Männerbild.
+  - Eintrag in `data/images.js` wie gehabt: Mann in `IMAGES` (z. B. `'pi-bridge': 2`), Frau in `IMAGES_W` (z. B. `'swing': 2`). Eine Übung zählt erst, wenn alle ihre Bilder da sind.
+  - `sw.js`: nur die **Männerbilder** in den Precache, Frauenbilder **nicht** (die App lädt sie nach, wenn „Frau“ gewählt ist). `VERSION` erhöhen.
+  - Prüfen: `node tools/check-codex-pr.mjs origin/main HEAD` (kennt `img/exercises/w/` und prüft den Precache).
+  - PR auf einem frischen `codex/…`-Branch von `main`, kleine Gruppen (z. B. erst Pilates Mann, dann Pilates Frau, dann Frau Grundübungen …). **Kein Merge ohne Freigabe von @bolytv.**
+  - **A) Frau für jede vorhandene Übung – 137 Dateien** unter `img/exercises/w/` (`w/clean-1.webp` darf wie beim Mann eine Kopie von `w/one-arm-swing-1.webp` sein):
+    - `w/deadlift-1.webp`, `w/deadlift-2.webp`
+    - `w/goblet-squat-1.webp`, `w/goblet-squat-2.webp`
+    - `w/swing-1.webp`, `w/swing-2.webp`
+    - `w/one-arm-swing-1.webp`, `w/one-arm-swing-2.webp`
+    - `w/clean-1.webp`, `w/clean-2.webp`
+    - `w/press-1.webp`, `w/press-2.webp`
+    - `w/row-1.webp`, `w/row-2.webp`
+    - `w/getup-1.webp`, `w/getup-2.webp`, `w/getup-3.webp`, `w/getup-4.webp`, `w/getup-5.webp`
+    - `w/floor-press-1.webp`, `w/floor-press-2.webp`
+    - `w/suitcase-carry-1.webp`, `w/suitcase-carry-2.webp`
+    - `w/cat-cow-1.webp`, `w/cat-cow-2.webp`
+    - `w/worlds-greatest-stretch-1.webp`, `w/worlds-greatest-stretch-2.webp`
+    - `w/halo-1.webp`, `w/halo-2.webp`
+    - `w/hip-flexor-stretch-1.webp`, `w/hip-flexor-stretch-2.webp`
+    - `w/push-press-1.webp`, `w/push-press-2.webp`, `w/push-press-3.webp`
+    - `w/front-squat-1.webp`, `w/front-squat-2.webp`
+    - `w/snatch-1.webp`, `w/snatch-2.webp`
+    - `w/reverse-lunge-1.webp`, `w/reverse-lunge-2.webp`
+    - `w/single-leg-deadlift-1.webp`, `w/single-leg-deadlift-2.webp`
+    - `w/windmill-1.webp`, `w/windmill-2.webp`
+    - `w/high-pull-1.webp`, `w/high-pull-2.webp`
+    - `w/thruster-1.webp`, `w/thruster-2.webp`
+    - `w/armbar-1.webp`, `w/armbar-2.webp`
+    - `w/glute-bridge-1.webp`, `w/glute-bridge-2.webp`
+    - `w/lateral-lunge-1.webp`, `w/lateral-lunge-2.webp`
+    - `w/russian-twist-1.webp`, `w/russian-twist-2.webp`
+    - `w/dead-bug-1.webp`, `w/dead-bug-2.webp`
+    - `w/half-kneeling-press-1.webp`, `w/half-kneeling-press-2.webp`
+    - `w/around-the-world-1.webp`, `w/around-the-world-2.webp`
+    - `w/pushup-1.webp`, `w/pushup-2.webp`
+    - `w/backpack-row-1.webp`, `w/backpack-row-2.webp`
+    - `w/squat-1.webp`, `w/squat-2.webp`
+    - `w/split-squat-1.webp`, `w/split-squat-2.webp`
+    - `w/bridge-pack-1.webp`, `w/bridge-pack-2.webp`
+    - `w/pike-pushup-1.webp`, `w/pike-pushup-2.webp`
+    - `w/back-extension-1.webp`, `w/back-extension-2.webp`
+    - `w/mountain-climber-1.webp`, `w/mountain-climber-2.webp`
+    - `w/squat-thrust-1.webp`, `w/squat-thrust-2.webp`
+    - `w/arm-circles-1.webp`, `w/arm-circles-2.webp`
+    - `w/chest-stretch-1.webp`, `w/chest-stretch-2.webp`
+    - `w/ytw-1.webp`, `w/ytw-2.webp`, `w/ytw-3.webp`
+    - `w/dead-bug-bw-1.webp`, `w/dead-bug-bw-2.webp`
+    - `w/pushup-wall-1.webp`, `w/pushup-wall-2.webp`
+    - `w/pushup-knee-1.webp`, `w/pushup-knee-2.webp`
+    - `w/pushup-raised-1.webp`, `w/pushup-raised-2.webp`
+    - `w/pushup-pack-1.webp`, `w/pushup-pack-2.webp`
+    - `w/pushup-archer-1.webp`, `w/pushup-archer-2.webp`
+    - `w/squat-pack-1.webp`, `w/squat-pack-2.webp`
+    - `w/split-squat-pack-1.webp`, `w/split-squat-pack-2.webp`
+    - `w/split-squat-wall-1.webp`, `w/split-squat-wall-2.webp`
+    - `w/split-squat-wall-pack-1.webp`, `w/split-squat-wall-pack-2.webp`
+    - `w/split-squat-skater-1.webp`, `w/split-squat-skater-2.webp`
+    - `w/backpack-row-one-arm-1.webp`, `w/backpack-row-one-arm-2.webp`
+    - `w/bridge-1.webp`, `w/bridge-2.webp`
+    - `w/bridge-single-1.webp`, `w/bridge-single-2.webp`
+    - `w/bridge-single-pack-1.webp`, `w/bridge-single-pack-2.webp`
+    - `w/pike-pushup-raised-1.webp`, `w/pike-pushup-raised-2.webp`
+    - `w/pike-pushup-wall-1.webp`, `w/pike-pushup-wall-2.webp`
+    - `w/back-extension-superman-1.webp`, `w/back-extension-superman-2.webp`
+    - `w/dead-stop-swing-1.webp`, `w/dead-stop-swing-2.webp`, `w/dead-stop-swing-3.webp`
+    - `w/kickstand-deadlift-1.webp`, `w/kickstand-deadlift-2.webp`
+    - `w/rack-carry-1.webp`, `w/rack-carry-2.webp`
+    - `w/overhead-carry-1.webp`, `w/overhead-carry-2.webp`
+    - `w/half-getup-1.webp`, `w/half-getup-2.webp`, `w/half-getup-3.webp`
+    - `w/bulgarian-split-squat-1.webp`, `w/bulgarian-split-squat-2.webp`
+  - **B) Pilates, Mann – 62 Dateien** unter `img/exercises/`:
+    - `pi-breathing-1.webp`
+    - `pi-roll-down-1.webp`, `pi-roll-down-2.webp`
+    - `pi-open-book-1.webp`, `pi-open-book-2.webp`
+    - `pi-rest-1.webp`
+    - `pi-twist-1.webp`, `pi-twist-2.webp`
+    - `pi-hundred-feet-1.webp`
+    - `pi-hundred-1.webp`
+    - `pi-hundred-long-1.webp`
+    - `pi-rollback-1.webp`, `pi-rollback-2.webp`
+    - `pi-roll-up-bent-1.webp`, `pi-roll-up-bent-2.webp`
+    - `pi-roll-up-1.webp`, `pi-roll-up-2.webp`
+    - `pi-ball-rollback-1.webp`, `pi-ball-rollback-2.webp`
+    - `pi-bridge-tilt-1.webp`, `pi-bridge-tilt-2.webp`
+    - `pi-bridge-1.webp`, `pi-bridge-2.webp`
+    - `pi-bridge-leg-1.webp`, `pi-bridge-leg-2.webp`
+    - `pi-ring-bridge-1.webp`, `pi-ring-bridge-2.webp`
+    - `pi-toe-tap-1.webp`, `pi-toe-tap-2.webp`
+    - `pi-toe-tap-reach-1.webp`, `pi-toe-tap-reach-2.webp`
+    - `pi-toe-tap-double-1.webp`, `pi-toe-tap-double-2.webp`
+    - `pi-swim-arms-1.webp`, `pi-swim-arms-2.webp`
+    - `pi-swimming-1.webp`, `pi-swimming-2.webp`
+    - `pi-swim-full-1.webp`, `pi-swim-full-2.webp`
+    - `pi-side-kick-1.webp`, `pi-side-kick-2.webp`
+    - `pi-side-kick-front-1.webp`, `pi-side-kick-front-2.webp`
+    - `pi-ring-sidelift-1.webp`, `pi-ring-sidelift-2.webp`
+    - `pi-clam-1.webp`, `pi-clam-2.webp`
+    - `pi-clam-lift-1.webp`, `pi-clam-lift-2.webp`
+    - `pi-band-clam-1.webp`, `pi-band-clam-2.webp`
+    - `pi-leg-circles-1.webp`, `pi-leg-circles-2.webp`
+    - `pi-leg-circles-long-1.webp`, `pi-leg-circles-long-2.webp`
+    - `pi-plank-knee-1.webp`
+    - `pi-plank-1.webp`
+    - `pi-plank-leg-1.webp`
+    - `pi-side-plank-knee-1.webp`
+    - `pi-side-plank-1.webp`
+    - `pi-spine-twist-1.webp`, `pi-spine-twist-2.webp`
+  - **B) Pilates, Frau – 62 Dateien** unter `img/exercises/w/`:
+    - `w/pi-breathing-1.webp`
+    - `w/pi-roll-down-1.webp`, `w/pi-roll-down-2.webp`
+    - `w/pi-open-book-1.webp`, `w/pi-open-book-2.webp`
+    - `w/pi-rest-1.webp`
+    - `w/pi-twist-1.webp`, `w/pi-twist-2.webp`
+    - `w/pi-hundred-feet-1.webp`
+    - `w/pi-hundred-1.webp`
+    - `w/pi-hundred-long-1.webp`
+    - `w/pi-rollback-1.webp`, `w/pi-rollback-2.webp`
+    - `w/pi-roll-up-bent-1.webp`, `w/pi-roll-up-bent-2.webp`
+    - `w/pi-roll-up-1.webp`, `w/pi-roll-up-2.webp`
+    - `w/pi-ball-rollback-1.webp`, `w/pi-ball-rollback-2.webp`
+    - `w/pi-bridge-tilt-1.webp`, `w/pi-bridge-tilt-2.webp`
+    - `w/pi-bridge-1.webp`, `w/pi-bridge-2.webp`
+    - `w/pi-bridge-leg-1.webp`, `w/pi-bridge-leg-2.webp`
+    - `w/pi-ring-bridge-1.webp`, `w/pi-ring-bridge-2.webp`
+    - `w/pi-toe-tap-1.webp`, `w/pi-toe-tap-2.webp`
+    - `w/pi-toe-tap-reach-1.webp`, `w/pi-toe-tap-reach-2.webp`
+    - `w/pi-toe-tap-double-1.webp`, `w/pi-toe-tap-double-2.webp`
+    - `w/pi-swim-arms-1.webp`, `w/pi-swim-arms-2.webp`
+    - `w/pi-swimming-1.webp`, `w/pi-swimming-2.webp`
+    - `w/pi-swim-full-1.webp`, `w/pi-swim-full-2.webp`
+    - `w/pi-side-kick-1.webp`, `w/pi-side-kick-2.webp`
+    - `w/pi-side-kick-front-1.webp`, `w/pi-side-kick-front-2.webp`
+    - `w/pi-ring-sidelift-1.webp`, `w/pi-ring-sidelift-2.webp`
+    - `w/pi-clam-1.webp`, `w/pi-clam-2.webp`
+    - `w/pi-clam-lift-1.webp`, `w/pi-clam-lift-2.webp`
+    - `w/pi-band-clam-1.webp`, `w/pi-band-clam-2.webp`
+    - `w/pi-leg-circles-1.webp`, `w/pi-leg-circles-2.webp`
+    - `w/pi-leg-circles-long-1.webp`, `w/pi-leg-circles-long-2.webp`
+    - `w/pi-plank-knee-1.webp`
+    - `w/pi-plank-1.webp`
+    - `w/pi-plank-leg-1.webp`
+    - `w/pi-side-plank-knee-1.webp`
+    - `w/pi-side-plank-1.webp`
+    - `w/pi-spine-twist-1.webp`, `w/pi-spine-twist-2.webp`
+  - Gesamt: 261 Bilder (137 + 62 + 62).
+
 ## In Arbeit
 
+- [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
+  - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
 - [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
   - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
   - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.

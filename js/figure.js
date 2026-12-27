@@ -1,5 +1,7 @@
 import { POSES } from '../data/poses.js';
-import { IMAGES } from '../data/images.js';
+import { IMAGES, IMAGES_W } from '../data/images.js';
+import { EXERCISES } from '../data/exercises.js';
+import { get } from './store.js';
 
 const line = (a, b, cls = '') =>
   a && b ? `<line class="${cls}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>` : '';
@@ -47,17 +49,76 @@ export function poseSvg(poseId) {
 
 // Bild-Schlüssel: Stufen-Übungen haben je Stufe eigene Bilder (ex.img, siehe exAt in js/workout.js).
 const imgKey = (ex) => ex.img || ex.id;
-const hasImages = (ex) => Object.hasOwn(IMAGES, imgKey(ex));
+
+// Trainingsmodell (Einstellung „Trainingsmodell“): Mann unter img/exercises/, Frau unter img/exercises/w/.
+// Welche Bilder es gibt, steht in data/images.js – geprüft wird nur diese Liste, nie per Netz-Anfrage.
+const MODELS = {
+  m: { list: IMAGES, dir: 'img/exercises/' },
+  w: { list: IMAGES_W, dir: 'img/exercises/w/' },
+};
+
+/**
+ * Sind alle Frauenbilder da? Jede Übung mit Männerbildern hat gleich viele Frauenbilder, und jede
+ * Pilates-Übung (auch jede Stufe mit eigenem Bild) hat beide. Erst dann zeigt die App die Auswahl
+ * Mann/Frau; vorher gilt „Mann“, der gespeicherte Wert bleibt unberührt.
+ */
+let ready = null;
+export function womanReady() {
+  if (ready === null) {
+    const pilates = EXERCISES.filter((e) => e.cat === 'pilates').flatMap((e) => [e.id, ...(e.levels ?? []).map((l) => l.img).filter(Boolean)]);
+    ready = Object.entries(IMAGES).every(([k, n]) => IMAGES_W[k] === n)
+      && pilates.every((k) => Object.hasOwn(IMAGES, k) && Object.hasOwn(IMAGES_W, k));
+  }
+  return ready;
+}
+
+/** Modell, das die App gerade zeigt: 'w' nur, wenn gewählt und alle Frauenbilder da sind. */
+export const activeModel = () => (womanReady() && get().settings.model === 'w' ? 'w' : 'm');
+
+/** Bilder einer Übung: gewähltes Modell, sonst das andere, sonst null (Strichfigur). { n, base } */
+function images(ex) {
+  const key = imgKey(ex);
+  const order = activeModel() === 'w' ? ['w', 'm'] : ['m', 'w'];
+  for (const m of order) {
+    const { list, dir } = MODELS[m];
+    if (Object.hasOwn(list, key)) return { n: list[key], base: `${dir}${key}` };
+  }
+  return null;
+}
+const hasImages = (ex) => !!images(ex);
 
 /** Anzahl der Positionen (Bilder) einer Übung. */
-export const frameCount = (ex) => (hasImages(ex) ? IMAGES[imgKey(ex)] : ex.poses.length);
+export const frameCount = (ex) => images(ex)?.n ?? ex.poses.length;
 
 /** Einzelnes Bild (echtes KI-Bild falls vorhanden, sonst Strichfigur). */
 export function frameHtml(ex, i) {
-  if (hasImages(ex)) {
-    return `<img src="img/exercises/${imgKey(ex)}-${i + 1}.webp" alt="${ex.name} – Position ${i + 1}" data-pose="${ex.poses[i] || ''}" loading="lazy" decoding="async">`;
+  const img = images(ex);
+  if (img) {
+    return `<img src="${img.base}-${i + 1}.webp" alt="${ex.name} – Position ${i + 1}" data-pose="${ex.poses[i] || ex.poses[0] || ''}" loading="lazy" decoding="async">`;
   }
   return poseSvg(ex.poses[i]);
+}
+
+/**
+ * Frauen-Bilder offline verfügbar machen: Die App precacht nur die Bilder des Standardmodells (Mann).
+ * Ist „Frau“ gewählt, lädt sie die Bilder aus IMAGES_W einmal im Hintergrund vom eigenen Ursprung;
+ * der Service Worker legt sie im Laufzeit-Cache ab (kb-coach-img). Nur, was noch nicht im Cache ist.
+ */
+let warming = false;
+export async function warmModelImages() {
+  if (warming || activeModel() !== 'w' || !('caches' in window) || !navigator.serviceWorker?.controller) return;
+  warming = true;
+  try {
+    for (const [key, n] of Object.entries(IMAGES_W)) {
+      for (let i = 1; i <= n; i++) {
+        const url = `${MODELS.w.dir}${key}-${i}.webp`;
+        if (activeModel() !== 'w') return;
+        if (!(await caches.match(url))) await fetch(url).catch(() => {});
+      }
+    }
+  } finally {
+    warming = false;
+  }
 }
 
 // Bild lädt nicht (z. B. offline und nicht im Cache): Strichfigur statt kaputtem Bild zeigen.

@@ -77,6 +77,8 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   Werte aus dem Browser (z. B. Stimmennamen und -IDs) werden escapt, auch in Attributen.
 - Beim Versionswechsel leert der Service Worker neben den alten App-Dateien auch den Laufzeit-Cache der
   Bilder (`kb-coach-img`).
+- Trainingsmodell „Frau“: Die App lädt deren Bilder (nur die in `data/images.js` gelisteten) im Hintergrund
+  vom eigenen Ursprung nach, damit sie offline da sind. Es geht keine Anfrage an fremde Server.
 - **Umzugshinweis (nur unter der alten Adresse `bolytv.github.io`):** Die App fragt beim Start einmal per
   `HEAD` ihr eigenes `manifest.webmanifest` vom Netz ab (am Service Worker vorbei, `redirect: 'manual'`, ohne
   Cookies). Erst wenn GitHub darauf umleitet, also nach dem Umzug, zeigt „Heute“ den Hinweis. Der Weiterleitung wird nicht

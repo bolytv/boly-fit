@@ -1,5 +1,5 @@
 // Lokale Datenspeicherung (bleibt nur auf diesem Gerät).
-import { EX } from '../data/exercises.js';
+import { EX, GEAR } from '../data/exercises.js';
 import { PROGRAM } from '../data/programs.js';
 
 const KEY = 'kettlebell-coach-v1';
@@ -12,6 +12,7 @@ const DEFAULT = {
     days: [1, 3, 5], // 0 = So … 6 = Sa
     // kbDays: [..] – optional, bisherige Tage, solange ein Plan mit eigenen Tagen (Körpergewicht) aktiv ist
     goals: ['technik'],
+    gear: [], // Pilates-Hilfsmittel neben der Matte: 'ring' | 'band' | 'ball' (fehlt eins, gilt die Matten-Variante)
   },
   settings: {
     voice: true,
@@ -28,6 +29,7 @@ const DEFAULT = {
     intro: true, // einmalige Kurz-Erklärung „Satz, Wdh., pro Seite“ vor dem ersten Training (wegklickbar)
     calTime: '18:00', // Uhrzeit für die Kalender-Datei der Trainingstage (HH:MM)
     moveHint: true, // Hinweis „Die App ist umgezogen nach boly-fit.de“ unter der alten Adresse zeigen (wegklickbar)
+    model: 'm', // Trainingsmodell der Übungsbilder: 'm' (Mann) | 'w' (Frau); fehlt ein Bild, gilt das andere
   },
   activeProgram: 'grundlagen',
   progress: {}, // programId → { done: Anzahl absolvierter Einheiten, startedAt }
@@ -92,6 +94,8 @@ const CUES = ['auto', 'voll', 'knapp'];
 const FEELS = ['fit', 'normal', 'muede'];
 const RATINGS = ['leicht', 'gut', 'schwer', 'weh'];
 const PARTS = ['warm', 'cool'];
+const MODELS = ['m', 'w'];
+const GEAR_IDS = GEAR.map((g) => g.id);
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 /** Liste bekannter Übungs-IDs (ohne Doppelte, höchstens n). */
 const exIds = (v, n = 50) => [...new Set(arr(v).filter((id) => typeof id === 'string' && Object.hasOwn(EX, id)))].slice(0, n);
@@ -117,6 +121,8 @@ function normalize(input) {
     if (!profile.kbDays.length) delete profile.kbDays;
   }
   profile.goals = arr(profile.goals).filter((g) => typeof g === 'string');
+  // Pilates-Hilfsmittel: nur bekannte, ohne Doppelte (ältere Stände ohne Feld: nur Matte)
+  profile.gear = [...new Set(arr(profile.gear).filter((g) => GEAR_IDS.includes(g)))];
 
   const settings = migrateSettings({ ...DEFAULT.settings, ...storedSettings }, storedSettings);
   for (const [k, d] of Object.entries(DEFAULT.settings)) if (typeof settings[k] !== typeof d) settings[k] = d;
@@ -125,6 +131,7 @@ function normalize(input) {
   if (!isIsoDate(settings.lastBackup) || Date.parse(settings.lastBackup) > Date.now() + 864e5) settings.lastBackup = '';
   if (!CUES.includes(settings.cues)) settings.cues = DEFAULT.settings.cues;
   if (!isTime(settings.calTime)) settings.calTime = DEFAULT.settings.calTime;
+  if (!MODELS.includes(settings.model)) settings.model = DEFAULT.settings.model;
 
   // Entlastungswoche: nur gültige ISO-Daten in einem sinnvollen Bereich, sonst leer
   const dl = obj(s.deload);

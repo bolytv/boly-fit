@@ -15,10 +15,13 @@ Die App läuft unter **<https://boly-fit.de/>**. Die Domain ist bei IONOS regist
 
 ## Was die App kann
 
-- **Einrichtung in drei Schritten:** vorhandene Kettlebells, Trainingstage, Ziele. Mit „Ich starte ohne Kettlebell“ entfällt die Kettlebell-Auswahl, und der Plan „Körpergewicht“ (Mo, Di, Do, Fr) ist aktiv. Die sieben Tage stehen gleich breit in einer Reihe.
+- **Einrichtung in vier Schritten:** vorhandene Kettlebells, Trainingstage, Ziele, Trainingsmodell. Mit „Ich starte ohne Kettlebell“ entfällt die Kettlebell-Auswahl; dann „Körpergewicht“ (Mo, Di, Do, Fr) oder „Pilates“ (mit Auswahl der Hilfsmittel). Die sieben Tage stehen gleich breit in einer Reihe.
 - **Heute:** Wochenübersicht und das nächste Workout des aktiven Plans. Vor dem ersten Training erklärt eine kleine, wegklickbare Karte „Satz“, „Wdh.“ und „pro Seite“. Ist heute schon trainiert, bleibt „Heute“ ruhig: kein Start-Knopf, nur „Nächste Einheit: Mittwoch – B – …“, die lockere Mobilitäts-Einheit und der Link „Trotzdem jetzt trainieren“.
 - **Training fortsetzen:** Der Trainer sichert nach jedem Schritt einen Zwischenstand. Wird die App unterbrochen (Anruf, App-Wechsel, iOS beendet sie), zeigt „Heute“ bis Mitternacht „Training von 18:05 fortsetzen“ oder „Verwerfen“; eine laufende Pause beginnt dabei neu.
-- **6 Trainingspläne:** Grundlagen (Technik & Basis), Aufbau (einarmig & explosiv), Kraft, Kondition (EMOM, Tabata, Zirkel), Mobilität & Rücken und Körpergewicht (ohne Kettlebell).
+- **7 Trainingspläne:** Grundlagen (Technik & Basis), Aufbau (einarmig & explosiv), Kraft, Kondition (EMOM, Tabata, Zirkel), Mobilität & Rücken, Körpergewicht (ohne Kettlebell) und Pilates.
+- **Pilates: Matte & Körpermitte:** 6 Wochen, 3 Einheiten pro Woche (A Mitte & Rücken, B Seitlage & Hüfte, C Fluss & Drehung), je etwa 18–25 Minuten mit Aufwärmen und Cool-down auf der Matte. Ruhiges Tempo im Rhythmus der Atmung, kurze Pausen (20 s zwischen Sätzen, 30 s beim Wechsel). Stufen und Doppel-Progression wie im Körpergewicht-Plan (z. B. Halbes Zurückrollen → Aufrollen mit gebeugten Knien → Aufrollen); Hundert und Unterarmstütz steigen in Woche 3 und 5 in Stufe und Haltezeit, ab Woche 3 gibt es einen Satz mehr. Bewertung nach Kontrolle („leicht: ruhig und sauber, mit Reserve · schwer: Tempo, Atmung oder Haltung gingen verloren“), ruhigere Ansagen, oben im Zielbereich als Variante „noch langsamer“. „Tut weh“ führt eine Stufe tiefer, auf der ersten Stufe zu einer leichteren Übung (z. B. Hundert → Atmung). Kurze Sicherheitshinweise auf der Planseite.
+- **Pilates-Hilfsmittel:** Matte genügt. Pilates-Ring, Mini-Band und kleiner Ball sind in der Einrichtung und unter Mehr › Pilates-Hilfsmittel wählbar (Standard: nur Matte). Fehlt eins, nimmt der Trainer die Matten-Variante (Schulterbrücke mit Ring → Schulterbrücke, Muschel mit Band → Muschel, Zurückrollen mit Ball → Aufrollen, Beine heben mit Ring → Beinheben in Seitlage).
+- **Trainingsmodell Mann / Frau:** Eine Einstellung für alle Übungsbilder, wählbar in der Einrichtung, unter Mehr › Trainingsmodell und oben auf jeder Planseite (Standard: Mann). Die Auswahl erscheint erst, wenn alle Frauenbilder da sind (`womanReady()` prüft `data/images.js`); bis dahin zeigt die App den Mann.
 - **Plan „Aufbau“:** die Brücke von Grundlagen zu Kraft und Kondition. 4 Wochen, 3 Einheiten pro Woche, je 15–20 Minuten Haupttraining. Neu sind Einarmiger Swing, Clean und Push Press; Einheit C hat in Woche 1–2 den High Pull als Vorstufe, ab Woche 3 wenige, vorsichtige Snatches (erst wenn Clean und Einarmiger Swing sicher sitzen). Dazu Goblet Squat, Bulgarische Kniebeuge, Rudern, Get-up, Dead Bug und Rack-Tragen. Explosive Übungen kommen immer zuerst.
 - **Lernstufen und neue Kettlebell-Übungen:** Dead-Stop-Swing (Vorstufe zum Swing) und Halber Get-up (Lernstufe zum Get-up) in Woche 1–2 der Grundlagen, Kickstand-Kreuzheben (Brücke zum Einbeinigen Kreuzheben) in Woche 1–2 von Kraft, dazu Rack-Tragen, Überkopf-Tragen und Bulgarische Kniebeuge (hinterer Fuß auf einer stabilen Unterlage wie Sofa, Stuhl oder Stufe).
 - **Roter Faden:** Nach der letzten Einheit eines Plans zeigt „Heute“ eine ruhige Bilanz (Einheiten, Zeitraum, bis zu 4 Fortschritte aus dem Verlauf, z. B. „Swing 12 → 16 kg“) und *eine* Empfehlung: Grundlagen → Aufbau, Aufbau → Kraft oder Kondition (nach deinen Zielen), Kraft ↔ Kondition, Körpergewicht → noch einmal auf höheren Stufen (mit Kettlebell-Erfahrung: Grundlagen). Dazu „Plan wechseln“ oder „Weitermachen“ (Plan von vorne). Fällt ein Trainingstag aus, gilt nichts als verpasst: Der Plan geht einfach mit der nächsten Einheit weiter.
@@ -68,10 +71,10 @@ js/calendar.js         Kalender-Datei (.ics) für die Trainingstage
 data/exercises.js      Übungen (dazu EASIER: leichtere Variante bei Beschwerden)
 data/programs.js       Trainingspläne
 data/poses.js          Posen der Strichfiguren
-data/images.js         Liste der vorhandenen echten Übungsbilder
+data/images.js         Liste der vorhandenen echten Übungsbilder (IMAGES Mann, IMAGES_W Frau)
 icons/                 App-Icons (Kettlebell in Lindgrün auf Dunkel, auch maskable und Apple-Touch-Icon)
 fonts/                 Schriften Barlow Condensed und Manrope (woff2, lokal) mit Lizenztexten (SIL OFL)
-img/exercises/         (optional) Übungsbilder
+img/exercises/         (optional) Übungsbilder, Frau im Unterordner w/
 docs/BILD-PROMPTS.md   Prompts zum Erzeugen der Übungsbilder
 tools/check-codex-pr.mjs  Prüfskript für Bild-Pull-Requests (nur lokal, nicht Teil der App)
 ```
@@ -126,6 +129,8 @@ Die Prompts für die Übungsbilder stehen in [`docs/BILD-PROMPTS.md`](docs/BILD-
    ```
 
 Übungen ohne Eintrag zeigen weiterhin die Strichfigur. Bilder werden beim ersten Anzeigen offline zwischengespeichert.
+
+Frauen-Varianten liegen unter `img/exercises/w/<id>-<n>.webp` und stehen in `IMAGES_W`. Sie sind nicht im Precache; ist „Frau“ gewählt, lädt die App sie einmal im Hintergrund vom eigenen Server nach.
 
 ## Updates ausliefern
 

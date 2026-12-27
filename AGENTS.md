@@ -9,7 +9,7 @@ Der Projektinhaber ist **@bolytv**. Seine Vorgaben haben immer Vorrang.
 Kettlebell Coach ist eine persönliche Trainings-App für Kettlebell-Training. Sie ist eine Web-App (PWA) fürs iPhone und wird über GitHub Pages ausgeliefert. Die Oberfläche ist komplett auf Deutsch.
 
 Funktionen:
-- Trainingspläne für Grundlagen, Aufbau, Kraft, Kondition, Mobilität und Körpergewicht
+- Trainingspläne für Grundlagen, Aufbau, Kraft, Kondition, Mobilität, Körpergewicht und Pilates
 - geführter Trainer-Modus mit deutschen Sprachansagen, Countdowns und Signaltönen
 - automatische Steigerung der Wiederholungen und des Gewichts
 - Übungsbibliothek mit Bildern
@@ -45,8 +45,8 @@ fonts/                 Schriften (woff2, lokal) und Lizenztexte (SIL OFL)
 data/exercises.js      Übungen (id, poses, Texte, Aussprache)
 data/programs.js       Trainingspläne
 data/poses.js          Strichfiguren (Platzhalter)
-data/images.js         Welche Übungen echte Bilder haben (id → Anzahl)
-img/exercises/         Übungsbilder (WebP)
+data/images.js         Welche Übungen echte Bilder haben (id → Anzahl; IMAGES Mann, IMAGES_W Frau)
+img/exercises/         Übungsbilder (WebP), Mann; Frau im Unterordner img/exercises/w/
 docs/BILD-PROMPTS.md   Bild-Prompts und Checkliste
 sw.js                  Service Worker (Offline-Cache)
 SECURITY.md            Sicherheit, Datenschutz, Meldeweg
@@ -118,12 +118,12 @@ node tools/check-codex-pr.mjs origin/main origin/codex/<thema>
 
 Das Skript (Node, ohne Abhängigkeiten) vergleicht den PR-Zweig mit dem gemeinsamen Stand von `main` und lässt nur zu:
 
-- `img/exercises/*.webp`, neu oder geändert: RIFF/WEBP-Kopf, 800 × 800 px, kleiner als 100 KB
-- Zahlen-Zeilen in `data/images.js` (z. B. `'dead-stop-swing': 3,`)
+- `img/exercises/*.webp` und `img/exercises/w/*.webp`, neu oder geändert: RIFF/WEBP-Kopf, 800 × 800 px, kleiner als 100 KB
+- Zahlen-Zeilen in `data/images.js` (z. B. `'dead-stop-swing': 3,`, in `IMAGES` oder `IMAGES_W`)
 - Bildzeilen (`'./img/exercises/<id>-<n>.webp',`) und die Zeile mit `VERSION` in `sw.js`
 - `docs/BILD-PROMPTS.md` und `TASKS.md`
 
-Alles andere gibt es als Warnung aus, ebenso fehlende Bilddateien zu einer Zahl in `data/images.js`, Bilder ohne Precache-Eintrag und Bilder ohne erhöhte `VERSION`. Rückgabewert 0 = keine Warnung, 1 = Warnungen (von Hand prüfen), 2 = Aufruf fehlgeschlagen. Danach wie bisher Technik, Stil und Ausschnitt der Bilder in der App ansehen. Das Skript wird nicht precached und von der App nie geladen.
+Alles andere gibt es als Warnung aus, ebenso fehlende Bilddateien zu einer Zahl in `data/images.js`, Männerbilder ohne Precache-Eintrag, Frauenbilder im Precache und Bilder ohne erhöhte `VERSION`. Rückgabewert 0 = keine Warnung, 1 = Warnungen (von Hand prüfen), 2 = Aufruf fehlgeschlagen. Danach wie bisher Technik, Stil und Ausschnitt der Bilder in der App ansehen. Das Skript wird nicht precached und von der App nie geladen.
 
 ## Bildanforderungen (für Codex)
 
@@ -131,6 +131,8 @@ Alles andere gibt es als Warnung aus, ebenso fehlende Bilddateien zu einer Zahl 
 - Pfad: `img/exercises/<id>-<n>.webp`. `<id>` ist exakt die Übungs-ID aus `data/exercises.js`. `<n>` beginnt bei 1 und folgt der Reihenfolge von `poses` der Übung.
 - Pro Übung gibt es **genau so viele Bilder wie Einträge in `poses`**, z. B. `getup`: 5, `push-press`: 3, sonst 2.
 - Stufen-Übungen des Körpergewicht-Plans (`levels` in `data/exercises.js`) haben je Stufe einen eigenen Bild-Schlüssel `img`, z. B. `pushup-wall`. Dateien dann `img/exercises/<img>-<n>.webp`, Anzahl nach `poses` der Stufe, Eintrag in `data/images.js` unter dem Schlüssel.
+- **Trainingsmodell Frau:** gleicher Dateiname im Unterordner `img/exercises/w/`, Eintrag in `IMAGES_W` in `data/images.js`, **nicht** im Precache von `sw.js` (die App lädt sie nach, wenn „Frau“ gewählt ist). Pose, Kamera und Ausschnitt identisch zur Männer-Variante. Die Auswahl Mann/Frau erscheint erst, wenn alle Frauenbilder da sind (`womanReady()` in `js/figure.js`).
+- Pilates-Übungen (`pi-…`) brauchen beide Modelle; Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3c und 3d.
 - Format: **quadratisch 800 × 800 px**, WebP mit Qualität ca. 80, höchstens ca. 100 KB pro Bild (bisherige Bilder: ca. 10 KB).
 
 **Hintergrund**

@@ -100,6 +100,7 @@ const HOLD = new Set(['getup', 'half-getup', 'windmill', 'goblet-squat', 'front-
  * Drücken und Kreuzheben über langsames Ablassen.
  */
 export function variantFor(exId) {
+  if (EX[exId]?.cat === 'pilates') return { key: 'tempo', short: 'Noch langsamer', text: 'Noch langsamer: jede Wiederholung über vier Zählzeiten hin und vier zurück, am Endpunkt kurz halten.' };
   if (DENSE.has(exId)) return { key: 'dichte', short: 'Mehr Dichte', text: 'Mehr Dichte: die Pause zwischen den Sätzen um etwa 15 Sekunden kürzen.' };
   if (HOLD.has(exId)) return { key: 'pause', short: 'Pause am Umkehrpunkt', text: 'Pause am Umkehrpunkt: jede Wiederholung 2 Sekunden halten, unten bzw. oben.' };
   return { key: 'tempo', short: '3 s ablassen', text: 'Langsamer: jede Wiederholung 3 Sekunden ablassen.' };
@@ -113,6 +114,7 @@ export function atTop(block) {
   const hi = block.type === 'ladder' ? block.ladders[1] : block.reps[1];
   if (targetFor(block) < hi) return false;
   if (ex.levels) return levelOf(block.ex) >= ex.levels.length - 1;
+  if (ex.cat === 'pilates') return true; // Pilates ohne Stufen (z. B. mit Ring): oberes Ziel genügt
   if (ex.load === 'none' || block.bw || exState(block.ex).ramp) return false;
   return nextBell(weightFor(block), 1) === null;
 }
@@ -131,7 +133,7 @@ const WARM_REPS = { getup: 1, 'half-getup': 1 };
  * Gibt null zurück, wenn die Einheit kein Aufwärmen oder keine passende Hauptübung hat (z. B. Mobilität).
  */
 export function warmupSet(workout) {
-  if (!workout.blocks.some((b) => b.type === 'warmup')) return null;
+  if (!workout.blocks.some((b) => b.type === 'warmup' && !b.noSet)) return null;
   for (const b of workout.blocks) {
     if (!MAIN.includes(b.type)) continue;
     const exId = blockExercises(b).find((id) => EX[id] && (EX[id].levels || (EX[id].load !== 'none' && !b.bw)));
@@ -156,14 +158,35 @@ export function warmupSet(workout) {
 /** Planwoche (1, 2, …) einer Einheit: done = Anzahl bereits absolvierter Einheiten im Plan. */
 export const planWeek = (program, done) => Math.floor(Math.max(0, done) / (program.perWeek || 1)) + 1;
 
+// ---------- Hilfsmittel (Pilates) ----------
+
+/**
+ * Übung für die vorhandenen Hilfsmittel: Braucht sie eins, das fehlt (gear in data/exercises.js),
+ * gilt ihre Matten-Variante (mat). gear: Liste der vorhandenen Hilfsmittel, Standard aus dem Profil.
+ */
+export function gearEx(exId, gear = get().profile.gear) {
+  let id = exId;
+  for (let i = 0; i < 3 && EX[id]?.gear && !gear.includes(EX[id].gear) && EX[EX[id].mat]; i++) id = EX[id].mat;
+  return id;
+}
+
+/** Einheit mit Matten-Varianten für fehlende Hilfsmittel. Einheiten ohne solche Übungen kommen unverändert zurück. */
+function withGear(workout) {
+  if (!workout.blocks.some((b) => EX[b.ex]?.gear)) return workout;
+  const gear = get().profile.gear;
+  return { ...workout, blocks: workout.blocks.map((b) => (EX[b.ex]?.gear ? { ...b, ex: gearEx(b.ex, gear) } : b)) };
+}
+
 /**
  * Einheit für eine Planwoche: Blöcke mit fromWeek/toWeek gibt es nur in diesen Wochen
  * (z. B. im Plan „Aufbau“ der Snatch erst ab Woche 3, vorher der High Pull).
- * week null: alle Blöcke (Planübersicht). Einheiten ohne solche Blöcke kommen unverändert zurück.
+ * week null: alle Blöcke (Planübersicht). Dazu Matten-Varianten für fehlende Hilfsmittel (withGear).
+ * Einheiten ohne solche Blöcke kommen unverändert zurück.
  */
 export function forWeek(workout, week) {
-  if (week === null || week === undefined || !workout.blocks.some((b) => b.fromWeek || b.toWeek)) return workout;
-  return { ...workout, blocks: workout.blocks.filter((b) => (!b.fromWeek || week >= b.fromWeek) && (!b.toWeek || week <= b.toWeek)) };
+  const w = withGear(workout);
+  if (week === null || week === undefined || !w.blocks.some((b) => b.fromWeek || b.toWeek)) return w;
+  return { ...w, blocks: w.blocks.filter((b) => (!b.fromWeek || week >= b.fromWeek) && (!b.toWeek || week <= b.toWeek)) };
 }
 
 // ---------- Kurzfassung und Entlastungswoche ----------
@@ -253,7 +276,8 @@ export const REST = {
 };
 
 // Leichte Zeitübungen (Dehnen, Mobilität) – danach braucht es keine Erholungspause.
-const easy = (b) => b.type === 'timed' && (b.light || EX[b.ex].load === 'none');
+// hold: anstrengende Halteübung ohne Gewicht (Pilates: Hundert, Unterarmstütz) – danach die normale Wechselpause.
+const easy = (b) => b.type === 'timed' && !b.hold && (b.light || EX[b.ex].load === 'none');
 
 /** Pause zwischen zwei aufeinanderfolgenden Blöcken. */
 function gapBetween(a, b, workout) {
@@ -351,7 +375,7 @@ function build(workout) {
         const reps = targetFor(b);
         const ramp = rampFor(b, b.sets); // Zwischenstufe: die ersten Sätze mit der schweren Kettlebell
         for (let i = 0; i < b.sets; i++) {
-          if (i) rest(ex.unilateral ? REST.set : REST.setBoth);
+          if (i) rest(workout.setRest ?? (ex.unilateral ? REST.set : REST.setBoth));
           const heavy = ramp && i < ramp.heavy;
           steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps: heavy ? ramp.reps : reps, target: heavy ? ramp.reps : reps,
             weight: heavy ? ramp.to : weightFor(b), perSide: ex.unilateral, setNo: i + 1, setTotal: b.sets, bi, note: b.note, section, level,
@@ -471,7 +495,10 @@ function build(workout) {
 // Sekunden pro Wiederholung (gemessen an ruhigem, sauberem Tempo); sonst 2,5 s
 const TEMPO = { swing: 1.8, 'one-arm-swing': 1.8, 'high-pull': 2, snatch: 2.2, getup: 35, windmill: 5, 'glute-bridge': 3, 'dead-bug': 3, 'dead-bug-bw': 3,
   bridge: 3, 'back-extension': 3, 'pike-pushup': 3, ytw: 6, 'split-squat': 3,
-  'dead-stop-swing': 3.5, 'half-getup': 15, 'bulgarian-split-squat': 3 };
+  'dead-stop-swing': 3.5, 'half-getup': 15, 'bulgarian-split-squat': 3,
+  // Pilates: langsam, im Rhythmus der Atmung (einseitige Übungen je Seite)
+  'pi-roll-up': 6, 'pi-ball-rollback': 5, 'pi-bridge': 5, 'pi-ring-bridge': 5, 'pi-toe-tap': 3.5, 'pi-swimming': 3.5,
+  'pi-side-kick': 3, 'pi-ring-sidelift': 4, 'pi-clam': 3, 'pi-band-clam': 3, 'pi-leg-circles': 5, 'pi-spine-twist': 5 };
 
 /** Geschätzte Dauer eines Schritts in Sekunden (bei Wdh.: Ansage, Griff, ggf. Seitenwechsel). */
 export function stepSeconds(s) {
@@ -612,7 +639,9 @@ export function suggestions(results) {
             text = `Ziel erreicht! Weiter mit ${heavier} kg und ${lo} ${unit}.`;
           }
         } else {
-          text = ex.load === 'none'
+          text = ex.cat === 'pilates'
+            ? `Oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`
+            : ex.load === 'none'
             ? 'Ziel erreicht – bleib dran.'
             : `Schwerste Kettlebell und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
         }

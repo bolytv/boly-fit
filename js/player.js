@@ -353,6 +353,14 @@ function setsTxt(s, prev) {
     const w = weightTxt(s, true);
     return `${s.setNo === s.setTotal ? 'Letzter Satz' : `Satz ${num(s.setNo)}`}, jetzt ${w}. ${cap(short)}.`;
   }
+  if (s.setNo === s.setTotal && W.program.pilates) {
+    // Pilates: ruhig und kontrolliert statt „alles geben“
+    return vary('lastSetCalm', [
+      `Letzter Satz. ${cap(short)}, ganz ruhig.`,
+      `Und der letzte Satz. ${cap(short)}, langsam und sauber.`,
+      `Letzter Satz. Atme mit der Bewegung, ${short}.`,
+    ]);
+  }
   if (s.setNo === s.setTotal) {
     const opts = [
       `Letzter Satz! Noch mal ${short}.`,
@@ -945,7 +953,8 @@ function easierFor(s) {
   if (EX[id].levels) {
     // Aufwärmsatz: er liegt eine Stufe tiefer, maßgeblich ist die Stufe im Haupttraining
     const lv = s.warmupSet ? (W.levels[id] ?? levelOf(id)) : stepLevel(s);
-    return lv > 0 ? { level: lv - 1, name: exAt(id, lv - 1).name } : null;
+    if (lv > 0) return { level: lv - 1, name: exAt(id, lv - 1).name };
+    // erste Stufe: andere, leichtere Übung, falls es eine gibt (z. B. Pilates: Hundert → Atmung)
   }
   const alt = EASIER[id];
   return alt && EX[alt] ? { alt, name: EX[alt].name } : null;
@@ -962,7 +971,8 @@ function applyPain(p) {
     if (j < p.from || !painable(s) || (s.orig ?? s.ex) !== p.ex) return;
     if (p.act === 'skip') { s.omit = true; return; }
     if (p.level !== undefined) {
-      if (s.fixedLevel && !s.warmupSet) return;
+      // feste Stufe im Aufwärmen bzw. Cool-down bleibt; im Training (Pilates: Hundert, Unterarmstütz) gilt die leichtere
+      if (s.fixedLevel && !s.warmupSet && s.section !== 'Training') return;
       s.painLevel = s.warmupSet ? Math.max(0, p.level - 1) : p.level;
       if (s.mode === 'reps') s.perSide = !!exAt(p.ex, s.painLevel).unilateral;
       return;
@@ -1175,7 +1185,9 @@ function finish(early = false) {
       ${lastUnit(early, results) ? `<p class="muted small">Das war die letzte Einheit von „${W.program.short}“. Nach dem Speichern siehst du unter Heute deine Bilanz.</p>` : ''}
       ${painNames.length ? `<p class="muted small pain-note">Beschwerden: ${painNames.join(', ')} – keine Steigerung. Beim nächsten Mal fragt der Trainer kurz nach.</p>` : ''}
       ${uniq.length ? `<h3>Wie war's insgesamt?</h3>
-      <p class="muted small">Daraus berechnet der Trainer dein nächstes Ziel. Im letzten Satz wären noch sauber gegangen: <b>leicht</b> 4 oder mehr Wdh. · <b>gut</b> 2–3 Wdh. · <b>schwer</b> höchstens 1 oder die Technik hat gelitten.</p>
+      <p class="muted small">${W.program.pilates
+        ? 'Daraus berechnet der Trainer dein nächstes Ziel. <b>leicht</b> ruhig und sauber, mit Reserve · <b>gut</b> kontrolliert bis zur letzten Wiederholung · <b>schwer</b> Tempo, Atmung oder Haltung gingen verloren.'
+        : 'Daraus berechnet der Trainer dein nächstes Ziel. Im letzten Satz wären noch sauber gegangen: <b>leicht</b> 4 oder mehr Wdh. · <b>gut</b> 2–3 Wdh. · <b>schwer</b> höchstens 1 oder die Technik hat gelitten.'}</p>
       <div class="check-row rate-all">
         <div class="seg" id="overall" role="group" aria-label="Gesamtbewertung">${RATE.slice(0, 3).map(([k, t]) => `<button data-o="${k}" class="${k === 'gut' ? 'on' : ''}" aria-pressed="${k === 'gut'}">${t}</button>`).join('')}</div>
         <button class="chip" id="hurt" aria-pressed="false">hat wehgetan</button>
