@@ -3,7 +3,7 @@ import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
 import { get, update, save, exState, bells, programProgress, replaceAll, resetAll } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek } from './workout.js';
-import { planSummary, recommend, REASON } from './stats.js';
+import { planSummary, recommend, REASON, exerciseSeries, bests } from './stats.js';
 import { startWorkout } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -439,7 +439,7 @@ function renderExercise(id) {
     <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${e.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
       <button class="btn ghost small" id="speak">Vorlesen</button></section>
     <section class="card warn"><h3>Typische Fehler</h3><ul>${e.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>
-    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3><ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : kg(h.weight)}</span></li>`).join('')}</ul></section>` : ''}
+    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : kg(h.weight)}</span></li>`).join('')}</ul></section>` : ''}
   `;
   view().querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { update(() => (exState(id).weight = Number(b.dataset.w))); route(); }));
   // Stufe wechseln: Ziel wieder unten beginnen, Fehlversuche zurücksetzen
@@ -451,6 +451,54 @@ function renderExercise(id) {
   }));
   $('.back').onclick = (ev) => { if (inAppNav > 0) { ev.preventDefault(); history.back(); } };
   $('#speak').onclick = () => { coach.unlock(); coach.say(`${coach.spokenName(e)}. ${e.cues.join(' ')}`, { interrupt: true }); };
+}
+
+// ---------------- Verlaufsgrafik (Übungsseite) ----------------
+
+/**
+ * Kleine Grafik als Inline-SVG: oben Gewicht bzw. Stufe, darunter die meisten Wiederholungen in einem Satz,
+ * jeweils als Stufenlinie über die Zeit. Zwei getrennte Bänder statt zwei Achsen. Darunter Bestwert und
+ * schwerste Kettlebell bzw. höchste Stufe. Erst ab 2 Trainings. Nur Zahlen aus dem geprüften Verlauf.
+ */
+function progressChart(exId) {
+  const pts = exerciseSeries(exId).slice(-30);
+  if (pts.length < 2) return '';
+  const lv = !!EX[exId].levels;
+  const W = 320, L = 4, R = 262; // rechts Platz für den letzten Wert
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const x = (p, i) => L + (R - L) * (t1 > t0 ? (p.t - t0) / (t1 - t0) : i / (pts.length - 1));
+  const band = (vals, top, bottom) => {
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    return (v) => (hi === lo ? (top + bottom) / 2 : bottom - ((v - lo) / (hi - lo)) * (bottom - top));
+  };
+  const f = (n) => Math.round(n * 10) / 10;
+  const step = (vals, y) => pts.map((p, i) => (i ? `H${f(x(p, i))}V${f(y(vals[i]))}` : `M${f(x(p, i))} ${f(y(vals[i]))}`)).join('');
+  const main = pts.map((p) => (lv ? (p.level ?? 0) + 1 : p.weight));
+  const reps = pts.map((p) => p.top);
+  const y1 = band(main, 24, 58), y2 = band(reps, 92, 118);
+  const n = pts.length - 1;
+  const lastX = f(x(pts[n], n));
+  const mainTxt = (v) => (lv ? `Stufe ${v}` : v ? `${String(v).replace('.', ',')} kg` : 'ohne');
+  const day = (t) => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+  const svg = `<svg class="chart" viewBox="0 0 ${W} 146" role="img" aria-label="Verlauf: ${lv ? 'Stufe' : 'Gewicht'} und Wiederholungen">
+    <text x="${L}" y="12">${lv ? 'Stufe' : 'Gewicht'}</text>
+    <line class="grid" x1="${L}" x2="${R}" y1="66" y2="66"/>
+    <path class="line" d="${step(main, y1)}"/>
+    <circle class="dot" cx="${lastX}" cy="${f(y1(main[n]))}" r="4"/>
+    <text class="val" x="${R + 10}" y="${f(y1(main[n]) + 4)}">${mainTxt(main[n])}</text>
+    <text x="${L}" y="84">Wdh. im besten Satz</text>
+    <line class="grid" x1="${L}" x2="${R}" y1="126" y2="126"/>
+    <path class="line reps" d="${step(reps, y2)}"/>
+    <circle class="dot reps" cx="${lastX}" cy="${f(y2(reps[n]))}" r="4"/>
+    <text class="val" x="${R + 10}" y="${f(y2(reps[n]) + 4)}">${Number(reps[n])}</text>
+    <text x="${L}" y="141">${day(t0)}</text>
+    <text x="${R}" y="141" text-anchor="end">${day(t1)}</text>
+  </svg>`;
+  const b = bests().get(exId);
+  const top = Math.max(...main);
+  const best = b ? (lv ? `${Number(b.top)} Wdh. auf Stufe ${(b.level ?? 0) + 1}` : `${Number(b.top)} Wdh. ${b.weight ? `mit ${kg(b.weight)}` : 'ohne Kettlebell'}`) : '';
+  const facts = [best && `Bestwert: ${best}`, lv ? `Höchste Stufe: ${top}` : top ? `Schwerste Kettlebell: ${kg(top)}` : ''].filter(Boolean).join(' · ');
+  return `${svg}${facts ? `<p class="muted small chart-facts">${facts}</p>` : ''}`;
 }
 
 // ---------------- Verlauf ----------------

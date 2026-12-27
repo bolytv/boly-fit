@@ -5,6 +5,7 @@ import { visualHtml, startVisuals } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
 import { get, update, exState, bells, programProgress } from './store.js';
+import { newRecords } from './stats.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const fmt = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -728,8 +729,11 @@ function finish(early = false) {
   const ratings = {};
   rateable.forEach((r) => (ratings[r.ex] = 'gut'));
   const uniq = [...new Map(rateable.map((r) => [r.ex, r])).values()];
+  // Neue Bestwerte (höchstens 2), aus dem geprüften Verlauf berechnet
+  const records = newRecords(results);
+  const recTxt = records.length ? vary('record', ['Und ein neuer Bestwert, Glückwunsch!', 'Neuer Bestwert – stark!', 'Das war ein neuer Bestwert. Glückwunsch!']) : '';
   // Abschluss-Ansage nach den Schluss-Tönen
-  setTimeout(() => W && coach.say(uniq.length && !early ? `${bye} Sag mir noch kurz, wie schwer es war.` : bye, { interrupt: true }), 700);
+  setTimeout(() => W && coach.say([bye, recTxt, uniq.length && !early ? 'Sag mir noch kurz, wie schwer es war.' : ''].filter(Boolean).join(' '), { interrupt: true }), 700);
 
   root.innerHTML = `
     <header class="pl-head"><span></span><div class="pl-title"><small>Geschafft</small><span>${W.workout.name}</span></div><span></span></header>
@@ -737,6 +741,7 @@ function finish(early = false) {
       <div class="trophy">${ICON.check}</div>
       <h2>${early ? 'Training beendet' : 'Training geschafft!'}</h2>
       <p class="muted">Dauer ${fmt(duration)} · ${results.length} Übungen</p>
+      ${records.map((x) => `<p class="record">${recordTxt(x)}</p>`).join('')}
       ${lastUnit(early, results) ? `<p class="muted small">Das war die letzte Einheit von „${W.program.short}“. Nach dem Speichern siehst du unter Heute deine Bilanz.</p>` : ''}
       ${uniq.length ? `<h3>Wie schwer war es?</h3>
       <p class="muted small">Daraus berechnet der Trainer dein nächstes Ziel. Im letzten Satz wären noch sauber gegangen: <b>leicht</b> 4 oder mehr Wdh. · <b>gut</b> 2–3 Wdh. · <b>schwer</b> höchstens 1, die Technik hat gelitten oder es hat wehgetan.</p>
@@ -779,6 +784,13 @@ function finish(early = false) {
       exitWorkout();
     }
   };
+}
+
+/** „Neuer Bestwert: Goblet Squat · 12 Wdh. mit 16 kg“ – nur Zahlen und Namen aus der Übungsliste. */
+function recordTxt(x) {
+  const reps = `${Number(x.top)} Wdh.${x.perSide ? ' je Seite' : ''}`;
+  if (x.level !== null) return `Neuer Bestwert: ${exAt(x.ex, x.level).name} · ${reps} (Stufe ${Number(x.level) + 1})`;
+  return `Neuer Bestwert: ${EX[x.ex].name} · ${reps} ${x.weight ? `mit ${kg(Number(x.weight))}` : 'ohne Kettlebell'}`;
 }
 
 /** Schließt dieses Training den aktiven Plan ab? (zählt wie in saveSession) */

@@ -841,3 +841,16 @@ body.in-workout { overflow: hidden; }
 .summary .rec { margin: 14px 0 4px; line-height: 1.45; }
 .summary .pl-row { margin: 10px 0 8px; flex-wrap: nowrap; }
 .summary .pl-row .btn { flex: 1 1 0; padding-inline: 10px; }
+
+/* ---------- Bestwerte & Verlauf ---------- */
+.record { margin: 2px 0; font-weight: 600; }
+.record::before { content: "↑ "; color: var(--accent); }
+.chart { display: block; width: 100%; height: auto; margin: 4px 0 6px; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line.reps { stroke: var(--muted); }
+.chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.chart .dot.reps { fill: var(--muted); }
+.chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.chart text.val { fill: var(--text); font-weight: 600; }
+.chart-facts { margin: 0 0 8px; }

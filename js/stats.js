@@ -122,3 +122,55 @@ export const REASON = {
   kondition: 'Kurz und intensiv: Swing-EMOM, Tabata und Zirkel.',
   koerpergewicht: 'Noch eine Runde mit denselben Einheiten, jetzt auf deinen höheren Stufen.',
 };
+
+// ---------- Bestwerte ----------
+
+// Für Bestwerte zählen alle Blöcke mit Wiederholungen (Supersätze sind als 'sets' gespeichert),
+// keine Zeitübungen und keine Aufwärmsätze (werden nie gespeichert).
+const RECORD_TYPES = [...REP_TYPES, 'circuit'];
+
+/** Bestwerte je Übung aus dem Verlauf: Map exId → { weight, level, top, date }. */
+export function bests(history = get().history) {
+  const out = new Map();
+  for (const h of history) {
+    for (const [ex, v] of sessionValues(h, RECORD_TYPES)) {
+      const o = out.get(ex);
+      if (!o || better(v, o, ex)) out.set(ex, { ...v, date: h.date });
+    }
+  }
+  return out;
+}
+
+/** Verlauf einer Übung, ältester zuerst: [{ t, weight, level, top }] – je Training der beste Wert. */
+export function exerciseSeries(exId) {
+  return get().history
+    .map((h) => ({ t: Date.parse(h.date), v: sessionValues(h, RECORD_TYPES).get(exId) }))
+    .filter((x) => x.v && Number.isFinite(x.t))
+    .sort((a, b) => a.t - b.t)
+    .map((x) => ({ t: x.t, ...x.v }));
+}
+
+/**
+ * Neue Bestwerte in einem gerade beendeten Training (vor dem Speichern).
+ * results: wie in player.js ({ block, ex, weight, level, done, mode }). Nur Übungen, die schon im Verlauf sind.
+ * Gibt höchstens max Einträge { ex, weight, level, top, perSide } zurück, schwerere Kettlebell bzw. höhere Stufe zuerst.
+ */
+export function newRecords(results, max = 2) {
+  const prev = bests();
+  const cur = new Map();
+  for (const r of results) {
+    if (!Object.hasOwn(EX, r.ex) || r.mode !== 'reps' || !r.done.length || !RECORD_TYPES.includes(r.block.type)) continue;
+    const v = { ex: r.ex, weight: num(r.weight), level: Number.isInteger(r.level) ? r.level : null, top: Math.max(...r.done.map(num)), perSide: !!r.perSide };
+    const o = cur.get(r.ex);
+    if (!o || better(v, o, r.ex)) cur.set(r.ex, v);
+  }
+  return [...cur.values()]
+    .filter((v) => prev.has(v.ex) && v.top > 0 && better(v, prev.get(v.ex), v.ex))
+    .map((v) => {
+      const p = prev.get(v.ex);
+      const heavier = EX[v.ex].levels ? (v.level ?? -1) > (p.level ?? -1) : v.weight > p.weight;
+      return { ...v, score: heavier ? 1 : 0 };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max);
+}
