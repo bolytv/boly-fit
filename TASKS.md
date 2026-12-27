@@ -17,6 +17,20 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 - [ ] T4 · Claude Code · Review und Qualitätskontrolle jedes weiteren Bild-PRs (laufend)
   - Geprüft werden Technik, Stil, Ausschnitt, Dateigrößen, Einträge in `images.js` und `sw.js` sowie die Darstellung in App und Trainer.
 
+- [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
+  - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
+  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.
+  - Danach in `data/images.js` eintragen (z. B. `'dead-stop-swing': 3`) und die Dateien in den Precache von `sw.js` aufnehmen.
+  - 14 Dateien unter `img/exercises/`:
+    - `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp`
+    - `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp`
+    - `rack-carry-1.webp`, `rack-carry-2.webp`
+    - `overhead-carry-1.webp`, `overhead-carry-2.webp`
+    - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
+    - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
+
+## In Arbeit
+
 - [ ] T13 · Codex · Bilder für den Körpergewicht-Plan
   - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3b. Ohne Kettlebell; Rucksack schlicht dunkelgrau, ohne Logo.
   - Stufen-Übungen haben eigene Bild-Schlüssel je Stufe (`img` in `data/exercises.js`). In `data/images.js` den Schlüssel eintragen, z. B. `'pushup-wall': 2`, und die Dateien in den Precache von `sw.js` aufnehmen.
@@ -33,22 +47,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `mountain-climber-1.webp`, `mountain-climber-2.webp`, `squat-thrust-1.webp`, `squat-thrust-2.webp`, `arm-circles-1.webp`, `arm-circles-2.webp`, `chest-stretch-1.webp`, `chest-stretch-2.webp`
     - `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` (Dead Bug ohne Kettlebell)
   - `pushup-archer` schräg von vorne (Ausnahme, siehe `AGENTS.md`), alle anderen Seitenansicht bzw. Bodenpositionen leicht von oben.
-
-- [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
-  - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
-  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.
-  - Danach in `data/images.js` eintragen (z. B. `'dead-stop-swing': 3`) und die Dateien in den Precache von `sw.js` aufnehmen.
-  - 14 Dateien unter `img/exercises/`:
-    - `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp`
-    - `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp`
-    - `rack-carry-1.webp`, `rack-carry-2.webp`
-    - `overhead-carry-1.webp`, `overhead-carry-2.webp`
-    - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
-    - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
-
-## In Arbeit
-
-- (nichts)
+  - 27 von 61 Bildern zur Prüfung vorbereitet.
 
 ## Erledigt
 

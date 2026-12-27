@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v20';
+const VERSION = 'kb-coach-v21';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -86,6 +86,33 @@ const APP_FILES = [
   './img/exercises/half-kneeling-press-2.webp',
   './img/exercises/around-the-world-1.webp',
   './img/exercises/around-the-world-2.webp',
+  './img/exercises/pushup-1.webp',
+  './img/exercises/pushup-2.webp',
+  './img/exercises/backpack-row-1.webp',
+  './img/exercises/backpack-row-2.webp',
+  './img/exercises/squat-1.webp',
+  './img/exercises/squat-2.webp',
+  './img/exercises/split-squat-1.webp',
+  './img/exercises/split-squat-2.webp',
+  './img/exercises/bridge-pack-1.webp',
+  './img/exercises/bridge-pack-2.webp',
+  './img/exercises/pike-pushup-1.webp',
+  './img/exercises/pike-pushup-2.webp',
+  './img/exercises/back-extension-1.webp',
+  './img/exercises/back-extension-2.webp',
+  './img/exercises/mountain-climber-1.webp',
+  './img/exercises/mountain-climber-2.webp',
+  './img/exercises/squat-thrust-1.webp',
+  './img/exercises/squat-thrust-2.webp',
+  './img/exercises/arm-circles-1.webp',
+  './img/exercises/arm-circles-2.webp',
+  './img/exercises/chest-stretch-1.webp',
+  './img/exercises/chest-stretch-2.webp',
+  './img/exercises/ytw-1.webp',
+  './img/exercises/ytw-2.webp',
+  './img/exercises/ytw-3.webp',
+  './img/exercises/dead-bug-bw-1.webp',
+  './img/exercises/dead-bug-bw-2.webp',
 ];
 
 self.addEventListener('install', (event) => {
