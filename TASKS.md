@@ -47,7 +47,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `overhead-carry-1.webp`, `overhead-carry-2.webp`
     - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
     - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
-  - 14 von 14 Bildern zur Prüfung vorbereitet.
+  - 14 von 14 Bildern zur Prüfung vorbereitet. [Gruppe 1](https://github.com/bolytv/kettlebell-coach/pull/5)
 
 ## Erledigt
 
