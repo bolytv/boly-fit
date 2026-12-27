@@ -35,10 +35,15 @@ const DEFAULT = {
   history: [], // je Training u. a. short (Kurzfassung), deload (Entlastungswoche), feel ('fit' | 'normal' | 'muede')
 };
 
+// Zuletzt erfolgreich geschriebener Stand (JSON). Schlägt das Speichern fehl, kehrt der Zustand im
+// Arbeitsspeicher hierauf zurück – Speicher und Anzeige laufen nie auseinander.
+let savedJson = null;
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULT);
+    savedJson = raw;
     return normalize(JSON.parse(raw));
   } catch {
     return structuredClone(DEFAULT);
@@ -79,6 +84,9 @@ const isWeight = (v) => isNum(v) && v > 0 && v <= 100;
 const isLevel = (v, n = 20) => Number.isInteger(v) && v >= 0 && v < n;
 const CUES = ['auto', 'voll', 'knapp'];
 const FEELS = ['fit', 'normal', 'muede'];
+// Höchstzahlen für den Verlauf (auch beim Import): genug für viele Jahre Training
+const MAX_HISTORY = 5000;
+const MAX_ENTRIES = 100;
 const isIsoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) && Number.isFinite(Date.parse(v));
 
 /** Bringt beliebige (auch fremde) Daten in die erwartete Form. Unbekannte Felder bleiben erhalten. */
@@ -139,7 +147,7 @@ function normalize(input) {
     ex[id] = o;
   }
 
-  const history = arr(s.history).filter((h) => h && typeof h === 'object' && !Array.isArray(h)).map((h) => ({
+  const history = arr(s.history).filter((h) => h && typeof h === 'object' && !Array.isArray(h)).slice(0, MAX_HISTORY).map((h) => ({
     ...h,
     id: String(h.id ?? ''),
     date: typeof h.date === 'string' ? h.date : '',
@@ -150,9 +158,9 @@ function normalize(input) {
     short: h.short === true,
     deload: h.deload === true,
     feel: FEELS.includes(h.feel) ? h.feel : undefined,
-    entries: arr(h.entries).filter((en) => en && typeof en === 'object' && !Array.isArray(en)).map((en) => {
+    entries: arr(h.entries).filter((en) => en && typeof en === 'object' && !Array.isArray(en)).slice(0, MAX_ENTRIES).map((en) => {
       const o = { ...en, ex: typeof en.ex === 'string' ? en.ex : '' };
-      if ('sets' in o) o.sets = arr(o.sets).filter(isNum);
+      if ('sets' in o) o.sets = arr(o.sets).filter(isNum).slice(0, 200);
       for (const f of ['weight', 'seconds']) if (f in o && !isNum(o[f])) delete o[f];
       if ('rating' in o && !['leicht', 'gut', 'schwer'].includes(o.rating)) delete o.rating;
       if ('level' in o && !isLevel(o.level, EX[o.ex]?.levels?.length ?? 0)) delete o.level;
@@ -191,18 +199,42 @@ let state = load();
 
 export const get = () => state;
 
+const MSG_FULL = 'Der Speicher auf diesem Gerät ist voll. Die letzte Änderung wurde nicht gespeichert. Sichere deine Daten und lösche alte Einträge im Verlauf, dann versuche es noch einmal.';
+const MSG_FAIL = 'Speichern ist gerade nicht möglich. Die letzte Änderung wurde nicht gespeichert.';
+let lastAlert = 0;
+
+const isQuota = (e) => e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e?.code === 22 || e?.code === 1014;
+
+/**
+ * Zustand speichern. Gelingt das nicht (Speicher voll, privater Modus), kommt eine verständliche Meldung
+ * (höchstens alle 10 s) und der Zustand im Arbeitsspeicher kehrt zum letzten gespeicherten Stand zurück.
+ * Gibt true zurück, wenn gespeichert wurde.
+ */
 export function save() {
-  localStorage.setItem(KEY, JSON.stringify(state));
+  const json = JSON.stringify(state);
+  try {
+    localStorage.setItem(KEY, json);
+    savedJson = json;
+    return true;
+  } catch (e) {
+    try { state = savedJson ? normalize(JSON.parse(savedJson)) : structuredClone(DEFAULT); } catch { state = structuredClone(DEFAULT); }
+    if (Date.now() - lastAlert > 10000) {
+      lastAlert = Date.now();
+      try { alert(isQuota(e) ? MSG_FULL : MSG_FAIL); } catch { /* kein Dialog möglich */ }
+    }
+    return false;
+  }
 }
 
+/** Ändern und speichern. Gibt false zurück, wenn nicht gespeichert werden konnte (Änderung verworfen). */
 export function update(fn) {
   fn(state);
-  save();
+  return save();
 }
 
 export function replaceAll(newState) {
   state = normalize(newState);
-  save();
+  return save();
 }
 
 export function resetAll() {

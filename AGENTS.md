@@ -47,6 +47,7 @@ img/exercises/         Übungsbilder (WebP)
 docs/BILD-PROMPTS.md   Bild-Prompts und Checkliste
 sw.js                  Service Worker (Offline-Cache)
 SECURITY.md            Sicherheit, Datenschutz, Meldeweg
+tools/check-codex-pr.mjs  Prüfskript für Bild-PRs (nur lokal, nicht Teil der App)
 ```
 
 ## Zuständigkeiten
@@ -94,8 +95,26 @@ Ziel: Keine Trainingsdaten verlassen das Gerät, und es kann kein fremder Code i
 - **HTML nur mit sicheren Werten:** In `innerHTML`/Template-Strings nur feste App-Texte oder escapte Werte einsetzen. Daten aus `localStorage`, Sicherungsdateien, der URL oder dem Browser (z. B. Stimmennamen) nie ungeprüft. Neue Felder im gespeicherten Zustand in `normalize()` in `js/store.js` mitprüfen.
 - **Kein Inline-Script, keine Inline-Event-Handler** (`onclick="…"`), kein `javascript:`-Link, kein `eval`/`new Function`. Handler per JavaScript setzen.
 - **Content-Security-Policy** in `index.html` nicht aufweichen ohne Freigabe von @bolytv. Inline-`style`-Attribute sind erlaubt, Inline-`<style>`-Blöcke nicht.
-- **Sprachansagen:** Online-Stimmen (die den Text an einen Cloud-Dienst senden) nie automatisch wählen.
+- **Sprachansagen:** Online-Stimmen (die den Text an einen Cloud-Dienst senden) nie automatisch wählen. Lokal ist nur eine Stimme mit `localService === true`; ohne lokale deutsche Stimme bleibt die App stumm (nur Signaltöne) und überlässt die Wahl nie dem Browser.
 - **Keine Abhängigkeiten, keine GitHub Actions, keine Submodule** ohne Freigabe von @bolytv.
+
+## Prüfanleitung für Codex-PRs (für Claude Code)
+
+Bild-PRs von Codex dürfen nur Bilder und ihre Einträge ändern. Vor dem Review lokal prüfen:
+
+```bash
+git fetch origin
+node tools/check-codex-pr.mjs origin/main origin/codex/<thema>
+```
+
+Das Skript (Node, ohne Abhängigkeiten) vergleicht den PR-Zweig mit dem gemeinsamen Stand von `main` und lässt nur zu:
+
+- `img/exercises/*.webp`, neu oder geändert: RIFF/WEBP-Kopf, 800 × 800 px, kleiner als 100 KB
+- Zahlen-Zeilen in `data/images.js` (z. B. `'dead-stop-swing': 3,`)
+- Bildzeilen (`'./img/exercises/<id>-<n>.webp',`) und die Zeile mit `VERSION` in `sw.js`
+- `docs/BILD-PROMPTS.md` und `TASKS.md`
+
+Alles andere gibt es als Warnung aus, ebenso fehlende Bilddateien zu einer Zahl in `data/images.js`, Bilder ohne Precache-Eintrag und Bilder ohne erhöhte `VERSION`. Rückgabewert 0 = keine Warnung, 1 = Warnungen (von Hand prüfen), 2 = Aufruf fehlgeschlagen. Danach wie bisher Technik, Stil und Ausschnitt der Bilder in der App ansehen. Das Skript wird nicht precached und von der App nie geladen.
 
 ## Bildanforderungen (für Codex)
 

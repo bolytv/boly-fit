@@ -16,18 +16,26 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
   keine Cookies** und keine Schriften oder Skripte von fremden Servern.
 - Die App lädt nur ihre eigenen Dateien von GitHub Pages. GitHub kann dabei wie jeder Webserver
   technische Zugriffsdaten (z. B. IP-Adresse) protokollieren. Trainingsdaten werden nie übertragen.
+- Ein **laufendes Training** wird nach jedem Schritt zusätzlich als Zwischenstand gespeichert
+  (Schlüssel `kettlebell-coach-live`), damit es nach einem Anruf oder App-Wechsel weitergehen kann.
+  Er gilt bis Mitternacht des Starttags, wird nach Speichern oder Verwerfen gelöscht und ist nicht Teil
+  der Sicherung.
 - **Datensicherung:** „Sichern“ erzeugt eine verschlüsselte Datei direkt auf dem Gerät (siehe unten).
   Wohin du sie danach kopierst, entscheidest du. Beim Import wird die Datei nur lokal gelesen und geprüft.
 - **Sprachansagen** nutzen die Stimmen des Betriebssystems. Auf dem iPhone arbeiten diese lokal.
   Manche Browser (z. B. Chrome oder Edge am Computer) bieten zusätzlich Online-Stimmen an, die den
-  Ansagetext an den Anbieter schicken. Die App wählt solche Stimmen nie automatisch; sie sind in der
-  Auswahl als „Online“ gekennzeichnet.
+  Ansagetext an den Anbieter schicken. Automatisch nimmt die App nur Stimmen, die der Browser als lokal
+  meldet (`localService === true`). Gibt es keine lokale deutsche Stimme, bleiben die Ansagen stumm
+  (nur Signaltöne), und die Einstellungen zeigen einen Hinweis – die App überlässt die Wahl nie dem
+  Browser, der sonst eine Online- oder Standardstimme nehmen könnte. Online-Stimmen sind in der Auswahl
+  als „Online“ gekennzeichnet und werden nur genutzt, wenn du sie ausdrücklich wählst.
 - „Alle Daten löschen“ in den Einstellungen entfernt die Daten aus dem Browser.
 
 ## Verschlüsselte Sicherung
 
 - Jede Sicherung wird mit einem Passwort verschlüsselt, das du beim Sichern zweimal eingibst
-  (mindestens 8 Zeichen). Einen unverschlüsselten Export gibt es nicht mehr.
+  (mindestens 8 Zeichen, empfohlen mindestens 12 Zeichen oder 4 Wörter – der Dialog zeigt das dezent an).
+  Einen unverschlüsselten Export gibt es nicht mehr.
 - Verfahren (nur Web Crypto des Browsers, keine Bibliotheken): Schlüssel per **PBKDF2-SHA-256** mit
   600 000 Iterationen und zufälligem 16-Byte-Salt, Verschlüsselung mit **AES-256-GCM** und zufälliger
   12-Byte-IV. GCM prüft die Integrität: Ein falsches Passwort oder eine veränderte Datei wird abgelehnt.
@@ -41,12 +49,37 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
   verlorenes Passwort bedeutet verlorene Daten.
 - Die Verschlüsselung braucht eine sichere Verbindung (https). Fehlt sie, meldet die App das und
   sichert nicht unverschlüsselt.
-- Ältere, unverschlüsselte Sicherungen lassen sich weiterhin importieren.
+- Ältere, unverschlüsselte Sicherungen lassen sich weiterhin importieren. Weil sie nicht gegen Veränderung
+  geschützt sind, warnt die App vorher: „Unverschlüsselte alte Sicherung – nur einlesen, wenn du sie selbst
+  erstellt hast.“
+- Beim Import werden höchstens 5000 Verlaufseinträge (je höchstens 100 Übungen) übernommen.
+- Ist der Speicher des Geräts voll, meldet die App das verständlich. Die Änderung wird dann verworfen,
+  gespeicherter Stand und Anzeige bleiben gleich; ein gerade beendetes Training bleibt offen, bis das
+  Speichern gelingt.
 
 ## Schutzmaßnahmen
 
 - Strenge Content-Security-Policy in `index.html`: nur Dateien vom eigenen Ursprung, kein Inline-Script,
   keine Verbindungen zu fremden Servern.
-- Gespeicherte und importierte Daten werden vor der Anzeige geprüft und bereinigt (`js/store.js`).
+- Schutz vor Einbetten: Läuft die App in einem Rahmen (iframe) einer anderen Seite, zeigt sie ihren Inhalt
+  nicht an (`js/app.js`; bis zur Prüfung ist die Seite per CSS unsichtbar). Eine Meta-CSP kann
+  `frame-ancestors` nicht setzen, und GitHub Pages erlaubt keine eigenen Header.
+- Gespeicherte und importierte Daten werden vor der Anzeige geprüft und bereinigt (`js/store.js`),
+  Werte aus dem Browser (z. B. Stimmennamen und -IDs) werden escapt, auch in Attributen.
+- Beim Versionswechsel leert der Service Worker neben den alten App-Dateien auch den Laufzeit-Cache der
+  Bilder (`kb-coach-img`).
 - Keine Abhängigkeiten, kein Build-Schritt, keine GitHub Actions.
-- Änderungen kommen nur über Pull Requests nach `main`, die der Inhaber prüft und freigibt.
+- Bild-Pull-Requests von Codex prüft `tools/check-codex-pr.mjs` (lokal, nicht Teil der App, siehe `AGENTS.md`).
+
+## Grenzen, ehrlich gesagt
+
+- **Gemeinsamer Ursprung:** Die App läuft unter `https://bolytv.github.io/kettlebell-coach/`. Der Ursprung
+  `bolytv.github.io` gilt für **alle** GitHub-Pages-Seiten dieses Kontos. Jede andere Seite unter
+  `bolytv.github.io/…` hätte Zugriff auf denselben `localStorage` (also auf Verlauf und Einstellungen) und
+  könnte in ihrem Pfad Service Worker registrieren. Deshalb dort nur eigene, geprüfte Seiten veröffentlichen.
+  Sauberer wäre auf Dauer eine eigene Domain für die App.
+- **Änderungen über Pull Requests:** Vereinbart ist, dass Änderungen nur über Pull Requests nach `main`
+  kommen, die der Inhaber prüft und freigibt. Technisch erzwungen ist das derzeit nicht: Die Regel für
+  `main` verhindert nur Löschen und Force-Push. Wer Schreibrechte am Repository hat, könnte direkt auf `main`
+  pushen. Erzwingen ließe sich das über die Regel „Require a pull request before merging“ in den
+  Repository-Einstellungen.

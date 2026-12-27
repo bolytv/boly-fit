@@ -120,6 +120,7 @@ function passwordDialog({ mode, title, text, action, busyText, onSubmit, onCance
     <p class="muted small">${text}</p>
     <input type="text" name="username" autocomplete="username" value="Kettlebell Coach Sicherung" hidden readonly>
     <label class="pw-field">Passwort<input type="password" id="pw1" name="password" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="${MIN_PW}" required></label>
+    ${exp ? `<p class="pw-tip small">Empfohlen: mindestens 12 Zeichen oder 4 Wörter.</p>` : ''}
     ${exp ? `<label class="pw-field">Passwort wiederholen<input type="password" id="pw2" name="password2" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="${MIN_PW}" required></label>` : ''}
     <button type="button" class="link" id="pw-show" aria-pressed="false">Passwort anzeigen</button>
     <p class="pw-note small">Ohne dieses Passwort lässt sich die Sicherung nicht wiederherstellen. Bewahre es sicher auf, z. B. im Schlüsselbund oder Passwort-Manager.</p>
@@ -245,7 +246,7 @@ export function exportBackup() {
         // Schritt 2: verschlüsselte Datei weitergeben
         const name = backupFile();
         const form = $('form', ui.dlg);
-        form.querySelectorAll('.pw-field, #pw-show').forEach((el) => el.remove());
+        form.querySelectorAll('.pw-field, .pw-tip, #pw-show').forEach((el) => el.remove());
         $('#pw-title', ui.dlg).textContent = 'Sicherung ist verschlüsselt';
         $('p.muted', ui.dlg).textContent = 'Speichere die Datei jetzt, zum Beispiel in Dateien, iCloud Drive oder Google Drive, oder sende sie an ein anderes Gerät.';
         ui.status('');
@@ -273,10 +274,13 @@ export function exportBackup() {
 
 // ---------------- Import ----------------
 
-const askReplace = (state) => {
-  if (!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return false;
-  replaceAll(state);
-  return true;
+// Alte Sicherungen sind nicht verschlüsselt und damit auch nicht gegen Veränderung geschützt.
+const OLD_WARNING = 'Unverschlüsselte alte Sicherung – nur einlesen, wenn du sie selbst erstellt hast.';
+
+/** Fragt nach und ersetzt die Daten. Gibt true zurück, wenn ersetzt und gespeichert wurde. */
+const askReplace = (state, { old = false } = {}) => {
+  if (!confirm(`${old ? `${OLD_WARNING}\n\n` : ''}Aktuelle Daten durch die Sicherung ersetzen?`)) return false;
+  return replaceAll(state);
 };
 
 /** Sicherungsdatei einlesen (verschlüsselt oder alt). Löst mit true auf, wenn die Daten ersetzt wurden. */
@@ -289,7 +293,7 @@ export async function importBackup(file) {
     alert(e instanceof BackupError ? e.message : MSG.invalid);
     return false;
   }
-  if (!parsed.encrypted) return askReplace(parsed.state);
+  if (!parsed.encrypted) return askReplace(parsed.state, { old: true });
   if (!canEncrypt()) { alert(MSG.noCrypto); return false; }
 
   return new Promise((resolve) => {

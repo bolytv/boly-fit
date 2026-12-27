@@ -176,7 +176,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(async (keys) => {
-      const old = keys.filter((k) => k !== VERSION && k !== RUNTIME);
+      // Alte App-Fassungen und der Laufzeit-Bildcache gehen weg: Bilder kommen danach frisch aus dem
+      // Precache bzw. vom eigenen Ursprung, kein veraltetes oder untergeschobenes Bild bleibt liegen.
+      const old = keys.filter((k) => k !== VERSION);
       await Promise.all(old.map((k) => caches.delete(k)));
       await self.clients.claim();
       // Einmalige Umstellung: Stände bis v7 laden nach einem Update nicht selbst neu

@@ -11,6 +11,17 @@ import * as coach from './coach.js';
 import { ICON } from './icons.js';
 import { exportBackup, importBackup } from './backup.js';
 
+// Schutz vor Einbetten (Clickjacking): Läuft die App in einem Rahmen (iframe) einer anderen Seite,
+// zeigt sie ihren Inhalt nicht an. Bis hierher ist die Seite per CSS unsichtbar (html ohne .app-ok).
+const framed = (() => { try { return window.top !== window.self; } catch { return true; } })();
+if (framed) {
+  const p = document.createElement('p');
+  p.className = 'framed';
+  p.textContent = 'Kettlebell Coach lässt sich nur direkt öffnen, nicht eingebettet in eine andere Seite.';
+  document.body.replaceChildren(p);
+}
+document.documentElement.classList.add('app-ok');
+
 const $ = (s, r = document) => r.querySelector(s);
 const view = () => $('#view');
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -43,6 +54,7 @@ const routes = {
 };
 
 function route() {
+  if (framed) return;
   const st = get();
   let [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
   if (!st.profile.onboarded && name !== 'start') return (location.hash = '#/start');
@@ -768,15 +780,20 @@ function drawVoices() {
   if (!box) return;
   const voices = coach.germanVoices();
   const cur = get().settings.voiceName;
-  const hint = !coach.hasGoodVoice() && isApple()
-    ? `<p class="muted small">Natürlicher klingt eine Premium- oder erweiterte Stimme: in den iPhone-Einstellungen etwa unter Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch z. B. „Anna“ in der Variante Premium oder Erweitert laden. Danach die App neu öffnen.</p>`
-    : '';
+  const local = coach.hasLocalVoice();
+  const load = isApple() ? ' Auf dem iPhone etwa unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch eine Stimme laden, z. B. „Anna“ (Premium oder Erweitert), und die App neu öffnen.' : '';
+  const hint = !local
+    ? `<p class="muted small">Keine lokale deutsche Stimme gefunden. Die Ansagen bleiben deshalb stumm, die Signaltöne laufen weiter.${load}${voices.length ? ' Eine Online-Stimme kannst du ausdrücklich wählen; sie schickt den Ansagetext an ihren Anbieter.' : ''}</p>`
+    : !coach.hasGoodVoice() && isApple()
+      ? `<p class="muted small">Natürlicher klingt eine Premium- oder erweiterte Stimme: in den iPhone-Einstellungen etwa unter Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch z. B. „Anna“ in der Variante Premium oder Erweitert laden. Danach die App neu öffnen.</p>`
+      : '';
+  // Werte aus dem Browser (Name, ID) nur escapt einsetzen, auch im value-Attribut
   box.innerHTML = voices.length
     ? `<label class="field">Stimme <select id="voiceName">
-        <option value="">Automatisch: ${coach.voiceLabel(voices[0])}</option>
-        ${voices.map((v, i) => `<option value="${coach.voiceId(v)}" ${coach.voiceId(v) === cur || v.name === cur ? 'selected' : ''}>${coach.voiceLabel(v, i === 0 && coach.voiceTier(v) > 0)}</option>`).join('')}
+        <option value="">Automatisch: ${local ? coach.voiceLabel(voices[0]) : 'keine (nur Signaltöne)'}</option>
+        ${voices.map((v, i) => `<option value="${coach.esc(coach.voiceId(v))}" ${coach.voiceId(v) === cur || v.name === cur ? 'selected' : ''}>${coach.voiceLabel(v, local && i === 0 && coach.voiceTier(v) > 0)}</option>`).join('')}
       </select></label>${hint}`
-    : `<p class="muted small">Keine deutsche Stimme gefunden.${isApple() ? ' Auf dem iPhone etwa unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch eine Stimme laden, z. B. „Anna“ (Premium oder Erweitert), und die App neu öffnen.' : ''}</p>`;
+    : hint;
   $('#voiceName') && ($('#voiceName').onchange = (e) => { update((s) => (s.settings.voiceName = e.target.value)); preview(); });
 }
 
@@ -801,7 +818,7 @@ function applyUpdate() {
   location.reload();
 }
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+if (!framed && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   const sw = navigator.serviceWorker;
   let hadController = !!sw.controller; // erster Besuch: beim ersten Übernehmen nicht neu laden
   sw.addEventListener('controllerchange', () => {
@@ -817,8 +834,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     });
   }).catch(() => {});
 }
-save();
-askPersist();
-// Unterbrochenes Training von heute: beim Öffnen zuerst „Heute“ mit der Karte zum Fortsetzen zeigen
-if (get().profile.onboarded && loadLive() && !/^#\/?(heute)?$/.test(location.hash)) history.replaceState(null, '', '#/heute');
-route();
+if (!framed) {
+  save();
+  askPersist();
+  // Unterbrochenes Training von heute: beim Öffnen zuerst „Heute“ mit der Karte zum Fortsetzen zeigen
+  if (get().profile.onboarded && loadLive() && !/^#\/?(heute)?$/.test(location.hash)) history.replaceState(null, '', '#/heute');
+  route();
+}

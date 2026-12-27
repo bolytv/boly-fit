@@ -21,10 +21,12 @@ export function voiceTier(v) {
   return 0;
 }
 
-// Online-Stimmen (localService === false, z. B. „Google Deutsch“ in Chrome oder „… Online (Natural)“ in Edge)
-// schicken den Ansagetext an den Cloud-Dienst des Anbieters. Deshalb stehen lokale Stimmen immer vorne
-// und nur sie werden automatisch gewählt. Online-Stimmen gibt es nur, wenn man sie ausdrücklich auswählt.
-export const isOnline = (v) => v.localService === false;
+// Online-Stimmen (z. B. „Google Deutsch“ in Chrome oder „… Online (Natural)“ in Edge) schicken den
+// Ansagetext an den Cloud-Dienst des Anbieters. Als lokal gilt nur eine Stimme mit localService === true.
+// Nur lokale Stimmen werden automatisch gewählt. Gibt es keine lokale deutsche Stimme, bleibt die App
+// stumm (nur Signaltöne) – sie überlässt die Wahl nie dem Browser, der sonst eine Online- oder
+// Standardstimme nehmen könnte. Online-Stimmen gibt es nur, wenn man sie ausdrücklich auswählt.
+export const isOnline = (v) => v.localService !== true;
 
 const voiceScore = (v) =>
   (isOnline(v) ? -1000 : 0)
@@ -66,9 +68,12 @@ export const germanVoices = () => voices;
 export const onVoices = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 export const voiceId = (v) => v.voiceURI || v.name;
 export const hasGoodVoice = () => voices.some((v) => voiceTier(v) >= 3);
+/** Gibt es eine lokale deutsche Stimme? Sonst bleiben die Ansagen stumm (außer bei ausdrücklicher Wahl). */
+export const hasLocalVoice = () => voices.some((v) => !isOnline(v));
 
 const TIER_LABEL = ['', 'Google', 'Neural', 'Erweitert', 'Premium'];
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** HTML-sicher (für Werte aus dem Browser wie Stimmennamen und -IDs, auch in Attributen). */
+export const esc = (t) => String(t).replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Lesbare Bezeichnung, z. B. „Anna (Premium) – empfohlen“. HTML-sicher, weil sie per innerHTML erscheint. */
 export function voiceLabel(v, recommended = false) {
   const tier = TIER_LABEL[voiceTier(v)];
@@ -76,9 +81,12 @@ export function voiceLabel(v, recommended = false) {
   return esc(`${baseName(v)}${tags.length ? ` (${tags.join(', ')})` : ''}${recommended ? ' – empfohlen' : ''}`);
 }
 
-function currentVoice() {
+/**
+ * Stimme für die Ansagen: die ausdrücklich gewählte, sonst die beste lokale deutsche Stimme.
+ * null = nicht sprechen (keine lokale deutsche Stimme) – nie die Standardstimme des Browsers.
+ */
+export function currentVoice() {
   const want = get().settings.voiceName;
-  // Automatisch nur lokale Stimmen; ohne lokale deutsche Stimme entscheidet der Browser selbst
   return (want && voices.find((v) => voiceId(v) === want || v.name === want)) || voices.find((v) => !isOnline(v)) || null;
 }
 
@@ -117,9 +125,11 @@ let flushTimer = null;
 
 function speakChunk(text) {
   const s = get().settings;
-  const u = new SpeechSynthesisUtterance(text);
   const v = currentVoice();
-  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'de-DE';
+  if (!v) return; // ohne geeignete Stimme nichts sprechen
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = v;
+  u.lang = v.lang;
   u.rate = s.voiceRate || 0.95;
   u.pitch = 1;
   speechSynthesis.speak(u);
@@ -138,6 +148,7 @@ export function say(text, { interrupt = false, ifIdle = false } = {}) {
   const s = get().settings;
   if (!s.voice || !hasSpeech() || !text) return;
   if (!voices.length) loadVoices();
+  if (!currentVoice()) return; // keine lokale deutsche Stimme: nur Signaltöne
   if (ifIdle && (speechSynthesis.speaking || speechSynthesis.pending || buffer.length)) return;
   const parts = chunks(text);
   if (!parts.length) return;
@@ -169,8 +180,10 @@ export function unlock() {
   } catch { /* kein Audio */ }
   if (hasSpeech()) {
     if (!voices.length) loadVoices();
-    if (!speechSynthesis.speaking) {
+    const v = currentVoice();
+    if (v && !speechSynthesis.speaking) {
       const u = new SpeechSynthesisUtterance('');
+      u.voice = v;
       u.volume = 0;
       speechSynthesis.speak(u);
     }

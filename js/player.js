@@ -973,8 +973,8 @@ function finish(early = false) {
       if (confirm('Dieses Training wirklich verwerfen?')) exitWorkout();
     }
     if (act === 'save') {
-      saveSession(results, rateable, ratings, sg, duration, early);
-      exitWorkout();
+      // Speicher voll: Training bleibt offen, damit nichts verloren geht (Meldung kommt aus store.js)
+      if (saveSession(results, rateable, ratings, sg, duration, early)) exitWorkout();
     }
   };
 }
@@ -1000,7 +1000,7 @@ function lastUnit(early, results) {
 }
 
 function saveSession(results, rateable, ratings, sg, duration, early) {
-  update((st) => {
+  return update((st) => {
     // Bewertung nur an Hauptübungen (nicht am Goblet Squat im Aufwärmen, auch wenn er im Training vorkommt)
     const entries = results.map((r) => ({
       ex: r.ex, weight: r.weight, sets: r.done, perSide: r.perSide, seconds: r.seconds || undefined,

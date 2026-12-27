@@ -25,6 +25,10 @@
 
 * { box-sizing: border-box; }
 
+/* Unsichtbar, bis js/app.js geprüft hat, dass die App nicht in einem fremden Rahmen läuft */
+html:not(.app-ok) body { visibility: hidden; }
+.framed { margin: 40px 20px; color: var(--muted); text-align: center; }
+
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 
 body {
@@ -608,6 +612,7 @@ body.no-tabs .tabbar, body.in-workout .tabbar { display: none; }
 }
 .pw-field input:focus { border-color: var(--accent); }
 .pw-card #pw-show { margin-top: 2px; }
+.pw-tip { margin: 6px 0 0; color: var(--muted); }
 .pw-note { margin: 6px 0 0; padding: 10px 12px; border-left: 2px solid var(--line); color: var(--text); line-height: 1.45; }
 .pw-msg { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); }
 .pw-msg.err { color: var(--danger); }
