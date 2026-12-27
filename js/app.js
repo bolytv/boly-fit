@@ -337,6 +337,7 @@ function renderToday() {
 
   view().innerHTML = `
     <header class="top"><small class="kicker">${DAYS_LONG[today]}</small><h1>Heute</h1><p class="muted">${status}</p></header>
+    ${movedHtml(st)}
     ${resumeHtml(live)}
     <section class="week">${week}</section>
     ${goalHtml(st)}
@@ -384,6 +385,8 @@ function renderToday() {
   $('#deload-end') && ($('#deload-end').onclick = () => { if (confirm('Entlastungswoche beenden? Ab der nächsten Einheit gilt wieder der volle Plan.')) { endDeload(); route(); } });
   $('#backup-now') && ($('#backup-now').onclick = () => exportBackup().then(() => route()));
   $('#install-hide') && ($('#install-hide').onclick = () => { update((s) => (s.settings.installHint = false)); route(); });
+  $('#move-backup') && ($('#move-backup').onclick = () => exportBackup().then(() => route()));
+  $('#move-hide') && ($('#move-hide').onclick = () => { update((s) => (s.settings.moveHint = false)); route(); });
 }
 
 /** Nächster geplanter Trainingstag nach heute (0 = So … 6 = Sa), null ohne Trainingstage. */
@@ -467,6 +470,36 @@ function hintsHtml(st) {
     out.push(`<p class="hint">${installTxt()} <button class="link inline" id="install-hide">Ausblenden</button></p>`);
   }
   return out.join('');
+}
+
+// ---------------- Umzug nach boly-fit.de ----------------
+// Nach dem Umzug leitet GitHub die alte Adresse (bolytv.github.io/kettlebell-coach/) per 301 auf
+// boly-fit.de weiter. Dort installierte Apps starten weiter aus dem Cache (der Browser lehnt ein
+// umgeleitetes sw.js beim Update ab, der alte Service Worker bleibt), bekommen aber keine Updates mehr.
+// Ihre Daten liegen am alten Ursprung und ziehen nicht mit um. Deshalb zeigt die App dort einen Hinweis –
+// erst, wenn die Weiterleitung wirklich steht; vorher wäre boly-fit.de noch nicht erreichbar.
+const OLD_HOST = 'bolytv.github.io';
+let moved = false;
+
+/** Prüft unter der alten Adresse einmal pro Start, ob GitHub schon weiterleitet. */
+function checkMoved() {
+  if (location.hostname !== OLD_HOST || !get().settings.moveHint) return;
+  // HEAD-Anfrage ans Netz: Der Service Worker lässt sie durch (er bedient nur GET aus dem Cache).
+  // Vorher antwortet GitHub mit 200, nach dem Umzug mit einer Weiterleitung. redirect: 'manual' folgt
+  // ihr nicht – es geht also keine Anfrage an einen fremden Server.
+  fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store', redirect: 'manual', credentials: 'omit' })
+    .then((r) => {
+      if (r.type !== 'opaqueredirect') return;
+      moved = true;
+      if (/^#\/?(heute)?$/.test(location.hash) && $('#player').hidden) route();
+    })
+    .catch(() => {}); // offline: nächstes Mal
+}
+
+function movedHtml(st) {
+  if (!moved || !st.settings.moveHint) return '';
+  return `<section class="card offer moved"><p><b>Die App ist umgezogen nach boly-fit.de</b><br><span class="muted small">Unter dieser Adresse bekommt sie keine Updates mehr, und deine Daten ziehen nicht von selbst mit. Exportiere zuerst eine Sicherung. Öffne dann <a href="https://boly-fit.de/" target="_blank" rel="noopener noreferrer">boly-fit.de</a>, füge die App dort neu zum Home-Bildschirm hinzu und lies die Sicherung unter Mehr › Datensicherung ein.</span></p>
+    <div class="pl-row"><button class="btn small" id="move-backup">${ICON.share}Sicherung exportieren</button><button class="link" id="move-hide">Ausblenden</button></div></section>`;
 }
 
 // ---------------- Pläne ----------------
@@ -838,7 +871,7 @@ function renderSettings() {
       <label class="btn ghost">Importieren<input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
-    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>Kettlebell Coach · Version 1.0</p>`;
+    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>Kettlebell Coach · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
   bellEditor($('#bells'));
   dayEditor($('#days'));
   $('#cal-time').onchange = (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((s) => (s.settings.calTime = e.target.value)); };
@@ -954,6 +987,7 @@ if (!framed && 'serviceWorker' in navigator && location.protocol !== 'file:') {
 if (!framed) {
   save();
   askPersist();
+  checkMoved();
   // Unterbrochenes Training von heute: beim Öffnen zuerst „Heute“ mit der Karte zum Fortsetzen zeigen
   if (get().profile.onboarded && loadLive() && !/^#\/?(heute)?$/.test(location.hash)) history.replaceState(null, '', '#/heute');
   route();

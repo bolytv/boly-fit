@@ -28,6 +28,7 @@ Alle Daten liegen nur im `localStorage` des Geräts. Es gibt kein Backend.
 
 ```
 index.html             App-Gerüst und Tab-Leiste
+datenschutz.html       Datenschutzerklärung (statisch, ohne Script; bei Änderungen an Datenflüssen anpassen)
 css/style.css          Design (hell/dunkel nach iPhone, minimalistisch)
 js/app.js              Router und Ansichten
 js/player.js           Trainer-Modus mit Sprachansagen

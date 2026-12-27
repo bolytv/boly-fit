@@ -88,8 +88,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-/* Unsichtbar, bis js/app.js geprüft hat, dass die App nicht in einem fremden Rahmen läuft */
-html:not(.app-ok) body { visibility: hidden; }
+/* Unsichtbar, bis js/app.js geprüft hat, dass die App nicht in einem fremden Rahmen läuft
+   (gilt nicht für statische Textseiten wie datenschutz.html, Klasse .doc) */
+html:not(.app-ok):not(.doc) body { visibility: hidden; }
 .framed { margin: 40px 20px; color: var(--muted); text-align: center; }
 
 html { -webkit-text-size-adjust: 100%; background: var(--bg); font-family: var(--font); }
@@ -1010,6 +1011,15 @@ body.in-workout { overflow: hidden; }
 .ico-inline svg { width: 1.15em; height: 1.15em; }
 .btn svg { width: 20px; height: 20px; flex: none; }
 .install { margin-top: 0; }
+
+/* ---------- Textseiten (Datenschutz) ---------- */
+.legal section { margin: 0 0 26px; }
+.legal h2 { font-size: 1.45rem; margin: 0 0 .45em; }
+.legal p { line-height: 1.6; overflow-wrap: break-word; }
+.legal .top p { line-height: 1.5; }
+.legal .kicker { margin: 6px 0 4px; }
+.legal > .back { margin-top: 4px; }
+.disclaimer a { color: var(--muted); text-underline-offset: 3px; }
 
 /* ---------- Bilanz nach dem Plan ---------- */
 .summary h2 { font-size: 2rem; margin: 4px 0 4px; }

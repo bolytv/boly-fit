@@ -39,6 +39,7 @@ Ein persönlicher Kettlebell-Trainer als Web-App (PWA) – läuft im Browser, l�
 
 ```
 index.html             Einstiegsseite (Tab-Leiste, Container für Ansichten und Trainer)
+datenschutz.html       Datenschutzerklärung (statisch, ohne Script, in der App unter Mehr verlinkt)
 manifest.webmanifest   PWA-Manifest (Name, Icons, Farben)
 sw.js                  Service Worker (Offline-Cache)
 css/style.css          Gestaltung
@@ -117,6 +118,10 @@ Die Prompts für die Übungsbilder stehen in [`docs/BILD-PROMPTS.md`](docs/BILD-
 ## Updates ausliefern
 
 Nach Änderungen an App-Dateien in `sw.js` die Konstante `VERSION` erhöhen (z. B. `kb-coach-v2`), damit installierte Apps die neue Fassung laden.
+
+## Datenschutz
+
+Die Datenschutzerklärung steht in [`datenschutz.html`](datenschutz.html) und ist in der App unter **Mehr** ganz unten verlinkt. Sie ist eine statische Seite im App-Design, lädt kein Script und ist offline verfügbar (Precache). Ändert sich etwas an Datenflüssen (Hosting, Sicherung, Sprachausgabe, neue Speicherorte), muss sie mit angepasst werden. Technische Details in [`SECURITY.md`](SECURITY.md).
 
 ## Hinweis
 

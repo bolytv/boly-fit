@@ -8,6 +8,9 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
 
 ## Welche Daten die App speichert
 
+Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.html`](datenschutz.html)
+(in der App: Mehr › ganz unten „Datenschutz“). Sie muss zu den Angaben hier passen.
+
 - Alles, was du in der App eingibst oder trainierst (Kettlebells, Trainingstage, Ziele, Einstellungen,
   Gewichte je Übung, Trainingsverlauf), liegt **nur im Browser deines Geräts** (`localStorage`,
   Schlüssel `kettlebell-coach-v1`). Der Service Worker legt außerdem die App-Dateien und Bilder
@@ -63,8 +66,10 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
 
 ## Schutzmaßnahmen
 
-- Strenge Content-Security-Policy in `index.html`: nur Dateien vom eigenen Ursprung, kein Inline-Script,
-  keine Verbindungen zu fremden Servern.
+- Strenge Content-Security-Policy in `index.html` (gleich in `datenschutz.html`): nur Dateien vom eigenen
+  Ursprung, kein Inline-Script, keine Verbindungen zu fremden Servern. Die Datenschutzseite lädt gar kein
+  Script; ihr Link zur Datenschutzerklärung von GitHub ist ein normaler Link (`rel="noopener noreferrer"`),
+  keine eingebundene Ressource.
 - Schutz vor Einbetten: Läuft die App in einem Rahmen (iframe) einer anderen Seite, zeigt sie ihren Inhalt
   nicht an (`js/app.js`; bis zur Prüfung ist die Seite per CSS unsichtbar). Eine Meta-CSP kann
   `frame-ancestors` nicht setzen, und GitHub Pages erlaubt keine eigenen Header.
@@ -72,6 +77,10 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
   Werte aus dem Browser (z. B. Stimmennamen und -IDs) werden escapt, auch in Attributen.
 - Beim Versionswechsel leert der Service Worker neben den alten App-Dateien auch den Laufzeit-Cache der
   Bilder (`kb-coach-img`).
+- **Umzugshinweis (nur unter der alten Adresse `bolytv.github.io`):** Die App fragt beim Start einmal per
+  `HEAD` ihr eigenes `manifest.webmanifest` vom Netz ab (am Service Worker vorbei, `redirect: 'manual'`, ohne
+  Cookies). Erst wenn GitHub darauf umleitet, also nach dem Umzug, zeigt „Heute“ den Hinweis. Der Weiterleitung wird nicht
+  gefolgt, es geht keine Anfrage an einen fremden Server, und es werden keine Daten gesendet.
 - Keine Abhängigkeiten, kein Build-Schritt, keine GitHub Actions.
 - Bild-Pull-Requests von Codex prüft `tools/check-codex-pr.mjs` (lokal, nicht Teil der App, siehe `AGENTS.md`).
 

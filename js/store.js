@@ -27,6 +27,7 @@ const DEFAULT = {
     installHint: true, // Hinweis „Zum Home-Bildschirm“ auf Heute zeigen (wegklickbar)
     intro: true, // einmalige Kurz-Erklärung „Satz, Wdh., pro Seite“ vor dem ersten Training (wegklickbar)
     calTime: '18:00', // Uhrzeit für die Kalender-Datei der Trainingstage (HH:MM)
+    moveHint: true, // Hinweis „Die App ist umgezogen nach boly-fit.de“ unter der alten Adresse zeigen (wegklickbar)
   },
   activeProgram: 'grundlagen',
   progress: {}, // programId → { done: Anzahl absolvierter Einheiten, startedAt }
