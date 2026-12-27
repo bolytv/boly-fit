@@ -1,0 +1,124 @@
+// Auswertungen aus dem Verlauf: Bilanz eines Plans und Empfehlung für den nächsten Plan.
+// Alles wird aus den geprüften Daten (normalize() in store.js) berechnet. Ausgegeben werden
+// nur Zahlen und bekannte Namen aus data/exercises.js bzw. data/programs.js.
+import { EX } from '../data/exercises.js';
+import { PROGRAM } from '../data/programs.js';
+import { get } from './store.js';
+
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : 'ohne');
+
+/** Anzahl Einheiten eines Plans (0 = ohne Ende, z. B. Mobilität). */
+export const planTotal = (p) => (p?.weeks ? p.weeks * p.perWeek : 0);
+
+/** Plan bis zur letzten Einheit geschafft? */
+export function planDone(pid) {
+  const p = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
+  const pr = get().progress[pid];
+  return !!p && planTotal(p) > 0 && !!pr && pr.done >= planTotal(p);
+}
+
+// Blöcke mit Wiederholungen, die für Fortschritt zählen (keine Zeitübungen, kein Aufwärmsatz – der wird nie gespeichert)
+const REP_TYPES = ['sets', 'ladder', 'emom'];
+
+/**
+ * Leistung je Übung in einem Training: { weight, level, top } – top = meiste Wiederholungen in einem Satz.
+ * Mehrere Einträge derselben Übung: der stärkste zählt.
+ */
+function sessionValues(h, types = REP_TYPES) {
+  const out = new Map();
+  for (const en of h.entries) {
+    if (!Object.hasOwn(EX, en.ex) || !types.includes(en.type) || !en.sets?.length) continue;
+    const v = { weight: num(en.weight), level: Number.isInteger(en.level) ? en.level : null, top: Math.max(...en.sets.map(num)), ladder: en.type === 'ladder' };
+    const old = out.get(en.ex);
+    if (!old || better(v, old, en.ex)) out.set(en.ex, v);
+  }
+  return out;
+}
+
+/** Ist a besser als b? Stufen-Übungen: Stufe, dann Wdh.; sonst Gewicht, dann Wdh. */
+export function better(a, b, exId) {
+  if (EX[exId]?.levels) {
+    if ((a.level ?? -1) !== (b.level ?? -1)) return (a.level ?? -1) > (b.level ?? -1);
+  } else if (a.weight !== b.weight) return a.weight > b.weight;
+  return a.top > b.top;
+}
+
+/**
+ * Bilanz eines abgeschlossenen Plans: { units, from, to, lines:[{ name, change }] } oder null.
+ * Fortschritte: erster gegen letzten Wert jeder Übung im Zeitraum des Plans, höchstens 4,
+ * zuerst schwerere Kettlebell bzw. höhere Stufe, dann mehr Wiederholungen.
+ */
+export function planSummary(pid) {
+  if (!planDone(pid)) return null;
+  const st = get();
+  const pr = st.progress[pid];
+  const since = Date.parse(pr.startedAt) || 0;
+  const sessions = st.history
+    .filter((h) => h.programId === pid && Date.parse(h.date) >= since - 60000)
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  const first = new Map();
+  const last = new Map();
+  for (const h of sessions) {
+    for (const [ex, v] of sessionValues(h)) {
+      if (!first.has(ex)) first.set(ex, v);
+      last.set(ex, v);
+    }
+  }
+  const lines = [];
+  for (const [ex, a] of first) {
+    const b = last.get(ex);
+    const name = EX[ex].name;
+    if (EX[ex].levels) {
+      if (a.level !== null && b.level !== null && b.level > a.level) lines.push({ name, change: `Stufe ${a.level + 1} → ${b.level + 1}`, score: 100 + (b.level - a.level) });
+      else if (a.level === b.level && b.top > a.top && !a.ladder) lines.push({ name, change: `${a.top} → ${b.top} Wdh.`, score: (b.top - a.top) / Math.max(1, a.top) });
+    } else if (b.weight > a.weight) {
+      lines.push({ name, change: `${a.weight ? String(a.weight).replace('.', ',') : 'ohne'} → ${kg(b.weight)}`, score: 100 + (b.weight - a.weight) / Math.max(1, a.weight) });
+    } else if (b.weight === a.weight && b.top > a.top && !a.ladder) {
+      lines.push({ name, change: `${a.top} → ${b.top} Wdh.`, score: (b.top - a.top) / Math.max(1, a.top) });
+    }
+  }
+  lines.sort((x, y) => y.score - x.score);
+  return {
+    units: pr.done,
+    from: sessions[0]?.date ?? null,
+    to: sessions[sessions.length - 1]?.date ?? null,
+    lines: lines.slice(0, 4),
+  };
+}
+
+/** Mit Kettlebell trainiert? (Verlauf außerhalb des Körpergewicht-Plans mit Gewicht) */
+const usedKettlebell = () => get().history.some((h) => h.programId !== 'koerpergewicht' && h.entries.some((en) => num(en.weight) > 0));
+
+/**
+ * Empfehlung für den nächsten Plan nach dem Abschluss (eine, einfach):
+ * Grundlagen → Aufbau; Aufbau → Kraft oder Kondition je nach Zielen; Kraft ↔ Kondition;
+ * Körpergewicht → noch einmal auf höheren Stufen, mit Kettlebell-Erfahrung Grundlagen (bzw. der nächste Schritt);
+ * Mobilität → keine.
+ */
+export function recommend(pid) {
+  const goals = get().profile.goals;
+  const byGoal = () => {
+    const order = goals.includes('kondition') && !goals.includes('kraft') ? ['kondition', 'kraft'] : ['kraft', 'kondition'];
+    return order.find((x) => !planDone(x)) ?? order[0];
+  };
+  switch (pid) {
+    case 'grundlagen': return 'aufbau';
+    case 'aufbau': return byGoal();
+    case 'kraft': return 'kondition';
+    case 'kondition': return 'kraft';
+    case 'koerpergewicht':
+      if (!usedKettlebell()) return 'koerpergewicht';
+      return !planDone('grundlagen') ? 'grundlagen' : !planDone('aufbau') ? 'aufbau' : byGoal();
+    default: return null;
+  }
+}
+
+/** Ein Satz, warum der empfohlene Plan passt. */
+export const REASON = {
+  grundlagen: 'Mit der Kettlebell von Grund auf: Swing, Goblet Squat, Rudern und Get-up.',
+  aufbau: 'Die Brücke zu Kraft und Kondition: Einarmiger Swing, Clean, Push Press und erste Snatches.',
+  kraft: 'Weniger Wiederholungen, mehr Spannung: Clean & Press, Front Squat und Get-up.',
+  kondition: 'Kurz und intensiv: Swing-EMOM, Tabata und Zirkel.',
+  koerpergewicht: 'Noch eine Runde mit denselben Einheiten, jetzt auf deinen höheren Stufen.',
+};

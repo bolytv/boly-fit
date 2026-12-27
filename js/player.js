@@ -737,6 +737,7 @@ function finish(early = false) {
       <div class="trophy">${ICON.check}</div>
       <h2>${early ? 'Training beendet' : 'Training geschafft!'}</h2>
       <p class="muted">Dauer ${fmt(duration)} · ${results.length} Übungen</p>
+      ${lastUnit(early, results) ? `<p class="muted small">Das war die letzte Einheit von „${W.program.short}“. Nach dem Speichern siehst du unter Heute deine Bilanz.</p>` : ''}
       ${uniq.length ? `<h3>Wie schwer war es?</h3>
       <p class="muted small">Daraus berechnet der Trainer dein nächstes Ziel. Im letzten Satz wären noch sauber gegangen: <b>leicht</b> 4 oder mehr Wdh. · <b>gut</b> 2–3 Wdh. · <b>schwer</b> höchstens 1, die Technik hat gelitten oder es hat wehgetan.</p>
       <div class="rate-list">${uniq.map((r) => `
@@ -778,6 +779,13 @@ function finish(early = false) {
       exitWorkout();
     }
   };
+}
+
+/** Schließt dieses Training den aktiven Plan ab? (zählt wie in saveSession) */
+function lastUnit(early, results) {
+  const p = W.program;
+  if (!p.weeks || p.id !== get().activeProgram || (early && !results.length)) return false;
+  return (get().progress[p.id]?.done ?? 0) + 1 === p.weeks * p.perWeek;
 }
 
 function saveSession(results, ratings, sg, duration, early) {

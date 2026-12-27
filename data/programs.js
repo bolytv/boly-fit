@@ -18,6 +18,7 @@
 // maxTraining (Minuten) an einer Einheit: Obergrenze fürs Haupttraining. Liegt die Schätzung wegen hoher
 // Stufen darüber, fällt eine Runde bzw. Leiter weg (fitWorkout in js/workout.js).
 // days an einem Plan: Trainingstage, die beim Aktivieren eingestellt werden (0 = So … 6 = Sa).
+// fromWeek / toWeek an einem Block: nur ab bzw. bis zu dieser Planwoche (z. B. Snatch erst ab Woche 3).
 // Weitere Block-Felder: bw (ohne Kettlebell, auch bei Kettlebell-Übungen), level (feste Stufe
 // einer Stufen-Übung, z. B. im Aufwärmen; sonst gilt die aktuelle Stufe des Nutzers).
 
@@ -86,6 +87,57 @@ export const PROGRAMS = [
           { type: 'sets', ex: 'row', sets: 3, reps: [8, 12] },
           { type: 'sets', ex: 'floor-press', sets: 2, reps: [8, 12] },
           { type: 'sets', ex: 'dead-bug', sets: 2, reps: [5, 8], note: 'Langsam, der untere Rücken bleibt am Boden.' },
+          { type: 'cooldown' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'aufbau',
+    name: 'Aufbau: Einarmig & explosiv',
+    short: 'Aufbau',
+    goal: 'Technik & Kraft',
+    level: 'Nach den Grundlagen',
+    weeks: 4,
+    perWeek: 3,
+    description:
+      'Die Brücke von den Grundlagen zu Kraft und Kondition: Du lernst die einarmigen Kettlebell-Übungen – Einarmiger Swing, Clean und Push Press – und ab Woche 3 die ersten vorsichtigen Snatches. Dazu Goblet Squat, Rudern, Get-up und Rumpf. Explosive Übungen kommen immer zuerst, solange du frisch bist. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
+    workouts: [
+      {
+        id: 'a',
+        name: 'A – Einarmiger Swing & Push Press',
+        blocks: [
+          { type: 'warmup' },
+          { type: 'sets', ex: 'one-arm-swing', sets: 3, reps: [8, 12], note: 'Die Schulter bleibt gepackt, die Brust zeigt nach vorne.' },
+          { type: 'sets', ex: 'push-press', sets: 3, reps: [5, 8], note: 'Kurzer, schneller Dip – die Beine starten, der Arm vollendet.' },
+          { type: 'sets', ex: 'goblet-squat', sets: 3, reps: [8, 12] },
+          { type: 'timed', ex: 'suitcase-carry', seconds: 30, sides: true, rounds: 2, note: 'Aufrecht gehen, die Schultern bleiben gerade.' },
+          { type: 'cooldown' },
+        ],
+      },
+      {
+        id: 'b',
+        name: 'B – Clean, Get-up & Rudern',
+        blocks: [
+          { type: 'warmup' },
+          { type: 'sets', ex: 'clean', sets: 3, reps: [5, 8], note: 'Nah am Körper, die Kettlebell landet weich in der Rack-Position.' },
+          { type: 'sets', ex: 'getup', sets: 2, reps: [1, 2] },
+          { type: 'sets', ex: 'row', sets: 3, reps: [6, 10] },
+          { type: 'sets', ex: 'dead-bug', sets: 2, reps: [4, 6], note: 'Langsam, der untere Rücken bleibt am Boden.' },
+          { type: 'cooldown' },
+        ],
+      },
+      {
+        id: 'c',
+        name: 'C – Swing, Snatch-Vorstufe & Drücken',
+        blocks: [
+          { type: 'warmup' },
+          { type: 'sets', ex: 'one-arm-swing', sets: 3, reps: [8, 12] },
+          { type: 'sets', ex: 'high-pull', sets: 2, reps: [5, 8], toWeek: 2, note: 'Vorstufe zum Snatch: Ellbogen hoch und nach hinten, die Kraft kommt aus der Hüfte.' },
+          { type: 'sets', ex: 'snatch', sets: 2, reps: [3, 5], fromWeek: 3, note: 'Nur wenige, saubere Wiederholungen – erst wenn Clean und Einarmiger Swing sicher sitzen. Sonst High Pull machen.' },
+          { type: 'sets', ex: 'push-press', sets: 2, reps: [5, 8] },
+          { type: 'sets', ex: 'goblet-squat', sets: 2, reps: [8, 12] },
+          { type: 'sets', ex: 'row', sets: 2, reps: [8, 12] },
           { type: 'cooldown' },
         ],
       },

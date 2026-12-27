@@ -2,7 +2,8 @@ import { EXERCISES, EX, CATEGORIES, PACK_HINT } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
 import { get, update, save, exState, bells, programProgress, replaceAll, resetAll } from './store.js';
-import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout } from './workout.js';
+import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek } from './workout.js';
+import { planSummary, recommend, REASON } from './stats.js';
 import { startWorkout } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -56,8 +57,12 @@ window.addEventListener('hashchange', () => { inAppNav++; route(); });
 function nextWorkout(pid) {
   const p = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
   const pr = programProgress(pid);
-  return { program: p, workout: p.workouts[pr.done % p.workouts.length], index: pr.done % p.workouts.length };
+  const index = pr.done % p.workouts.length;
+  return { program: p, workout: forWeek(p.workouts[index], planWeek(p, pr.done)), index };
 }
+
+// Blöcke, die es nur in bestimmten Planwochen gibt (fromWeek / toWeek)
+const weekTxt = (b) => (b.fromWeek ? ` · ab Woche ${b.fromWeek}` : b.toWeek ? ` · Woche 1–${b.toWeek}` : '');
 
 // Aufwärmen und Cool-down: Übungen zum Aufklappen
 const EXTRA = {
@@ -122,13 +127,14 @@ function workoutList(workout, showHints = false) {
     if (EXTRA[b.type]) return extraBlock(b, workout);
     const s = blockSummary(b);
     const pic = s.ex ? `<a href="#/uebung/${s.ex}" class="thumb">${visualHtml(exAt(s.ex), { size: 'xs', animate: false })}</a>` : `<span class="thumb icon">${b.type === 'rest' ? ICON.pause : ICON.flame}</span>`;
-    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${showHints && s.hint ? `<br><small class="muted">${s.hint}</small>` : ''}</div></li>`;
+    const hint = `${s.hint ?? ''}${weekTxt(b)}`.replace(/^ · /, '');
+    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div></li>`;
   }).join('')}</ul>`;
 }
 
 function begin(pid, wIndex) {
   const program = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
-  const workout = program.workouts[wIndex];
+  const workout = forWeek(program.workouts[wIndex], planWeek(program, programProgress(pid).done));
   startWorkout({ program, workout, onExit: () => { route(); applyUpdate(); } });
 }
 
@@ -225,30 +231,81 @@ function renderToday() {
       <small>${DAYS[d]}</small><span>${done ? '✓' : st.profile.days.includes(d) ? '•' : ''}</span></div>`;
   }).join('');
 
+  // Ausgefallener Trainingstag: nichts gilt als verpasst, der Plan geht mit der nächsten Einheit weiter
+  const skipped = !doneToday && st.history.length > 0 && skippedDay(st);
   const status = doneToday
     ? 'Heute schon trainiert – stark! Erholung gehört zum Training.'
-    : isDay ? `${DAYS_LONG[today]} ist Trainingstag. Auf geht's!` : 'Heute ist kein geplanter Trainingstag. Lust auf eine lockere Mobilitäts-Einheit?';
+    : skipped
+      ? `${isDay ? `${DAYS_LONG[today]} ist Trainingstag. ` : ''}Ein Trainingstag ist ausgefallen? Kein Problem: Dein Plan geht einfach mit der nächsten Einheit weiter.`
+      : isDay ? `${DAYS_LONG[today]} ist Trainingstag. Auf geht's!` : 'Heute ist kein geplanter Trainingstag. Lust auf eine lockere Mobilitäts-Einheit?';
+  const summary = planSummary(program.id);
 
   view().innerHTML = `
     <header class="top"><h1>Heute</h1><p class="muted">${status}</p></header>
     <section class="week">${week}</section>
-    <section class="card hero">
+    ${summary ? summaryHtml(program, summary) : `<section class="card hero">
       <div class="hero-head">
-        <div><small class="muted">${program.short}${total ? ` · Einheit ${Math.min(pr.done + 1, total)} von ${total}` : ''}</small>
+        <div><small class="muted">${program.short}${total ? ` · nächste Einheit: ${pr.done + 1} von ${total}` : ''}</small>
         <h2>${workout.name}</h2>
         <small class="muted">ca. ${estimateMinutes(workout)} min</small></div>
       </div>
       ${workoutList(workout)}
       <button class="btn primary xl" id="go">Training starten</button>
-    </section>
-    ${total && pr.done >= total ? `<p class="note muted small">Alle ${total} Einheiten von „${program.short}“ geschafft. Unter <a href="#/plaene">Pläne</a> kannst du weitermachen oder wechseln.</p>` : ''}
+    </section>`}
     ${hintsHtml(st)}
     ${(!isDay || doneToday) && program.id !== 'mobilitaet' ? `<button class="btn ghost wide" id="mob">Lockere Mobilitäts-Einheit (${estimateMinutes(PROGRAM.mobilitaet.workouts[0])} min)</button>` : ''}
   `;
-  $('#go').onclick = () => begin(program.id, index);
+  $('#go') && ($('#go').onclick = () => begin(program.id, index));
+  if (summary) {
+    const rec = recommend(program.id);
+    $('#again').onclick = () => { update((s) => (s.progress[program.id] = { done: 0, startedAt: new Date().toISOString() })); route(); };
+    $('#switch') && ($('#switch').onclick = () => {
+      update((s) => {
+        activateProgram(s, rec);
+        // schon einmal abgeschlossen (z. B. Kraft ↔ Kondition): von vorne beginnen
+        const p = PROGRAM[rec];
+        if (p.weeks && (s.progress[rec]?.done ?? 0) >= p.weeks * p.perWeek) s.progress[rec] = { done: 0, startedAt: new Date().toISOString() };
+      });
+      if (dayNote) location.hash = `#/plan/${rec}`; // Trainingstage wurden umgestellt: Hinweis auf der Planseite
+      else route();
+    });
+  }
   $('#mob') && ($('#mob').onclick = () => begin('mobilitaet', 0));
   $('#backup-now') && ($('#backup-now').onclick = () => exportBackup().then(() => route()));
   $('#install-hide') && ($('#install-hide').onclick = () => { update((s) => (s.settings.installHint = false)); route(); });
+}
+
+/** Gab es seit dem letzten geplanten Trainingstag (in den letzten 6 Tagen, vor heute) kein Training? */
+function skippedDay(st) {
+  for (let k = 1; k <= 6; k++) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - k);
+    if (st.profile.days.includes(d.getDay())) return !st.history.some((h) => new Date(h.date) >= d);
+  }
+  return false;
+}
+
+const dateShort = (iso) => new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+
+/** Ruhige Bilanz nach der letzten Einheit eines Plans, dazu eine Empfehlung für den nächsten Plan. */
+function summaryHtml(program, sum) {
+  const rec = recommend(program.id);
+  const recP = rec && PROGRAM[rec];
+  const span = sum.from && sum.to ? ` · ${dateShort(sum.from)} – ${dateShort(sum.to)}` : '';
+  const lines = sum.lines.length
+    ? `<ul class="plain">${sum.lines.map((l) => `<li><span>${l.name}</span><span>${l.change}</span></li>`).join('')}</ul>`
+    : '';
+  const again = `<button class="btn ${recP && rec !== program.id ? 'ghost' : 'primary'}" id="again">Weitermachen</button>`;
+  return `<section class="card summary">
+    <small class="muted">Plan abgeschlossen</small>
+    <h2>${program.short} geschafft</h2>
+    <p class="muted small">${sum.units} Einheiten${span}</p>
+    ${lines}
+    ${recP ? `<p class="small rec">${rec === program.id ? 'Empfehlung: noch einmal' : `Empfehlung: <b>${recP.name}</b>`}<br><span class="muted">${REASON[rec] ?? ''}</span></p>` : ''}
+    <div class="pl-row">${recP && rec !== program.id ? '<button class="btn primary" id="switch">Plan wechseln</button>' : ''}${again}</div>
+    <p class="muted small">Weitermachen: „${program.short}“ noch einmal von vorne, mit deinen aktuellen Gewichten und Stufen.</p>
+  </section>`;
 }
 
 /** Sanfte Hinweise unter dem Training: Sicherung (älter als 30 Tage oder noch nie) und Installation. */
@@ -319,7 +376,7 @@ function renderProgram(pid) {
     ${dayNote && st.activeProgram === pid ? `<p class="note muted small" id="daynote">${dayNote}</p>` : ''}
     ${p.workouts.map((w, i) => `
       <section class="card">
-        <div class="row-between"><h2>${w.name}</h2><small class="muted">ca. ${estimateMinutes(w)} min</small></div>
+        <div class="row-between"><h2>${w.name}</h2><small class="muted">ca. ${estimateMinutes(forWeek(w, planWeek(p, pr.done)))} min</small></div>
         ${workoutList(w, true)}
         <button class="btn" data-start="${i}">Diese Einheit starten</button>
       </section>`).join('')}

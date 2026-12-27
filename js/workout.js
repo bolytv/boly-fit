@@ -91,6 +91,21 @@ export function warmupSet(workout) {
   return null;
 }
 
+// ---------- Planwochen ----------
+
+/** Planwoche (1, 2, …) einer Einheit: done = Anzahl bereits absolvierter Einheiten im Plan. */
+export const planWeek = (program, done) => Math.floor(Math.max(0, done) / (program.perWeek || 1)) + 1;
+
+/**
+ * Einheit für eine Planwoche: Blöcke mit fromWeek/toWeek gibt es nur in diesen Wochen
+ * (z. B. im Plan „Aufbau“ der Snatch erst ab Woche 3, vorher der High Pull).
+ * week null: alle Blöcke (Planübersicht). Einheiten ohne solche Blöcke kommen unverändert zurück.
+ */
+export function forWeek(workout, week) {
+  if (week === null || week === undefined || !workout.blocks.some((b) => b.fromWeek || b.toWeek)) return workout;
+  return { ...workout, blocks: workout.blocks.filter((b) => (!b.fromWeek || week >= b.fromWeek) && (!b.toWeek || week <= b.toWeek)) };
+}
+
 function expandBlocks(blocks) {
   const out = [];
   const warm = get().settings.warmup;
