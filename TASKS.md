@@ -36,12 +36,10 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 ## In Arbeit
 
-- [ ] T14 · Claude Code · Körpergewicht-Plan (Branch `claude/koerpergewicht`, wartet auf Freigabe durch @bolytv)
-  - 4 Einheiten mit Stufen und Rucksack, eigener Dead Bug ohne Kettlebell (`dead-bug-bw`), Kürzung auf hohen Stufen (höchstens 20 Min. Haupttraining), Trainingstage Mo, Di, Do, Fr beim Aktivieren (vorherige Tage kommen beim Wechsel zurück).
-  - Geht mit Strichfiguren live, die Bilder folgen mit T13.
 
 ## Erledigt
 
+- [x] T14: Körpergewicht-Plan (4 Einheiten, Stufen, Rucksack, Dead Bug ohne Kettlebell, Kürzung auf hohen Stufen, Trainingstage beim Aktivieren) – Claude Code, freigegeben von @bolytv. Bilder folgen mit T13.
 - [x] R14: Aufwärmsatz der ersten Hauptübung am Ende des Aufwärmens – Claude Code
 - [x] T12: Beidhändige Startposition für den Turkish Get-up (#1) – Codex, geprüft von Claude Code
 - [x] T11: Fachliches Trainer-Review, Vorschläge R1–R13 übernommen (Schmerzregel, beidhändiges Aufnehmen, Get-up/Windmühle erst ohne Kettlebell, 60 s Pause bei beidseitigen Sätzen, Reihenfolge, Bewertung nach Wdh. in Reserve, Atmung, Swing-EMOM max. 15, Mythen entfernt) – Claude Code, freigegeben von @bolytv
