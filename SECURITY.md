@@ -20,6 +20,10 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
   (Schlüssel `kettlebell-coach-live`), damit es nach einem Anruf oder App-Wechsel weitergehen kann.
   Er gilt bis Mitternacht des Starttags, wird nach Speichern oder Verwerfen gelöscht und ist nicht Teil
   der Sicherung.
+- Die **Kalender-Datei** (Einstellungen › Trainingstage) entsteht auf dem Gerät und geht nur über das
+  Teilen-Menü oder als Download weiter. Sie enthält Wochentage, Uhrzeit und Titel, keine Trainingsdaten.
+- **Beschwerden** („Tut weh“) speichert die App nur als Übungsnamen im Verlauf auf dem Gerät, ohne
+  Beschreibung. Sie sind Teil der verschlüsselten Sicherung.
 - **Datensicherung:** „Sichern“ erzeugt eine verschlüsselte Datei direkt auf dem Gerät (siehe unten).
   Wohin du sie danach kopierst, entscheidest du. Beim Import wird die Datei nur lokal gelesen und geprüft.
 - **Sprachansagen** nutzen die Stimmen des Betriebssystems. Auf dem iPhone arbeiten diese lokal.

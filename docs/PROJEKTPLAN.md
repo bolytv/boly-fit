@@ -52,13 +52,25 @@ Aufwand: **S** = klein (< 1 Agenten-Durchlauf), **M** = mittel (1–2), **L** = 
 
 | ID | Inhalt | Aufwand | Anmerkung |
 |---|---|---|---|
-| A4 | Trainingstage als Kalender-Datei mit Erinnerung, statt Push-Nachrichten | S | auf dem iPhone testen |
+| A4 | Trainingstage als Kalender-Datei mit Erinnerung, statt Push-Nachrichten | S | ✓ erledigt in Paket R3 (Zweig `claude/paket-r3`); auf dem iPhone testen |
 | A3 | Musik läuft bei Signaltönen weiter (Audio-Session) | S | nur auf dem Gerät prüfbar; die Sprachausgabe senkt die Musik weiter ab (iOS-Grenze) |
 | A5 | Technik-Check alle 4 Wochen: „Filme deinen Swing“ mit 3 Prüfpunkten. Es wird nichts gespeichert. | S | |
-| A8 | Startgewicht im ersten Training sofort anpassen („passt / zu leicht / zu schwer“) | M | |
+| A8 | Startgewicht im ersten Training sofort anpassen („passt / zu leicht / zu schwer“) | M | ✓ erledigt in Paket R3 |
 | A9 | Gemischter Plan „Kraft + Kondition“ | M | nach P2 |
 | A10 | Wochen- und Monatsübersicht (Einheiten, Minuten, bewegtes Gewicht) | S | nach P3 |
 | P6b | Weitere Übungen: Bottoms-up Press, Kosaken-Kniebeuge, Plank Pull-Through, Achter, Gorilla Row (braucht zwei Kettlebells) | M | nach P6 |
+
+---
+
+## Paket R3 – Fehler, Sicherheit, Bedienung · erledigt (Zweig `claude/paket-r3`), wartet auf Freigabe
+
+| Teil | Inhalt |
+|---|---|
+| **A Fehler** | Training fortsetzen nach Unterbrechung, Bewertung und Zählung nur für Hauptübungen, unvollständige Sätze steigern nicht, Anzeige „ohne Kettlebell“, Wiederholungen im Trainer an einer Stelle |
+| **B Sicherheit** | nur lokale Stimmen, voller Speicher, Import-Grenze, Hinweis bei alter Sicherung, Schutz vor Einbetten, Prüfskript für Bild-PRs, ehrliche `SECURITY.md` |
+| **C Bedienung** | ruhiges Heute, Gesamtbewertung, „Tut weh“, Kalender-Datei (A4), Startgewicht prüfen (A8), Start ohne Kettlebell, Barrierefreiheit, kürzere Texte |
+
+Einheitsdauern unverändert, Wochenziel unverändert.
 
 ---
 

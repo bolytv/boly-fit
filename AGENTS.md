@@ -37,6 +37,7 @@ js/stats.js            Bilanz, Empfehlung, Bestwerte
 js/cycle.js            Wochenziel, Entlastungswoche
 js/store.js            Speicherung (localStorage)
 js/backup.js           Verschlüsselte Sicherung (Export, Import, Passwort-Dialog)
+js/calendar.js         Kalender-Datei (.ics) für die Trainingstage
 js/figure.js           Bilder bzw. Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons
 data/exercises.js      Übungen (id, poses, Texte, Aussprache)
