@@ -28,7 +28,7 @@ const REP_TYPES = ['sets', 'ladder', 'emom'];
 function sessionValues(h, types = REP_TYPES) {
   const out = new Map();
   for (const en of h.entries) {
-    if (!Object.hasOwn(EX, en.ex) || !types.includes(en.type) || !en.sets?.length) continue;
+    if (!Object.hasOwn(EX, en.ex) || (en.type !== undefined && !types.includes(en.type)) || !en.sets?.length) continue; // ohne type: ältere Einträge mit Sätzen
     const v = { weight: num(en.weight), level: Number.isInteger(en.level) ? en.level : null, top: Math.max(...en.sets.map(num)), ladder: en.type === 'ladder' };
     const old = out.get(en.ex);
     if (!old || better(v, old, en.ex)) out.set(en.ex, v);
