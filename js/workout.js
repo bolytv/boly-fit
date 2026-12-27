@@ -518,8 +518,10 @@ export const PROGRESSIVE = ['sets', 'ladder', 'emom'];
  * An der schwersten Kettlebell: eine Variante (Tempo, Pause am Umkehrpunkt, Dichte) als Empfehlung.
  * Stufen-Übungen (Körpergewicht): statt der nächsten Kettlebell die nächste Stufe. Wer schon in allen
  * Sätzen das obere Ende geschafft hat, steigt direkt auf. Bei wiederholten Problemen eine Stufe zurück.
- * results: [{ block, weight, level, done:[reps…], target, targets?:[…], heavyDone?, rating:'leicht'|'gut'|'schwer' }]
+ * results: [{ block, weight, level, done:[reps…], target, targets?:[…], heavyDone?, incomplete?, rating:'leicht'|'gut'|'schwer' }]
  *   targets: Ziel je Satz (Zwischenstufe: schwere Sätze haben ein anderes Ziel), heavyDone: Anzahl geschaffter schwerer Sätze.
+ *   incomplete: nicht alle geplanten Sätze gemacht (vorzeitig beendet, übersprungen) – dann keine Steigerung;
+ *   ein Rückschritt („schwer“, Ziel verfehlt) zählt wie bisher.
  * Jeder Vorschlag trägt neg: true, wenn er ein Rückschritt wäre oder Fehlversuche zählt (für Kurzfassung).
  */
 export function suggestions(results) {
@@ -561,6 +563,8 @@ export function suggestions(results) {
       // Zwischenstufe läuft
       if (!r.heavyDone) {
         text = `Zwischenstufe ${ramp.stage} bleibt: ${stageTxt(ramp.stage, ramp.to, cur.weight)}.`;
+      } else if (r.rating !== 'schwer' && allHit && r.incomplete) {
+        text = 'Nicht alle Sätze gemacht – die Zwischenstufe bleibt.';
       } else if (r.rating !== 'schwer' && allHit) {
         fails = 0;
         if (ramp.stage >= 2) {
@@ -582,6 +586,8 @@ export function suggestions(results) {
           fails = 0;
         } else text = `Zwischenstufe bleibt – Technik vor Gewicht.`;
       }
+    } else if (r.rating !== 'schwer' && allHit && r.incomplete) {
+      text = 'Nicht alle Sätze gemacht – das Ziel bleibt.';
     } else if (r.rating !== 'schwer' && allHit) {
       fails = 0;
       // Mehr geschafft als geplant? Dann zählt, was in allen Sätzen drin war.

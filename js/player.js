@@ -4,13 +4,13 @@ import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFo
 import { visualHtml, startVisuals } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
-import { get, update, exState, bells, programProgress } from './store.js';
+import { get, update, exState, bells, programProgress, saveLive, clearLive } from './store.js';
 import { newRecords } from './stats.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const fmt = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const fmtSec = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : 'ohne Gewicht');
+const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : 'ohne Kettlebell');
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -22,8 +22,10 @@ export const TIP_SESSIONS = 5;
 /**
  * mode: { short, deload, feel } – Kurzfassung (Kurzcheck „müde“ bzw. „Wenig Zeit“), Entlastungswoche,
  * Antwort im Kurzcheck. Die Einheit kommt schon angepasst an (adjustWorkout in workout.js).
+ * ref: { wIndex, week } – welche Einheit in welcher Planwoche (für den Zwischenstand).
+ * resume: geprüfter Zwischenstand (loadLive in store.js) – das Training geht dort weiter.
  */
-export function startWorkout({ program, workout, mode = {}, onExit }) {
+export function startWorkout({ program, workout, mode = {}, onExit, ref = null, resume = null }) {
   const { steps, blocks } = buildSteps(workout);
   // Wie oft kam jede Übung schon im Verlauf vor? (für knapper werdende Ansagen)
   const seen = new Map();
@@ -44,7 +46,10 @@ export function startWorkout({ program, workout, mode = {}, onExit }) {
     lastSpoken10: false,
     lastWeight: null, // zuletzt angesagtes Gewicht
     halfSaid: false, // Halbzeit des Workouts angesagt
+    ref, // Einheit und Planwoche, für den Zwischenstand
+    begun: new Date().toISOString(), // Startzeit (für „Training von 18:05 fortsetzen“)
   };
+  if (resume) restore(resume);
   coach.unlock();
   coach.keepAwake(true);
   document.body.classList.add('in-workout');
@@ -52,9 +57,45 @@ export function startWorkout({ program, workout, mode = {}, onExit }) {
   root.hidden = false;
   root.innerHTML = '<div class="pl-inner"></div>';
   const title = workout.name.replace(/^[A-Z] – /, '');
-  W.greeting = vary('hello', [`Los geht's. Heute: ${title}.`, `Schön, dass du da bist. Heute auf dem Plan: ${title}.`, `Auf geht's! Heute: ${title}.`]);
-  enterStep(0);
+  W.greeting = resume
+    ? vary('welcomeBack', ['Weiter geht\'s.', 'Da bist du wieder. Weiter geht\'s.'])
+    : vary('hello', [`Los geht's. Heute: ${title}.`, `Schön, dass du da bist. Heute auf dem Plan: ${title}.`, `Auf geht's! Heute: ${title}.`]);
+  if (resume?.end) return finish(resume.end === 'early');
+  enterStep(resume ? W.i : 0);
 }
+
+/**
+ * Zwischenstand übernehmen: Startzeit, erledigte Sätze, gewählte Gewichte und Stufen, Kurzcheck.
+ * Die Schritte werden aus derselben Einheit neu gebaut; passt die Anzahl nicht mehr (z. B. Aufwärmen
+ * inzwischen ausgeschaltet), geht es am Anfang weiter, die erledigten Sätze bleiben nur bei gleicher Anzahl.
+ * Ein laufender Countdown (Pause, Zeitübung) beginnt den Schritt neu.
+ */
+function restore(r) {
+  const same = r.n === W.steps.length;
+  W.begun = r.begun;
+  W.startedAt = Date.now() - r.elapsed * 1000; // die Zeit in der Unterbrechung zählt nicht
+  W.i = same ? Math.min(r.i, W.steps.length) : 0;
+  W.done = same ? { ...r.done } : {};
+  W.weights = { ...r.weights };
+  W.levels = { ...r.levels };
+  W.rampWeights = { ...r.rampWeights };
+  W.warmWeight = r.warmWeight;
+}
+
+/** Zwischenstand ablegen (nach jedem Schritt bzw. Satz). end: Abschluss-Bildschirm erreicht. */
+function snapshot(end = W?.finished ?? null) {
+  if (!W?.ref) return;
+  saveLive({
+    v: 1, programId: W.program.id, wIndex: W.ref.wIndex, week: W.ref.week, wid: W.workout.id,
+    mode: W.mode, begun: W.begun, elapsed: Math.round((Date.now() - W.startedAt) / 1000),
+    i: end ? W.steps.length : W.i, n: W.steps.length,
+    done: W.done, weights: W.weights, levels: W.levels, rampWeights: W.rampWeights, warmWeight: W.warmWeight,
+    ...(end ? { end } : {}),
+  });
+}
+
+// App geht in den Hintergrund: Stand sichern (iOS kann sie danach jederzeit beenden)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && W) snapshot(); });
 
 function stepWeight(s) {
   if (s.warmupSet) return W.warmWeight ?? s.weight;
@@ -76,6 +117,7 @@ const X = (s) => exAt(s.ex, stepLevel(s));
 
 function exitWorkout() {
   clearInterval(W?.tick);
+  clearLive();
   coach.stopSpeech();
   coach.keepAwake(false);
   document.body.classList.remove('in-workout');
@@ -512,6 +554,7 @@ function enterStep(i, { afterBeep = false } = {}) {
   }
   render();
   $('#player').scrollTop = 0;
+  snapshot();
   // nach dem Schluss-Signal kurz warten, damit Ton und Ansage sich nicht überlagern
   if (afterBeep) setTimeout(() => W && W.i === i && announce(s), 450);
   else announce(s);
@@ -626,8 +669,8 @@ function render() {
         <div class="pl-meta">${s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo}/${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '')}${s.side ? ` · <b>${s.side === 'links' ? 'Linke' : 'Rechte'} Seite</b>` : ''}</div>
         <h2 class="pl-ex">${ex.name}</h2>
         <div class="pl-target">
-          ${s.mode === 'reps' || s.emom ? `<span class="big">${s.reps}</span><span>Wdh.${s.perSide ? ' pro Seite' : ''}</span>` : ''}
-          ${ex.load !== 'none' && !s.bw ? `<button class="chip weight" data-act="weight">${kg(w)} ▾</button>` : ''}
+          ${s.emom ? `<span class="big">${s.reps}</span><span>Wdh.${s.perSide ? ' pro Seite' : ''}</span>` : ''}
+          ${ex.load !== 'none' && !s.bw ? `<button class="chip weight" data-act="weight" aria-label="Kettlebell: ${kg(w)}, ändern">${kg(w)} ▾</button>` : ''}
           ${s.fixedLevel ? '' : lvl}
         </div>
         ${s.rampBlock ? `<p class="pl-ramp">${rampLine(s)}</p>` : ''}
@@ -642,10 +685,10 @@ function render() {
           ${nav}` : `
           <div class="pl-cta">
             ${nav}
-            <div class="pl-done">
-              <span>Geschafft:</span>
+            <p class="pl-goal" id="pl-goal">Ziel ${s.reps} Wdh.${s.perSide ? ' pro Seite' : ''} · geschafft</p>
+            <div class="pl-done" role="group" aria-labelledby="pl-goal">
               <button class="icon-btn" data-act="minus" aria-label="Eine Wiederholung weniger">−</button>
-              <b id="pl-doneval">${doneVal}</b>
+              <b id="pl-doneval" class="big" aria-live="polite">${doneVal}</b>
               <button class="icon-btn" data-act="plus" aria-label="Eine Wiederholung mehr">+</button>
             </div>
             <button class="btn primary xl pl-fertig" data-act="done">Fertig ✓</button>
@@ -724,6 +767,7 @@ function onClick(e) {
       const v = Math.max(0, (W.done[W.i] ?? s.reps) + (act === 'plus' ? 1 : -1));
       W.done[W.i] = v;
       $('#pl-doneval').textContent = v;
+      snapshot();
       break;
     }
     case 'next':
@@ -773,6 +817,7 @@ function chooseWeight(s) {
       else if (s.ramp) W.rampWeights[s.ex] = Number(t.dataset.w); // nur die schweren Sätze der Zwischenstufe
       else W.weights[s.ex] = Number(t.dataset.w);
       render();
+      snapshot();
     }
     dlg.remove();
   };
@@ -798,6 +843,7 @@ function chooseLevel(s) {
       const uni = exAt(s.ex, lv).unilateral;
       W.steps.forEach((x) => { if (x.ex === s.ex && !x.fixedLevel && x.level !== null && x.level !== undefined && x.mode === 'reps') x.perSide = uni; });
       render();
+      snapshot();
     }
     dlg.remove();
   };
@@ -805,14 +851,23 @@ function chooseLevel(s) {
 
 // ---------------- Abschluss ----------------
 
+/**
+ * Ergebnisse je Block und Übung (Zwischenstufe: schwere und leichte Sätze getrennt).
+ * planned: geplante Sätze mit Wiederholungen – weniger erledigt (vorzeitig beendet oder übersprungen)
+ * heißt unvollständig, dann gibt es für diese Übung keine Steigerung.
+ */
 function collectResults() {
   const byBlock = new Map();
+  const planned = new Map();
+  const keyOf = (s) => `${s.bi}|${s.ex}|${s.ramp ? 'h' : ''}`;
+  W.steps.forEach((s) => {
+    if (s.kind === 'work' && !s.warmupSet && (s.mode === 'reps' || s.emom)) planned.set(keyOf(s), (planned.get(keyOf(s)) ?? 0) + 1);
+  });
   W.steps.forEach((s, idx) => {
     // Aufwärmsatz zählt nicht für Verlauf, Volumen und Steigerung
     if (s.kind !== 'work' || s.warmupSet || W.done[idx] === undefined) return;
-    // Zwischenstufe: schwere und leichte Sätze getrennt (eigenes Gewicht im Verlauf)
-    const key = `${s.bi}|${s.ex}|${s.ramp ? 'h' : ''}`;
-    if (!byBlock.has(key)) byBlock.set(key, { block: s.blk ?? W.blocks[s.bi], ex: s.ex, weight: stepWeight(s), level: stepLevel(s), done: [], targets: [], target: s.target ?? s.reps, perSide: s.perSide, mode: s.mode, seconds: 0, ramp: !!s.ramp });
+    const key = keyOf(s);
+    if (!byBlock.has(key)) byBlock.set(key, { block: s.blk ?? W.blocks[s.bi], ex: s.ex, weight: stepWeight(s), level: stepLevel(s), done: [], targets: [], target: s.target ?? s.reps, perSide: s.perSide, mode: s.mode, seconds: 0, ramp: !!s.ramp, planned: planned.get(key) ?? 0 });
     const r = byBlock.get(key);
     if (s.mode === 'reps' || s.emom) { r.done.push(W.done[idx]); r.targets.push(s.target ?? s.reps); }
     if (s.mode === 'time') r.seconds += s.seconds;
@@ -820,10 +875,17 @@ function collectResults() {
   return [...byBlock.values()];
 }
 
+/** Ergebnis aus dem Haupttraining (nicht Aufwärmen oder Cool-down)? */
+const isMain = (r) => r.block.section === undefined;
+
 function finish(early = false) {
   clearInterval(W.tick);
+  W.finished = early ? 'early' : 'done';
+  snapshot();
   const results = collectResults();
-  const rateable = results.filter((r) => PROGRESSIVE.includes(r.block.type) && r.block.section === undefined);
+  // Bewertet werden nur Hauptübungen (nicht Aufwärmen oder Cool-down)
+  const rateable = results.filter((r) => PROGRESSIVE.includes(r.block.type) && isMain(r));
+  const mainCount = new Set(results.filter(isMain).map((r) => r.ex)).size;
   const duration = Math.round((Date.now() - W.startedAt) / 1000);
   coach.beep({ freq: 990, ms: 200, times: 3 });
   const bye = early
@@ -839,11 +901,12 @@ function finish(early = false) {
   for (const r of rateable) {
     const u = uniq.find((x) => x.ex === r.ex);
     if (!u) {
-      uniq.push({ ...r, done: [...r.done], targets: [...r.targets], heavyDone: r.ramp ? r.done.length : 0, heavyWeight: r.ramp ? r.weight : null,
+      uniq.push({ ...r, done: [...r.done], targets: [...r.targets], heavyDone: r.ramp ? r.done.length : 0, heavyWeight: r.ramp ? r.weight : null, planned: r.planned,
         weight: r.ramp ? (W.weights[r.ex] ?? exState(r.ex).weight) : r.weight, target: r.ramp ? targetFor(r.block) : r.target });
     } else if (u.block === r.block) {
       u.done.push(...r.done);
       u.targets.push(...r.targets);
+      u.planned += r.planned;
       if (r.ramp) { u.heavyDone += r.done.length; u.heavyWeight = r.weight; } else { u.weight = r.weight; u.target = r.target; }
     }
   }
@@ -859,7 +922,7 @@ function finish(early = false) {
     <div class="pl-finish">
       <div class="trophy">${ICON.check}</div>
       <h2>${early ? 'Training beendet' : 'Training geschafft!'}</h2>
-      <p class="muted">${modeTag() ? `${modeTag()} · ` : ''}Dauer ${fmt(duration)} · ${new Set(results.map((r) => r.ex)).size} Übungen</p>
+      <p class="muted">${modeTag() ? `${modeTag()} · ` : ''}Dauer ${fmt(duration)}${mainCount ? ` · ${mainCount} ${mainCount === 1 ? 'Übung' : 'Übungen'}` : ''}</p>
       ${records.map((x) => `<p class="record">${recordTxt(x)}</p>`).join('')}
       ${lastUnit(early, results) ? `<p class="muted small">Das war die letzte Einheit von „${W.program.short}“. Nach dem Speichern siehst du unter Heute deine Bilanz.</p>` : ''}
       ${uniq.length ? `<h3>Wie schwer war es?</h3>
@@ -877,7 +940,7 @@ function finish(early = false) {
     </div>`;
 
   const renderSugg = () => {
-    const res = uniq.map((r) => ({ ...r, rating: ratings[r.ex] }));
+    const res = uniq.map((r) => ({ ...r, rating: ratings[r.ex], incomplete: r.done.length < r.planned }));
     let sg = suggestions(res);
     let note = '';
     if (deload) {
@@ -910,7 +973,7 @@ function finish(early = false) {
       if (confirm('Dieses Training wirklich verwerfen?')) exitWorkout();
     }
     if (act === 'save') {
-      saveSession(results, ratings, sg, duration, early);
+      saveSession(results, rateable, ratings, sg, duration, early);
       exitWorkout();
     }
   };
@@ -923,18 +986,25 @@ function recordTxt(x) {
   return `Neuer Bestwert: ${EX[x.ex].name} · ${reps} ${x.weight ? `mit ${kg(Number(x.weight))}` : 'ohne Kettlebell'}`;
 }
 
+/**
+ * Zählt das Training als Planeinheit? Vollständig immer; vorzeitig beendet nur, wenn mindestens ein Satz
+ * im Haupttraining erledigt ist (nur Aufwärmen zählt nicht).
+ */
+const countsAsUnit = (early, results) => !early || results.some(isMain);
+
 /** Schließt dieses Training den aktiven Plan ab? (zählt wie in saveSession) */
 function lastUnit(early, results) {
   const p = W.program;
-  if (!p.weeks || p.id !== get().activeProgram || (early && !results.length)) return false;
+  if (!p.weeks || p.id !== get().activeProgram || !countsAsUnit(early, results)) return false;
   return (get().progress[p.id]?.done ?? 0) + 1 === p.weeks * p.perWeek;
 }
 
-function saveSession(results, ratings, sg, duration, early) {
+function saveSession(results, rateable, ratings, sg, duration, early) {
   update((st) => {
+    // Bewertung nur an Hauptübungen (nicht am Goblet Squat im Aufwärmen, auch wenn er im Training vorkommt)
     const entries = results.map((r) => ({
       ex: r.ex, weight: r.weight, sets: r.done, perSide: r.perSide, seconds: r.seconds || undefined,
-      rating: ratings[r.ex], type: r.block.type, level: r.level ?? undefined,
+      rating: rateable.includes(r) ? ratings[r.ex] : undefined, type: r.block.type, level: r.level ?? undefined,
     }));
     const volume = entries.reduce((t, en) => t + (en.weight || 0) * (en.sets || []).reduce((a, b) => a + b, 0) * (en.perSide ? 2 : 1), 0);
     st.history.unshift({
@@ -963,6 +1033,6 @@ function saveSession(results, ratings, sg, duration, early) {
       else if (x.ramp === null) delete s.ramp; // geschafft (alle Sätze schwer) oder keine
       s.fails = x.fails;
     });
-    if (!early || results.length) programProgress(W.program.id).done += 1;
+    if (countsAsUnit(early, results)) programProgress(W.program.id).done += 1;
   });
 }

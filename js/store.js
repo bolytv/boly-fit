@@ -250,3 +250,74 @@ export function programProgress(pid) {
   if (!state.progress[pid]) state.progress[pid] = { done: 0, startedAt: new Date().toISOString() };
   return state.progress[pid];
 }
+
+// ---------- Zwischenstand eines laufenden Trainings ----------
+// iOS beendet Web-Apps im Hintergrund (Anruf, App-Wechsel, Speicherdruck). Damit ein laufendes Training
+// nicht verloren geht, legt der Trainer nach jedem Schritt einen Zwischenstand unter einem eigenen
+// Schlüssel ab. Er gilt bis Mitternacht des Starttags und wird nach Speichern oder Verwerfen gelöscht.
+// Er ist nicht Teil der Sicherung.
+
+const LIVE_KEY = 'kettlebell-coach-live';
+const MAX_STEPS = 2000;
+
+/** Gleicher Kalendertag (Ortszeit)? */
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+
+/**
+ * Zwischenstand prüfen und bereinigen. Gibt null zurück, wenn er unbrauchbar oder abgelaufen ist
+ * (anderer Tag als heute, Start in der Zukunft). Nur bekannte Felder mit gültigen Werten bleiben.
+ */
+export function normalizeLive(input, now = Date.now()) {
+  const o = clean(obj(input));
+  if (o.v !== 1 || !Object.hasOwn(PROGRAM, o.programId)) return null;
+  const p = PROGRAM[o.programId];
+  if (!Number.isInteger(o.wIndex) || o.wIndex < 0 || o.wIndex >= p.workouts.length) return null;
+  if (!isIsoDate(o.begun) || Date.parse(o.begun) > now + 60000 || !sameDay(o.begun, now)) return null;
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (!int(o.i, 0, MAX_STEPS) || !int(o.n, 1, MAX_STEPS)) return null;
+  const m = obj(o.mode);
+  const live = {
+    v: 1,
+    programId: o.programId,
+    wIndex: o.wIndex,
+    week: int(o.week, 1, 104) ? o.week : 1,
+    wid: typeof o.wid === 'string' ? o.wid : '',
+    mode: { short: m.short === true, deload: m.deload === true, ...(FEELS.includes(m.feel) ? { feel: m.feel } : {}) },
+    begun: o.begun,
+    elapsed: Math.round(numOr(o.elapsed, 0, 0, 24 * 3600)),
+    i: o.i,
+    n: o.n,
+    done: {},
+    weights: {},
+    levels: {},
+    rampWeights: {},
+    warmWeight: isWeight(o.warmWeight) || o.warmWeight === 0 ? o.warmWeight : null,
+  };
+  if (o.end === 'early' || o.end === 'done') live.end = o.end;
+  for (const [k, v] of Object.entries(obj(o.done))) if (int(Number(k), 0, MAX_STEPS) && int(v, 0, 999)) live.done[Number(k)] = v;
+  for (const f of ['weights', 'rampWeights']) {
+    for (const [id, w] of Object.entries(obj(o[f]))) if (Object.hasOwn(EX, id) && (isWeight(w) || w === 0)) live[f][id] = w;
+  }
+  for (const [id, lv] of Object.entries(obj(o.levels))) if (EX[id]?.levels && isLevel(lv, EX[id].levels.length)) live.levels[id] = lv;
+  return live;
+}
+
+/** Gültiger Zwischenstand von heute oder null. Abgelaufene Stände werden dabei gelöscht. */
+export function loadLive() {
+  let raw = null;
+  try { raw = localStorage.getItem(LIVE_KEY); } catch { return null; }
+  if (!raw) return null;
+  let live = null;
+  try { live = normalizeLive(JSON.parse(raw)); } catch { live = null; }
+  if (!live) clearLive();
+  return live;
+}
+
+/** Zwischenstand ablegen. Schlägt das fehl (Speicher voll), läuft das Training trotzdem weiter. */
+export function saveLive(live) {
+  try { localStorage.setItem(LIVE_KEY, JSON.stringify(live)); return true; } catch { return false; }
+}
+
+export function clearLive() {
+  try { localStorage.removeItem(LIVE_KEY); } catch { /* nicht verfügbar */ }
+}

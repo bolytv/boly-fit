@@ -722,6 +722,9 @@ body.in-workout { overflow: hidden; }
   color: var(--muted);
 }
 .pl-done b { min-width: 2.2ch; font-size: 1.8rem; color: var(--text); font-variant-numeric: tabular-nums; }
+/* Wiederholungen: Ziel als ruhige Zeile, die geschaffte Zahl groß zwischen − und + */
+.pl-goal { margin: 0; color: var(--muted); font-weight: 600; font-size: .95rem; }
+.pl-done b.big { font-size: min(2.9rem, 64px); font-weight: 900; line-height: 1.05; min-width: 2ch; }
 .pl-done .icon-btn { width: 56px; height: 56px; flex-basis: 56px; font-size: 1.7rem; }
 
 .pl-work .btn.xl { min-height: 76px; font-size: 1.45rem; margin-top: 12px; }
@@ -882,7 +885,8 @@ body.in-workout { overflow: hidden; }
 
 /* ---------- Wochenziel, Entlastungswoche, Kurzcheck (Phase 2) ---------- */
 .goal { color: var(--muted); font-size: .88rem; margin: -6px 2px 14px; text-align: center; }
-.offer p { margin: 0 0 4px; line-height: 1.45; }
+.offer p, .resume p { margin: 0 0 4px; line-height: 1.45; }
+.resume .pl-row { margin: 10px 0 0; }
 .offer .pl-row { justify-content: flex-start; margin: 10px 0 0; }
 .offer .pl-row .btn { flex: 0 1 auto; }
 .check h3 { margin-bottom: 12px; }
@@ -913,9 +917,11 @@ body.in-workout { overflow: hidden; }
   padding: 6px 0 calc(4px + var(--sab));
   background: var(--bg);
 }
+.pl-cta::before { content: ""; position: absolute; left: 0; right: 0; top: -18px; height: 18px; background: linear-gradient(rgba(20, 22, 26, 0), var(--bg)); pointer-events: none; }
 .pl-cta .pl-row.small { margin: 0; padding-top: 0; }
-.pl-cta .pl-done { margin: 0; }
+.pl-cta .pl-done { margin: 0; gap: 20px; }
 .pl-work .btn.xl.pl-fertig { min-height: 84px; margin: 8px 0 0; font-size: 1.6rem; border-radius: 22px; }
 .pl-reps .visual.lg { width: min(100%, 260px, 25vh); }
 .pl-reps .pl-ex { font-size: 1.45rem; }
-.pl-cta .pl-done .icon-btn { width: 52px; height: 52px; flex-basis: 52px; }
+.pl-cta .pl-done .icon-btn { width: 54px; height: 54px; flex-basis: 54px; }
+.pl-reps .pl-note { padding: 4px 10px; margin: 4px auto 6px; font-size: .92rem; }

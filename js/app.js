@@ -1,7 +1,7 @@
 import { EXERCISES, EX, CATEGORIES, PACK_HINT } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
-import { get, update, save, exState, bells, programProgress, resetAll } from './store.js';
+import { get, update, save, exState, bells, programProgress, resetAll, loadLive, clearLive } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
@@ -21,7 +21,9 @@ const GOALS = [
   ['kondition', 'Kondition / Fettabbau'],
   ['mobil', 'Beweglichkeit / Rücken'],
 ];
-const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : '–');
+const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : 'ohne Kettlebell');
+/** Gewicht einer Übung als Text: Übungen ohne Kettlebell heißen „Körpergewicht“, sonst kg bzw. „ohne Kettlebell“. */
+const loadTxt = (exId, w) => (EX[exId]?.load === 'none' ? 'Körpergewicht' : kg(w));
 const dateStr = (iso) => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 const mins = (s) => `${Math.round(s / 60)} min`;
 // Stufe als Text (Index → „Stufe 3“)
@@ -157,14 +159,37 @@ const deloadFor = (pid) => pid !== 'mobilitaet' && deloadActive();
  */
 function begin(pid, wIndex) {
   const program = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
-  const base = forWeek(program.workouts[wIndex], planWeek(program, programProgress(pid).done));
+  const week = planWeek(program, programProgress(pid).done);
+  const base = forWeek(program.workouts[wIndex], week);
   const deload = deloadFor(pid);
-  const go = ({ feel, short = false } = {}) => startWorkout({
-    program, workout: adjustWorkout(base, { short, deload }), mode: { short, deload, feel },
+  // ein neues Training ersetzt einen alten Zwischenstand (erst beim Start, nicht schon beim Kurzcheck)
+  const go = ({ feel, short = false } = {}) => clearLive() || startWorkout({
+    program, workout: adjustWorkout(base, { short, deload }), mode: { short, deload, feel }, ref: { wIndex, week },
     onExit: () => { route(); applyUpdate(); },
   });
   if (!get().settings.check || pid === 'mobilitaet') return go();
   quickCheck(base, deload, go);
+}
+
+/** Unterbrochenes Training fortsetzen (Zwischenstand aus store.js, schon geprüft). */
+function resumeLive(live) {
+  const program = PROGRAM[live.programId];
+  const base = forWeek(program.workouts[live.wIndex], live.week);
+  startWorkout({
+    program, workout: adjustWorkout(base, live.mode), mode: live.mode, ref: { wIndex: live.wIndex, week: live.week }, resume: live,
+    onExit: () => { route(); applyUpdate(); },
+  });
+}
+
+/** Schlichte Karte „Training von 18:05 fortsetzen · Verwerfen“, solange es einen Zwischenstand von heute gibt. */
+function resumeHtml(live) {
+  if (!live) return '';
+  const time = new Date(live.begun).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const w = PROGRAM[live.programId].workouts[live.wIndex];
+  return `<section class="card resume">
+    <p><b>Training von ${time} fortsetzen</b><br><span class="muted small">${w.name}${live.end ? ' · fertig, noch nicht gespeichert' : ''}</span></p>
+    <div class="pl-row"><button class="btn primary small" id="resume">Fortsetzen</button><button class="btn ghost small" id="resume-drop">Verwerfen</button></div>
+  </section>`;
 }
 
 /** Kurzcheck als Bottom-Sheet: schlicht, eine Zeile Info zur Dauer, „Los geht's“ startet sofort. */
@@ -289,9 +314,11 @@ function renderToday() {
   const deload = deloadFor(program.id);
   const shown = adjustWorkout(workout, { deload }); // in der Entlastungswoche mit weniger Sätzen
   const offer = !summary && deloadOffer();
+  const live = loadLive();
 
   view().innerHTML = `
     <header class="top"><h1>Heute</h1><p class="muted">${status}</p></header>
+    ${resumeHtml(live)}
     <section class="week">${week}</section>
     ${goalHtml(st)}
     ${deload ? `<p class="hint">Entlastungswoche · noch ${deloadDaysLeft() === 1 ? '1 Tag' : `${deloadDaysLeft()} Tage`}: rund ⅓ weniger Sätze, gleiches Gewicht. <button class="link inline" id="deload-end">Beenden</button></p>` : ''}
@@ -310,6 +337,8 @@ function renderToday() {
     ${(!isDay || doneToday) && program.id !== 'mobilitaet' ? `<button class="btn ghost wide" id="mob">Lockere Mobilitäts-Einheit (${estimateMinutes(PROGRAM.mobilitaet.workouts[0])} min)</button>` : ''}
   `;
   $('#go') && ($('#go').onclick = () => begin(program.id, index));
+  $('#resume') && ($('#resume').onclick = () => { const l = loadLive(); if (l) resumeLive(l); else route(); });
+  $('#resume-drop') && ($('#resume-drop').onclick = () => { if (confirm('Das unterbrochene Training verwerfen?')) { clearLive(); route(); } });
   if (summary) {
     const rec = recommend(program.id);
     $('#again').onclick = () => { update((s) => (s.progress[program.id] = { done: 0, startedAt: new Date().toISOString() })); route(); };
@@ -511,7 +540,7 @@ function renderExercise(id) {
     <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${e.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
       <button class="btn ghost small" id="speak">Vorlesen</button></section>
     <section class="card warn"><h3>Typische Fehler</h3><ul>${e.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>
-    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : kg(h.weight)}</span></li>`).join('')}</ul></section>` : ''}
+    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : loadTxt(id, h.weight)}</span></li>`).join('')}</ul></section>` : ''}
   `;
   view().querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { update(() => (exState(id).weight = Number(b.dataset.w))); route(); }));
   // Stufe wechseln: Ziel wieder unten beginnen, Fehlversuche zurücksetzen
@@ -675,7 +704,7 @@ function renderSettings() {
         <small class="muted">Automatisch: Technik-Tipps in den ersten ${TIP_SESSIONS} Einheiten mit einer Übung, danach knapper.</small>
       </div>
       ${toggle('beep', 'Signaltöne (Countdown)', st.settings.beep)}
-      ${toggle('vibrate', 'Vibration (nur Android)', st.settings.vibrate)}
+      ${typeof navigator.vibrate === 'function' ? toggle('vibrate', 'Vibration', st.settings.vibrate) : ''}
       ${toggle('warmup', 'Aufwärmen automatisch einbauen', st.settings.warmup)}
       ${toggle('check', 'Kurzcheck vor dem Training', st.settings.check)}
       <label class="field">Sprechtempo <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="${st.settings.voiceRate}"></label>
@@ -683,7 +712,7 @@ function renderSettings() {
       <button class="btn ghost" id="test">Probehören</button>
     </section>
     <section class="card"><h3>Gewichte, Stufen & Ziele je Übung</h3>
-      <ul class="plain">${Object.entries(st.ex).map(([id, s]) => EX[id] && (EX[id].load !== 'none' || s.reps || (EX[id].levels && Number.isInteger(s.level))) ? `<li><span>${EX[id].name}</span><span>${EX[id].levels ? stufe(levelOf(id)) : kg(s.weight)}${s.reps ? ` · ${s.reps} Wdh.` : ''}${s.emom ? ` · EMOM ${s.emom}` : ''}${s.ladders ? ` · ${s.ladders} Leitern` : ''}</span></li>` : '').join('') || '<li class="muted">Noch keine – wird nach dem ersten Training gefüllt.</li>'}</ul>
+      <ul class="plain">${Object.entries(st.ex).map(([id, s]) => EX[id] && (EX[id].load !== 'none' || s.reps || (EX[id].levels && Number.isInteger(s.level))) ? `<li><span>${EX[id].name}</span><span>${EX[id].levels ? stufe(levelOf(id)) : loadTxt(id, s.weight)}${s.reps ? ` · ${s.reps} Wdh.` : ''}${s.emom ? ` · EMOM ${s.emom}` : ''}${s.ladders ? ` · ${s.ladders} Leitern` : ''}</span></li>` : '').join('') || '<li class="muted">Noch keine – wird nach dem ersten Training gefüllt.</li>'}</ul>
     </section>
     <section class="card"><h3>Datensicherung</h3>
       <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig, zum Beispiel in Dateien, iCloud Drive oder Google Drive. Die Sicherung wird mit einem Passwort verschlüsselt. ${backupAgeTxt()}</p>
@@ -790,4 +819,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 save();
 askPersist();
+// Unterbrochenes Training von heute: beim Öffnen zuerst „Heute“ mit der Karte zum Fortsetzen zeigen
+if (get().profile.onboarded && loadLive() && !/^#\/?(heute)?$/.test(location.hash)) history.replaceState(null, '', '#/heute');
 route();
