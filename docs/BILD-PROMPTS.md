@@ -1212,36 +1212,36 @@ Status: ✅ = in der App eingebaut, ☐ = fehlt noch.
 
 | Übung / Stufe | Dateien | Status |
 |---|---|---|
-| Liegestütz (`pushup`) | `pushup-1.webp`, `pushup-2.webp` | ☐ |
-| Liegestütz an der Wand | `pushup-wall-1.webp`, `pushup-wall-2.webp` | ☐ |
-| Knie-Liegestütz | `pushup-knee-1.webp`, `pushup-knee-2.webp` | ☐ |
-| Liegestütz mit erhöhten Füßen | `pushup-raised-1.webp`, `pushup-raised-2.webp` | ☐ |
-| Liegestütz mit Rucksack | `pushup-pack-1.webp`, `pushup-pack-2.webp` | ☐ |
-| Archer-Liegestütz | `pushup-archer-1.webp`, `pushup-archer-2.webp` | ☐ |
-| Kniebeuge (`squat`) | `squat-1.webp`, `squat-2.webp` | ☐ |
-| Kniebeuge mit Rucksack | `squat-pack-1.webp`, `squat-pack-2.webp` | ☐ |
-| Split Squat (`split-squat`) | `split-squat-1.webp`, `split-squat-2.webp` | ☐ |
-| Split Squat mit Rucksack | `split-squat-pack-1.webp`, `split-squat-pack-2.webp` | ☐ |
-| Bulgarische Kniebeuge | `split-squat-wall-1.webp`, `split-squat-wall-2.webp` | ☐ |
-| Bulgarische Kniebeuge mit Rucksack | `split-squat-wall-pack-1.webp`, `split-squat-wall-pack-2.webp` | ☐ |
-| Skater Squat | `split-squat-skater-1.webp`, `split-squat-skater-2.webp` | ☐ |
-| Rudern mit Rucksack (`backpack-row`) | `backpack-row-1.webp`, `backpack-row-2.webp` | ☐ |
-| Einarmiges Rudern mit Rucksack | `backpack-row-one-arm-1.webp`, `backpack-row-one-arm-2.webp` | ☐ |
-| Beckenheben (`bridge`) | `bridge-1.webp`, `bridge-2.webp` | ☐ |
-| Beckenheben mit Rucksack | `bridge-pack-1.webp`, `bridge-pack-2.webp` | ☐ |
-| Einbeiniges Beckenheben | `bridge-single-1.webp`, `bridge-single-2.webp` | ☐ |
-| Einbeiniges Beckenheben mit Rucksack | `bridge-single-pack-1.webp`, `bridge-single-pack-2.webp` | ☐ |
-| Pike-Liegestütz (`pike-pushup`) | `pike-pushup-1.webp`, `pike-pushup-2.webp` | ☐ |
-| Pike-Liegestütz mit erhöhten Füßen | `pike-pushup-raised-1.webp`, `pike-pushup-raised-2.webp` | ☐ |
-| Pike-Liegestütz an der Wand | `pike-pushup-wall-1.webp`, `pike-pushup-wall-2.webp` | ☐ |
-| Y-T-W am Boden (`ytw`) | `ytw-1.webp`, `ytw-2.webp`, `ytw-3.webp` | ☐ |
-| Rückenstrecker (`back-extension`) | `back-extension-1.webp`, `back-extension-2.webp` | ☐ |
-| Superman | `back-extension-superman-1.webp`, `back-extension-superman-2.webp` | ☐ |
-| Bergsteiger (`mountain-climber`) | `mountain-climber-1.webp`, `mountain-climber-2.webp` | ☐ |
-| Squat Thrust (`squat-thrust`) | `squat-thrust-1.webp`, `squat-thrust-2.webp` | ☐ |
-| Armkreisen (`arm-circles`) | `arm-circles-1.webp`, `arm-circles-2.webp` | ☐ |
-| Brustdehnung an der Wand (`chest-stretch`) | `chest-stretch-1.webp`, `chest-stretch-2.webp` | ☐ |
-| Dead Bug ohne Kettlebell (`dead-bug-bw`) | `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` | ☐ |
+| Liegestütz (`pushup`) | `pushup-1.webp`, `pushup-2.webp` | ✅ |
+| Liegestütz an der Wand | `pushup-wall-1.webp`, `pushup-wall-2.webp` | ✅ |
+| Knie-Liegestütz | `pushup-knee-1.webp`, `pushup-knee-2.webp` | ✅ |
+| Liegestütz mit erhöhten Füßen | `pushup-raised-1.webp`, `pushup-raised-2.webp` | ✅ |
+| Liegestütz mit Rucksack | `pushup-pack-1.webp`, `pushup-pack-2.webp` | ✅ |
+| Archer-Liegestütz | `pushup-archer-1.webp`, `pushup-archer-2.webp` | ✅ |
+| Kniebeuge (`squat`) | `squat-1.webp`, `squat-2.webp` | ✅ |
+| Kniebeuge mit Rucksack | `squat-pack-1.webp`, `squat-pack-2.webp` | ✅ |
+| Split Squat (`split-squat`) | `split-squat-1.webp`, `split-squat-2.webp` | ✅ |
+| Split Squat mit Rucksack | `split-squat-pack-1.webp`, `split-squat-pack-2.webp` | ✅ |
+| Bulgarische Kniebeuge | `split-squat-wall-1.webp`, `split-squat-wall-2.webp` | ✅ |
+| Bulgarische Kniebeuge mit Rucksack | `split-squat-wall-pack-1.webp`, `split-squat-wall-pack-2.webp` | ✅ |
+| Skater Squat | `split-squat-skater-1.webp`, `split-squat-skater-2.webp` | ✅ |
+| Rudern mit Rucksack (`backpack-row`) | `backpack-row-1.webp`, `backpack-row-2.webp` | ✅ |
+| Einarmiges Rudern mit Rucksack | `backpack-row-one-arm-1.webp`, `backpack-row-one-arm-2.webp` | ✅ |
+| Beckenheben (`bridge`) | `bridge-1.webp`, `bridge-2.webp` | ✅ |
+| Beckenheben mit Rucksack | `bridge-pack-1.webp`, `bridge-pack-2.webp` | ✅ |
+| Einbeiniges Beckenheben | `bridge-single-1.webp`, `bridge-single-2.webp` | ✅ |
+| Einbeiniges Beckenheben mit Rucksack | `bridge-single-pack-1.webp`, `bridge-single-pack-2.webp` | ✅ |
+| Pike-Liegestütz (`pike-pushup`) | `pike-pushup-1.webp`, `pike-pushup-2.webp` | ✅ |
+| Pike-Liegestütz mit erhöhten Füßen | `pike-pushup-raised-1.webp`, `pike-pushup-raised-2.webp` | ✅ |
+| Pike-Liegestütz an der Wand | `pike-pushup-wall-1.webp`, `pike-pushup-wall-2.webp` | ✅ |
+| Y-T-W am Boden (`ytw`) | `ytw-1.webp`, `ytw-2.webp`, `ytw-3.webp` | ✅ |
+| Rückenstrecker (`back-extension`) | `back-extension-1.webp`, `back-extension-2.webp` | ✅ |
+| Superman | `back-extension-superman-1.webp`, `back-extension-superman-2.webp` | ✅ |
+| Bergsteiger (`mountain-climber`) | `mountain-climber-1.webp`, `mountain-climber-2.webp` | ✅ |
+| Squat Thrust (`squat-thrust`) | `squat-thrust-1.webp`, `squat-thrust-2.webp` | ✅ |
+| Armkreisen (`arm-circles`) | `arm-circles-1.webp`, `arm-circles-2.webp` | ✅ |
+| Brustdehnung an der Wand (`chest-stretch`) | `chest-stretch-1.webp`, `chest-stretch-2.webp` | ✅ |
+| Dead Bug ohne Kettlebell (`dead-bug-bw`) | `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` | ✅ |
 | **Gesamt: 13 Übungen, 30 Bild-Schlüssel** | **61 Bilder** | **0 von 61 erledigt** |
 
 ---
