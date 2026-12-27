@@ -34,6 +34,10 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 ## Erledigt
 
+- [x] Neues Design „Kalk & Lindgrün“ (Zweig `claude/design-signal`, PR offen, wartet auf Freigabe von @bolytv) – Claude Code
+  - Hell/Dunkel nach iPhone, Petrol/Mint für Fortschritt, Signal-Lindgrün nur für Hauptaktionen, kein Orange mehr.
+  - Schriften Barlow Condensed und Manrope lokal unter `fonts/` (SIL OFL), Karten mit großem Radius, Pillen-Knöpfe.
+  - Trainer: Übungsbild im Kreis mit Fortschrittsring, riesige Zahl, großer „Fertig“-Knopf. Neues App-Icon.
 - [x] Paket R3 (Zweig `claude/paket-r3`, wartet auf Freigabe von @bolytv) – Claude Code
   - Teil A, Fehler: Training nach Unterbrechung fortsetzen (Zwischenstand bis Mitternacht), Bewertung und Zählung nur für Hauptübungen, unvollständige Sätze steigern nicht, „ohne Kettlebell“ statt „0 kg“, Wiederholungen im Trainer an einer Stelle, Vibration nur wo verfügbar.
   - Teil B, Sicherheit: nur lokale Stimmen (sonst stumm mit Hinweis), Meldung bei vollem Speicher, Import höchstens 5000 Einträge, Hinweis bei alter unverschlüsselter Sicherung, Schutz vor Einbetten, Stimmen-ID escapt, Bildcache beim Update geleert, Passwort-Empfehlung, `SECURITY.md` ehrlich zu PRs und gemeinsamem Ursprung, Prüfskript `tools/check-codex-pr.mjs`.

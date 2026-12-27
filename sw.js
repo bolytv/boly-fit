@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v25';
+const VERSION = 'kb-coach-v26';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -26,6 +26,13 @@ const APP_FILES = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  // Schriften (lokal, SIL Open Font License)
+  './fonts/manrope-variable.woff2',
+  './fonts/barlow-condensed-700.woff2',
+  './fonts/barlow-condensed-800.woff2',
+  './fonts/barlow-condensed-900.woff2',
   // Übungsbilder (siehe data/images.js)
   './img/exercises/deadlift-1.webp',
   './img/exercises/deadlift-2.webp',

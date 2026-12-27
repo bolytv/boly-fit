@@ -57,13 +57,22 @@ data/exercises.js      Übungen (dazu EASIER: leichtere Variante bei Beschwerden
 data/programs.js       Trainingspläne
 data/poses.js          Posen der Strichfiguren
 data/images.js         Liste der vorhandenen echten Übungsbilder
-icons/                 App-Icons
+icons/                 App-Icons (Kettlebell in Lindgrün auf Dunkel, auch maskable und Apple-Touch-Icon)
+fonts/                 Schriften Barlow Condensed und Manrope (woff2, lokal) mit Lizenztexten (SIL OFL)
 img/exercises/         (optional) Übungsbilder
 docs/BILD-PROMPTS.md   Prompts zum Erzeugen der Übungsbilder
 tools/check-codex-pr.mjs  Prüfskript für Bild-Pull-Requests (nur lokal, nicht Teil der App)
 ```
 
 Kein Build-Schritt, keine Abhängigkeiten – reines HTML, CSS und JavaScript (ES-Module).
+
+## Design
+
+„Kalk & Lindgrün“: ruhige, weiche Karten mit viel Raum, dazu schmale, fette Überschriften in Großbuchstaben und große Zahlen. Hell oder dunkel folgt der Einstellung des iPhones.
+
+- **Farben:** Hintergrund Kalk `#EDEAE3` bzw. `#111513`, Karten `#F7F5F0` bzw. `#1A201E`. Petrol `#16756A` bzw. Mint `#5CCFB8` für Fortschritt, aktive Tabs und Links. Signal-Lindgrün `#CDF23A` mit dunkler Schrift nur für Hauptaktionen (Training starten, Fertig, Los geht's), den heutigen Tag und die aktive Auswahl.
+- **Schriften:** Barlow Condensed für Überschriften, Zahlen, Gewichte und Knöpfe, Manrope für Fließtext. Beide liegen unter `fonts/` (SIL Open Font License) und werden nicht von fremden Servern geladen.
+- **Trainer:** Übungsbild im Kreis mit dezentem Fortschrittsring (Sätze bzw. ablaufende Zeit), riesige Zahl, großer „Fertig“-Knopf im Daumenbereich.
 
 ## Lokal testen
 

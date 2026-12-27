@@ -12,6 +12,17 @@ const fmt = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60
 const fmtSec = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : 'ohne Kettlebell');
 
+// Fortschrittsring um das Übungsbild bzw. den Pausen-Countdown: dezente SVG-Linie, p von 0 bis 1
+const RING_C = 2 * Math.PI * 47; // Umfang bei r = 47 (viewBox 100 × 100)
+const ringHtml = (inner, p = 1, cls = '') => `<div class="pl-ring${cls}" id="pl-ring">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rb" cx="50" cy="50" r="47"/><circle class="rf" cx="50" cy="50" r="47" stroke-dasharray="${RING_C.toFixed(2)}" stroke-dashoffset="${ringOffset(p)}"/></svg>
+  ${inner}</div>`;
+const ringOffset = (p) => (RING_C * (1 - Math.min(1, Math.max(0, p)))).toFixed(2);
+function ringTo(p) {
+  const rf = $('#pl-ring .rf');
+  if (rf) rf.setAttribute('stroke-dashoffset', ringOffset(p));
+}
+
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 let W = null; // laufendes Workout
@@ -626,8 +637,7 @@ function onTick() {
   const left = (W.endAt - Date.now()) / 1000;
   const el = $('#pl-count');
   if (el) el.textContent = fmtSec(left);
-  const ring = $('#pl-ring');
-  if (ring) ring.style.setProperty('--p', String(Math.max(0, left) / s.seconds));
+  ringTo(left / s.seconds);
 
   const el2 = $('.pl-elapsed');
   if (el2) el2.textContent = fmt((Date.now() - W.startedAt) / 1000);
@@ -683,10 +693,10 @@ function render() {
     body = `
       <div class="pl-work pl-prep">
         <p class="pl-kicker">Gleich · Geh in Position</p>
-        ${visualHtml(ex, { size: 'lg' })}
+        ${ringHtml(visualHtml(ex, { size: 'lg' }))}
         <div class="pl-meta">${nx.side ? `<b>${nx.side === 'links' ? 'Linke' : 'Rechte'} Seite</b> · ` : ''}${nx.seconds} s</div>
         <h2 class="pl-ex">${ex.name}</h2>
-        <div class="ring small" id="pl-ring" style="--p:1"><span id="pl-count">${fmtSec(s.seconds)}</span></div>
+        <div class="pl-num"><span class="big" id="pl-count">${fmtSec(s.seconds)}</span></div>
         <div class="pl-row">
           <button class="btn ghost" data-act="pause">${W.paused ? 'Fortsetzen' : 'Anhalten'}</button>
           <button class="btn" data-act="next">Überspringen ›</button>
@@ -697,7 +707,7 @@ function render() {
     const nx = nextWorkStep(W.i + 1);
     body = `
       <div class="pl-rest">
-        <div class="ring" id="pl-ring" style="--p:1"><span id="pl-count">${fmtSec(s.seconds)}</span></div>
+        ${ringHtml(`<span class="big" id="pl-count">${fmtSec(s.seconds)}</span>`, 1, ' count')}
         <p class="pl-big">Pause</p>
         <div class="pl-row">
           <button class="btn ghost" data-act="plus15">+15 s</button>
@@ -725,11 +735,13 @@ function render() {
     body = `
       <div class="pl-work${timed ? '' : ' pl-reps'}">
         <div class="pl-stage">
-        ${visualHtml(ex, { size: 'lg' })}
+        ${ringHtml(visualHtml(ex, { size: 'lg' }), timed ? 1 : (s.setNo ?? 1) / (s.setTotal || 1))}
         <div class="pl-meta">${s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo}/${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '')}${s.side ? ` · <b>${s.side === 'links' ? 'Linke' : 'Rechte'} Seite</b>` : ''}</div>
         <h2 class="pl-ex">${ex.name}</h2>
+        <div class="pl-num">${timed
+          ? `<span class="big" id="pl-count">${fmtSec(s.seconds)}</span>`
+          : `<span class="big">${s.reps}</span><span class="unit">Wdh.${s.perSide ? '<br>pro Seite' : ''}</span>`}</div>
         <div class="pl-target">
-          ${s.emom ? `<span class="big">${s.reps}</span><span>Wdh.${s.perSide ? ' pro Seite' : ''}</span>` : ''}
           ${ex.load !== 'none' && !s.bw ? `<button class="chip weight" data-act="weight" aria-label="Kettlebell: ${kg(w)}, ändern">${kg(w)} ▾</button>` : ''}
           ${s.fixedLevel ? '' : lvl}
         </div>
@@ -737,7 +749,6 @@ function render() {
         ${variant ? `<p class="pl-ramp">Variante: ${variant.short}</p>` : ''}
         ${s.note ? `<p class="pl-note">${s.note}</p>` : ''}
         ${timed ? `
-          <div class="ring small" id="pl-ring" style="--p:1"><span id="pl-count">${fmtSec(s.seconds)}</span></div>
           <div class="pl-row">
             <button class="btn ghost" data-act="pause">${W.paused ? 'Fortsetzen' : 'Anhalten'}</button>
             <button class="btn" data-act="next">Weiter ›</button>
@@ -745,13 +756,13 @@ function render() {
           ${nav}` : `
           <div class="pl-cta">
             ${nav}
-            <p class="pl-goal" id="pl-goal">Ziel ${s.reps} Wdh.${s.perSide ? ' pro Seite' : ''} · geschafft</p>
+            <p class="pl-goal" id="pl-goal">Geschafft<span class="sr-only"> von ${s.reps} Wdh.${s.perSide ? ' pro Seite' : ''}</span></p>
             <div class="pl-done" role="group" aria-labelledby="pl-goal">
               <button class="icon-btn" data-act="minus" aria-label="Eine Wiederholung weniger">−</button>
               <b id="pl-doneval" class="big" aria-live="polite">${doneVal}</b>
               <button class="icon-btn" data-act="plus" aria-label="Eine Wiederholung mehr">+</button>
             </div>
-            <button class="btn primary xl pl-fertig" data-act="done">Fertig ✓</button>
+            <button class="btn primary xl pl-fertig" data-act="done">Fertig</button>
           </div>`}
         </div>
         ${techBox(ex)}
@@ -762,7 +773,7 @@ function render() {
   if (s.kind === 'rest' || s.mode === 'time') {
     const left = W.paused ? W.pausedLeft / 1000 : (W.endAt - Date.now()) / 1000;
     $('#pl-count').textContent = fmtSec(left);
-    $('#pl-ring').style.setProperty('--p', String(Math.max(0, left) / s.seconds));
+    ringTo(left / s.seconds);
   }
   root.onclick = onClick;
 }

@@ -28,7 +28,7 @@ Alle Daten liegen nur im `localStorage` des Geräts. Es gibt kein Backend.
 
 ```
 index.html             App-Gerüst und Tab-Leiste
-css/style.css          Design (dunkel, minimalistisch)
+css/style.css          Design (hell/dunkel nach iPhone, minimalistisch)
 js/app.js              Router und Ansichten
 js/player.js           Trainer-Modus mit Sprachansagen
 js/coach.js            Sprache, Töne, Vibration, Wake Lock
@@ -40,6 +40,7 @@ js/backup.js           Verschlüsselte Sicherung (Export, Import, Passwort-Dialo
 js/calendar.js         Kalender-Datei (.ics) für die Trainingstage
 js/figure.js           Bilder bzw. Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons
+fonts/                 Schriften (woff2, lokal) und Lizenztexte (SIL OFL)
 data/exercises.js      Übungen (id, poses, Texte, Aussprache)
 data/programs.js       Trainingspläne
 data/poses.js          Strichfiguren (Platzhalter)
@@ -75,8 +76,13 @@ Dateien aus dem Bereich des anderen Agenten werden nur nach Absprache in `TASKS.
 ## Entwicklungsrichtlinien
 
 - **Design: clean, ruhig, minimalistisch. „Weniger ist mehr“ ist ausdrücklicher Wunsch des Inhabers.**
-  - dunkler Hintergrund
-  - eine Akzentfarbe (Orange), nur für Hauptaktionen und aktive Zustände
+  - Hell und Dunkel folgen dem iPhone (`prefers-color-scheme`). Alle Farben stehen als Variablen oben in `css/style.css`; keine Farbwerte direkt in JS oder HTML.
+  - Farben: Hintergrund `#EDEAE3` / `#111513`, Karten `#F7F5F0` / `#1A201E`, Text `#141A18` / `#ECF0ED`, gedämpft `#59625D` / `#8E9994` (mindestens 4,5 : 1).
+  - Petrol `#16756A` bzw. Mint `#5CCFB8` für Fortschritt, aktive Tabs, Links und die Kettlebell der Strichfiguren.
+  - Signal-Lindgrün `#CDF23A` mit Schrift `#0E120F` nur für Hauptaktionen (Training starten, Fertig, Los geht's), den heutigen Tag und die aktive Auswahl. Nie als Textfarbe auf hellem Grund.
+  - Fehler und „Tut weh“ ruhig: gedämpftes Rot (`--danger`, `--danger-soft`), keine Signalfarbe. Kein Orange.
+  - Schriften: Barlow Condensed (700/800/900) für Überschriften, große Zahlen, Gewichte und Knöpfe, Überschriften und Knöpfe in Großbuchstaben; Manrope für Fließtext. Nur die lokalen Dateien unter `fonts/`, nie von fremden Servern.
+  - Formen: Karten mit großem Radius ohne Rahmen, Pillen-Knöpfe, runde −/+-Knöpfe.
   - keine Emojis in der Oberfläche
   - keine Deko-Elemente
 - **Texte:** Oberfläche, Kommentare und Commit-Nachrichten auf Deutsch. Den Nutzer duzen.
@@ -91,7 +97,7 @@ Dateien aus dem Bereich des anderen Agenten werden nur nach Absprache in `TASKS.
 
 Ziel: Keine Trainingsdaten verlassen das Gerät, und es kann kein fremder Code in die App gelangen. Details in [`SECURITY.md`](SECURITY.md).
 
-- **Keine externen Ressourcen:** keine CDNs, Web-Fonts, Analyse-Tools, Tracker, eingebetteten Inhalte oder Bilder von fremden Servern. Alles liegt im Repo.
+- **Keine externen Ressourcen:** keine CDNs, Web-Fonts von fremden Servern (Schriften liegen lokal unter `fonts/`), Analyse-Tools, Tracker, eingebetteten Inhalte oder Bilder von fremden Servern. Alles liegt im Repo.
 - **Keine Netzwerkzugriffe außer auf den eigenen Ursprung.** Kein `fetch`/`XMLHttpRequest`/`sendBeacon`/WebSocket zu fremden Hosts. Nutzerdaten werden nie gesendet.
 - **Keine Nutzerdaten committen:** keine Sicherungsdateien (JSON-Export), `localStorage`-Auszüge, Screenshots oder Testartefakte mit echten Trainingsdaten, keine Schlüssel oder Tokens.
 - **HTML nur mit sicheren Werten:** In `innerHTML`/Template-Strings nur feste App-Texte oder escapte Werte einsetzen. Daten aus `localStorage`, Sicherungsdateien, der URL oder dem Browser (z. B. Stimmennamen) nie ungeprüft. Neue Felder im gespeicherten Zustand in `normalize()` in `js/store.js` mitprüfen.

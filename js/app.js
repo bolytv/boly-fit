@@ -129,6 +129,9 @@ function blockSummary(b) {
   const ex = exAt(b.ex, b.level ?? levelOf(b.ex));
   const w = weightFor(b);
   const wTxt = w ? ` · ${kg(w)}` : ex.levels ? ` · ${stufe(ex.level)}` : ex.bodyweightStart ? ' · ohne Kettlebell' : '';
+  // Gewicht bzw. Stufe steht rechts in der Zeile (load), der Rest in der Unterzeile (sub)
+  const load = w ? kg(w) : ex.levels ? stufe(ex.level) : '';
+  const wSub = load ? '' : wTxt;
   const side = ex.unilateral ? ' pro Seite' : '';
   // Schwerste Kettlebell bzw. höchste Stufe und oberes Ziel erreicht: kurze Empfehlung für eine Variante
   const vTxt = atTop(b) ? ` · Variante: ${variantFor(b.ex).short}` : '';
@@ -142,10 +145,10 @@ function blockSummary(b) {
     if (b.type === 'ladder') return { title: ex.name, sub: `${n} Leitern (${b.rungs.join('-')})${side}: ${ramp.heavy} mit ${kg(ramp.to)}${rest ? `, ${rest} mit ${kg(w)}` : ''}`, hint: `${rTxt}${shortTxt(b, 'Leiter')}`, ex: b.ex };
     return { title: `${ex.name} – EMOM`, sub: `${ramp.heavy} min je ${ramp.reps} Wdh. mit ${kg(ramp.to)}${rest ? `, ${rest} min je ${targetFor(b)} mit ${kg(w)}` : ''}`, hint: rTxt, ex: b.ex };
   }
-  if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
-  if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wTxt}`, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}${vTxt}`, ex: b.ex };
-  if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
-  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${b.seconds} s${b.sides ? ' pro Seite' : ''}${wTxt}`, ex: b.ex };
+  if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
+  if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wSub}`, load, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}${vTxt}`, ex: b.ex };
+  if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
+  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${b.seconds} s${b.sides ? ' pro Seite' : ''}${wSub}`, load, ex: b.ex };
   return { title: b.type, sub: '' };
 }
 
@@ -158,7 +161,7 @@ function workoutList(workout, showHints = false) {
     const s = blockSummary(b);
     const pic = s.ex ? `<a href="#/uebung/${s.ex}" class="thumb">${visualHtml(exAt(s.ex), { size: 'xs', animate: false })}</a>` : `<span class="thumb icon">${b.type === 'rest' ? ICON.pause : ICON.flame}</span>`;
     const hint = `${s.hint ?? ''}${weekTxt(b)}`.replace(/^ · /, '');
-    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div></li>`;
+    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div>${s.load ? `<span class="load">${s.load}</span>` : ''}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -333,7 +336,7 @@ function renderToday() {
   const nd = nextDay(st.profile.days, today);
 
   view().innerHTML = `
-    <header class="top"><h1>Heute</h1><p class="muted">${status}</p></header>
+    <header class="top"><small class="kicker">${DAYS_LONG[today]}</small><h1>Heute</h1><p class="muted">${status}</p></header>
     ${resumeHtml(live)}
     <section class="week">${week}</section>
     ${goalHtml(st)}
@@ -414,7 +417,10 @@ function goalText(st) {
 function goalHtml(st) {
   if (!st.history.length) return '';
   const t = goalText(st);
-  return `<p class="goal">${t.week}${t.streak ? ` · ${t.streak}` : ''}</p>`;
+  const g = t.g;
+  // Große Zahl „1/3“, daneben klein „diese Woche“ und die Serie
+  return `<div class="goal"><span class="goal-n" aria-hidden="true">${Math.min(g.done, 99)}<small>/${g.goal}</small></span>
+    <p><span class="sr-only">${Math.min(g.done, 99)} von ${g.goal} </span>diese Woche${t.streak ? `<br><b>${t.streak}</b>` : ''}</p></div>`;
 }
 
 /** Gab es seit dem letzten geplanten Trainingstag (in den letzten 6 Tagen, vor heute) kein Training? */
@@ -658,7 +664,7 @@ function renderHistory() {
       <div><b>${goal.g.done}/${goal.g.goal}</b><small>diese Woche</small></div>
       <div><b>${monthMinutes(h)}</b><small>Minuten diesen Monat</small></div>
     </section>
-    ${goal.streak ? `<p class="goal">${goal.streak}</p>` : ''}
+    ${goal.streak ? `<p class="hint center">${goal.streak}</p>` : ''}
     ${h.length ? h.map((x) => `
       <details class="card hist">
         <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}${x.pain ? ' · Beschwerden' : ''}</small></div></summary>
