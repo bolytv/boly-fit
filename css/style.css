@@ -843,7 +843,7 @@ body.in-workout { overflow: hidden; }
 .summary .pl-row .btn { flex: 1 1 0; padding-inline: 10px; }
 
 /* ---------- Bestwerte & Verlauf ---------- */
-.record { margin: 2px 0; font-weight: 600; }
+.record { margin: 2px 0; font-weight: 500; }
 .record::before { content: "↑ "; color: var(--accent); }
 .chart { display: block; width: 100%; height: auto; margin: 4px 0 6px; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
