@@ -17,14 +17,14 @@ Funktionen:
 
 Alle Daten liegen nur im `localStorage` des Geräts. Es gibt kein Backend.
 
-- Live: https://bolytv.github.io/kettlebell-coach/
+- Live: https://boly-fit.de/ (bis zum Umzug: https://bolytv.github.io/kettlebell-coach/, leitet danach weiter)
 - Lokal testen: im Repo-Root `python3 -m http.server 8000` starten, dann http://localhost:8000 öffnen.
 
 ## Technik und Struktur
 
 - Vanilla JavaScript (ES-Module), HTML und CSS.
 - **Kein Build-Schritt, keine Abhängigkeiten, kein Framework.** Alles muss direkt aus dem Repo-Root laufen.
-- Nur relative Pfade (z. B. `img/…`, nicht `/img/…`), weil die App unter `/kettlebell-coach/` läuft.
+- Nur relative Pfade (z. B. `img/…`, nicht `/img/…`): Die App muss unter `/` (boly-fit.de) wie unter `/kettlebell-coach/` laufen.
 
 ```
 index.html             App-Gerüst und Tab-Leiste

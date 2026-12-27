@@ -2,6 +2,17 @@
 
 Ein persönlicher Kettlebell-Trainer als Web-App (PWA) – läuft im Browser, lässt sich auf dem Handy wie eine App installieren und funktioniert danach auch offline. Alle Daten bleiben lokal auf dem Gerät.
 
+## Adresse
+
+Die App läuft unter **<https://boly-fit.de/>**. Die Domain ist bei IONOS registriert, ausgeliefert wird weiter über GitHub Pages (Datei `CNAME`).
+
+**Umzug von der alten Adresse** `bolytv.github.io/kettlebell-coach/`: Deine Daten liegen in der alten App und ziehen nicht von selbst mit. Die alte App zeigt dazu auf „Heute“ einen Hinweis.
+
+1. Die **alte App** öffnen und unter Mehr › Datensicherung (oder im Hinweis) **eine Sicherung exportieren**, z. B. in Dateien oder iCloud Drive. Passwort merken.
+2. In Safari **boly-fit.de** öffnen → Teilen-Symbol → **Zum Home-Bildschirm**.
+3. Die neue App öffnen, Mehr › Datensicherung › **Importieren** und die Sicherung einlesen.
+4. Erst danach die alte App vom Home-Bildschirm löschen.
+
 ## Was die App kann
 
 - **Einrichtung in drei Schritten:** vorhandene Kettlebells, Trainingstage, Ziele. Mit „Ich starte ohne Kettlebell“ entfällt die Kettlebell-Auswahl, und der Plan „Körpergewicht“ (Mo, Di, Do, Fr) ist aktiv. Die sieben Tage stehen gleich breit in einer Reihe.
@@ -89,6 +100,7 @@ Dann <http://localhost:8000> öffnen. (Direkt per Doppelklick auf `index.html` f
 2. Unter *Build and deployment* → *Source*: **Deploy from a branch**.
 3. Branch **main**, Ordner **/ (root)** wählen → **Save**.
 4. Nach ein bis zwei Minuten ist die App unter `https://<benutzername>.github.io/<repository>/` erreichbar.
+5. Eigene Domain (hier boly-fit.de): Datei `CNAME` mit dem Domainnamen im Repo-Root, beim Domain-Anbieter die DNS-Einträge für GitHub Pages setzen (A-Einträge `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`, optional AAAA und `www` als CNAME auf `bolytv.github.io`), im Repository unter Settings › Pages die Domain eintragen, in den Konto-Einstellungen unter Settings › Pages › *Verified domains* verifizieren und **Enforce HTTPS** einschalten. Die App nutzt nur relative Pfade und läuft deshalb unter `/` wie unter `/<repository>/`.
 
 Hinweis: Für **private** Repositories ist GitHub Pages nur mit einem bezahlten GitHub-Plan verfügbar. Mit einem kostenlosen Konto muss das Repository öffentlich sein.
 

@@ -86,11 +86,17 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
 
 ## Grenzen, ehrlich gesagt
 
-- **Gemeinsamer Ursprung:** Die App läuft unter `https://bolytv.github.io/kettlebell-coach/`. Der Ursprung
-  `bolytv.github.io` gilt für **alle** GitHub-Pages-Seiten dieses Kontos. Jede andere Seite unter
-  `bolytv.github.io/…` hätte Zugriff auf denselben `localStorage` (also auf Verlauf und Einstellungen) und
-  könnte in ihrem Pfad Service Worker registrieren. Deshalb dort nur eigene, geprüfte Seiten veröffentlichen.
-  Sauberer wäre auf Dauer eine eigene Domain für die App.
+- **Eigener Ursprung:** Die App läuft unter der eigenen Domain `https://boly-fit.de/` (Datei `CNAME`).
+  Ihr `localStorage`, ihre Caches und ihr Service Worker gehören damit nur zu diesem Ursprung und nicht mehr
+  zum gemeinsamen Ursprung `bolytv.github.io`, den sich alle GitHub-Pages-Seiten des Kontos teilen.
+  Voraussetzungen, die der Inhaber in GitHub einrichtet: Domain in den Konto-Einstellungen (Profil, nicht Repository) unter Settings › Pages › **Verified domains**
+  verifiziert (schützt vor Übernahme der Domain durch fremde Pages-Seiten) und **Enforce HTTPS** aktiv.
+  Die DNS-Einträge liegen bei IONOS; wer dort Zugriff hat, kann die Domain umleiten – Konto mit starkem
+  Passwort und Zwei-Faktor-Anmeldung schützen.
+- **Alte Adresse:** `bolytv.github.io/kettlebell-coach/` leitet GitHub per 301 auf boly-fit.de weiter. Dort
+  installierte Apps laufen aus dem Cache weiter, bekommen aber keine Updates mehr (der Browser lehnt ein
+  umgeleitetes `sw.js` ab) und behalten ihre Daten am alten Ursprung. Sie zeigen deshalb den Umzugshinweis
+  (siehe oben). Weitere Seiten unter `bolytv.github.io/…` könnten diese alten Daten weiterhin lesen.
 - **Änderungen nur über Pull Requests:** Das Ruleset „main schützen“ verhindert Löschen und Force-Push,
   verlangt für jede Änderung an `main` einen Pull Request und eine lineare Historie (Squash oder Rebase).
   Es gibt keine Ausnahmen (Bypass-Liste leer). Direkte Pushes auf `main` werden abgelehnt – auch für Agenten
