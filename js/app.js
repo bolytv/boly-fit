@@ -101,7 +101,7 @@ function extraBlock(b, workout) {
     const sub = x.type === 'warmset'
       ? `Aufwärmsatz · ${x.reps} Wdh.${e.unilateral ? ' je Seite' : ''} · ${what}`
       : `${x.seconds} s${x.sides ? ' je Seite' : ''}`;
-    return `<li><a href="#/uebung/${x.ex}" class="thumb">${visualHtml(e, { size: 'xs', animate: false })}</a>
+    return `<li><a href="#/uebung/${x.ex}" class="thumb">${visualHtml(e, { size: 'xs' })}</a>
       <div><b>${e.name}</b><br><small>${sub}</small></div></li>`;
   }).join('');
   return `<li class="blk"><details><summary><span class="thumb icon">${ICON.flame}</span>
@@ -159,7 +159,7 @@ function workoutList(workout, showHints = false) {
     if (b.type === 'warmup' && !warm) return ''; // Aufwärmen in den Einstellungen ausgeschaltet
     if (EXTRA[b.type]) return extraBlock(b, workout);
     const s = blockSummary(b);
-    const pic = s.ex ? `<a href="#/uebung/${s.ex}" class="thumb">${visualHtml(exAt(s.ex), { size: 'xs', animate: false })}</a>` : `<span class="thumb icon">${b.type === 'rest' ? ICON.pause : ICON.flame}</span>`;
+    const pic = s.ex ? `<a href="#/uebung/${s.ex}" class="thumb">${visualHtml(exAt(s.ex), { size: 'xs' })}</a>` : `<span class="thumb icon">${b.type === 'rest' ? ICON.pause : ICON.flame}</span>`;
     const hint = `${s.hint ?? ''}${weekTxt(b)}`.replace(/^ · /, '');
     return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div>${s.load ? `<span class="load">${s.load}</span>` : ''}</li>`;
   }).join('')}</ul>`;
