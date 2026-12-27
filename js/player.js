@@ -1,6 +1,6 @@
 // Der Trainer: führt Schritt für Schritt durch das Workout.
 import { EX } from '../data/exercises.js';
-import { buildSteps, suggestions, PROGRESSIVE, exAt } from './workout.js';
+import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor } from './workout.js';
 import { visualHtml, startVisuals } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -16,10 +16,22 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 let W = null; // laufendes Workout
 
-export function startWorkout({ program, workout, onExit }) {
+// Technik-Tipps bei „Ansagen: automatisch“ nur in den ersten Einheiten mit einer Übung
+export const TIP_SESSIONS = 5;
+
+/**
+ * mode: { short, deload, feel } – Kurzfassung (Kurzcheck „müde“ bzw. „Wenig Zeit“), Entlastungswoche,
+ * Antwort im Kurzcheck. Die Einheit kommt schon angepasst an (adjustWorkout in workout.js).
+ */
+export function startWorkout({ program, workout, mode = {}, onExit }) {
   const { steps, blocks } = buildSteps(workout);
+  // Wie oft kam jede Übung schon im Verlauf vor? (für knapper werdende Ansagen)
+  const seen = new Map();
+  for (const h of get().history) for (const id of new Set(h.entries.map((en) => en.ex))) seen.set(id, (seen.get(id) ?? 0) + 1);
   W = {
-    program, workout, steps, blocks, onExit,
+    program, workout, steps, blocks, onExit, seen,
+    mode: { short: !!mode.short, deload: !!mode.deload, feel: mode.feel },
+    rampWeights: {}, // exId → im Training gewählte Kettlebell für die schweren Sätze einer Zwischenstufe
     i: 0,
     startedAt: Date.now(),
     endAt: 0, pausedLeft: 0, paused: false,
@@ -46,8 +58,12 @@ export function startWorkout({ program, workout, onExit }) {
 
 function stepWeight(s) {
   if (s.warmupSet) return W.warmWeight ?? s.weight;
+  if (s.ramp) return W.rampWeights[s.ex] ?? s.weight;
   return W.weights[s.ex] ?? s.weight;
 }
+
+/** Kurzfassung bzw. Entlastungswoche als kurzer Zusatz (Kopfzeile, Abschluss). */
+const modeTag = () => [W.mode.short && 'Kurzfassung', W.mode.deload && 'Entlastungswoche'].filter(Boolean).join(' · ');
 
 /** Stufe eines Schritts (Stufen-Übungen); im Training gewählte Stufe gilt nicht für feste Stufen. */
 function stepLevel(s) {
@@ -103,8 +119,16 @@ function weightTxt(s, force = false) {
   return coach.weightPhrase(w);
 }
 
+/** Technik-Tipps ansagen? „ausführlich“: immer, „knapp“: nie, „automatisch“: in den ersten 5 Einheiten mit der Übung. */
+function tipsFor(exId) {
+  const m = get().settings.cues;
+  if (m === 'voll') return true;
+  if (m === 'knapp') return false;
+  return (W.seen.get(exId) ?? 0) < TIP_SESSIONS;
+}
+
 function tipTxt(s) {
-  if (!get().settings.cueTips || W.spokenTips.has(s.ex)) return '';
+  if (!tipsFor(s.ex) || W.spokenTips.has(s.ex)) return '';
   W.spokenTips.add(s.ex);
   const t = s.note && !s.ladder ? s.note : pick(EX[s.ex].cues);
   // Stufen-Übung: einmal kurz sagen, wie die Stufe aufgebaut ist
@@ -233,8 +257,15 @@ function setsTxt(s, prev) {
       if (s.reps > 1) opts.push(`${cap(n)} mal ${reps}`);
       plan = vary('plan', opts);
     }
+    if (s.rampBlock) return [intro, rampPlanTxt(s), tipTxt(s)].join(' ');
     const w = weightTxt(s, true);
     return [intro, `${plan}${w ? `, ${w}` : ''}.`, tipTxt(s)].join(' ');
+  }
+  // Zwischenstufe: beim Wechsel von der schweren zur leichteren Kettlebell Gewicht und Ziel neu nennen
+  const before = prevWorkStep(W.i - 1);
+  if (s.rampBlock && before && before.bi === s.bi && before.ramp && !s.ramp) {
+    const w = weightTxt(s, true);
+    return `${s.setNo === s.setTotal ? 'Letzter Satz' : `Satz ${num(s.setNo)}`}, jetzt ${w}. ${cap(short)}.`;
   }
   if (s.setNo === s.setTotal) {
     const opts = [
@@ -254,6 +285,23 @@ function setsTxt(s, prev) {
     .replace('Satz Satz', 'Satz');
 }
 
+/** Ansage zum Start einer Zwischenstufe: welche Sätze mit welcher Kettlebell. */
+function rampPlanTxt(s) {
+  const blk = W.steps.filter((x) => x.kind === 'work' && x.bi === s.bi && x.ex === s.ex);
+  const heavy = blk.filter((x) => x.ramp);
+  const light = blk.filter((x) => !x.ramp);
+  const ex = X(s);
+  const hw = coach.weightPhrase(stepWeight(heavy[0]));
+  W.lastWeight = stepWeight(s);
+  const first = heavy.length === 1 ? 'den ersten Satz' : `die ersten ${num(heavy.length)} Sätze`;
+  const parts = [`Zwischenstufe: ${first} ${hw}, ${coach.repsPhrase(ex, heavy[0].reps, s.perSide)}.`];
+  if (light.length) {
+    const lw = stepWeight(light[0]);
+    parts.push(`Danach ${light.length === 1 ? 'ein Satz' : `${num(light.length)} Sätze`} ${lw ? coach.weightPhrase(lw) : 'ohne Kettlebell'}, je ${num(light[0].reps, { fem: true })}.`);
+  }
+  return parts.join(' ');
+}
+
 /** Aufwärmsatz am Ende des Aufwärmens: locker, ohne Tipp (der kommt bei der Übung im Training). */
 function warmSetTxt(s) {
   const pl = plural(s);
@@ -268,15 +316,37 @@ function warmSetTxt(s) {
   return `${intro} ${cap(reps)}${w ? ` ${w}` : ''}, ${end}`;
 }
 
+/** Zwischenstufe in Leitern und EMOM: „Die ersten 2 Leitern mit 16 Kilo, danach mit 12.“ */
+function rampSplitTxt(s, unit, units) {
+  const blk = W.steps.filter((x) => x.kind === 'work' && x.bi === s.bi && x.ex === s.ex);
+  const heavyN = new Set(blk.filter((x) => x.ramp).map((x) => (s.ladder ? x.ladder : x.setNo))).size;
+  const light = blk.find((x) => !x.ramp);
+  const lw = light ? stepWeight(light) : 0;
+  const first = heavyN === 1 ? `Die erste ${unit}` : `Die ersten ${num(heavyN, { fem: true })} ${units}`;
+  W.lastWeight = stepWeight(s);
+  return `Zwischenstufe: ${first} ${coach.weightPhrase(stepWeight(s))}${light ? `, danach ${lw ? `mit ${String(lw).replace('.', ',')} Kilo` : 'ohne Kettlebell'}` : ''}.`;
+}
+
+/** Wechsel von der schweren zur leichteren Kettlebell innerhalb einer Zwischenstufe. */
+function rampSwitchTxt(s) {
+  const before = prevWorkStep(W.i - 1);
+  if (!s.rampBlock || s.ramp || !before || before.bi !== s.bi || !before.ramp) return '';
+  const w = weightTxt(s, true);
+  return w ? `Ab jetzt ${w}.` : '';
+}
+
 function ladderTxt(s) {
   const ps = s.perSide ? ' pro Seite' : '';
   const k = s.reps;
   const short = `${num(k, { fem: true })}${ps}`;
   if (s.ladder === 1 && s.rung === 0) {
-    const w = weightTxt(s, true);
+    const w = s.rampBlock ? '' : weightTxt(s, true);
     return [`${nm(s)} als Leiter.`, `${cap(s.rungs.map((r) => num(r)).join(', '))}${ps}, dann wieder von vorne.`,
-      `${cap(num(s.ladders, { fem: true }))} Leitern${w ? `, ${w}` : ''}.`, k === 1 ? 'Los geht\'s mit einer Wiederholung.' : `Los geht's mit ${num(k)}.`, tipTxt(s)].join(' ');
+      `${cap(num(s.ladders, { fem: true }))} Leitern${w ? `, ${w}` : ''}.`, s.rampBlock ? rampSplitTxt(s, 'Leiter', 'Leitern') : '',
+      k === 1 ? 'Los geht\'s mit einer Wiederholung.' : `Los geht's mit ${num(k)}.`, tipTxt(s)].filter(Boolean).join(' ');
   }
+  const sw = rampSwitchTxt(s);
+  if (sw) return `${sw} Leiter ${num(s.ladder, { fem: true })}, ${short}.`;
   if (s.rung === 0) {
     return s.ladder === s.ladders
       ? vary('lastLadder', [`Letzte Leiter! Wieder ${short}.`, `Die letzte Leiter. Noch mal von vorne, ${short}.`, `Letzte Leiter, die holst du dir. ${cap(short)}.`])
@@ -291,9 +361,12 @@ function emomTxt(s) {
   const reps = coach.repsPhrase(ex, s.reps);
   const m = num(s.setNo, { fem: true });
   if (s.setNo === 1) {
+    if (s.rampBlock) return `EMOM, ${num(s.setTotal)} Minuten. ${rampSplitTxt(s, 'Minute', 'Minuten')} Jetzt jede Minute ${reps}. Den Rest der Minute erholst du dich. Los geht's!`;
     const w = weightTxt(s, true);
     return `EMOM, ${num(s.setTotal)} Minuten. Jede Minute ${reps}${w ? `, ${w}` : ''}. Den Rest der Minute erholst du dich. Los geht's!`;
   }
+  const sw = rampSwitchTxt(s);
+  if (sw) return `Minute ${m}. ${sw} ${cap(reps)}.`;
   if (s.setNo === s.setTotal) return vary('emomLast', [`Letzte Minute! ${cap(reps)}.`, `Letzte Minute, noch einmal ${reps}.`]);
   if (s.setTotal >= 6 && s.setNo === Math.floor(s.setTotal / 2) + 1) return `Halbzeit! Minute ${m}. ${cap(reps)}.`;
   return vary('emom', [`Minute ${m}. ${cap(reps)}.`, `Minute ${m}, los.`, `Minute ${m}. Wieder ${num(s.reps, { fem: true })}.`]);
@@ -496,7 +569,7 @@ function render() {
   const header = `
     <header class="pl-head">
       <button class="icon-btn" data-act="close" aria-label="Training beenden">✕</button>
-      <div class="pl-title"><small>${s.kind === 'rest' && !s.prep ? 'Pause' : s.section}</small><span>${W.workout.name}</span></div>
+      <div class="pl-title"><small>${s.kind === 'rest' && !s.prep ? 'Pause' : s.section}${modeTag() ? ` · ${modeTag()}` : ''}</small><span>${W.workout.name}</span></div>
       <span class="pl-elapsed">${elapsed}</span>
     </header>
     <div class="pl-progress"><div style="width:${progressPct()}%"></div></div>`;
@@ -540,8 +613,15 @@ function render() {
     const timed = s.mode === 'time';
     const lvl = ex.levels ? `<button class="chip weight" data-act="level">Stufe ${ex.level + 1}/${ex.levels.length} ▾</button>` : '';
     const doneVal = W.done[W.i] ?? s.reps;
+    const vb = s.blk ?? W.blocks[s.bi];
+    const variant = s.section === 'Training' && !s.rampBlock && vb?.ex && atTop(vb) ? variantFor(s.ex) : null;
+    const nav = `<div class="pl-row small">
+          <button class="link" data-act="prev">‹ Zurück</button>
+          <button class="link" data-act="skip">Überspringen ›</button>
+        </div>`;
     body = `
-      <div class="pl-work">
+      <div class="pl-work${timed ? '' : ' pl-reps'}">
+        <div class="pl-stage">
         ${visualHtml(ex, { size: 'lg' })}
         <div class="pl-meta">${s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo}/${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '')}${s.side ? ` · <b>${s.side === 'links' ? 'Linke' : 'Rechte'} Seite</b>` : ''}</div>
         <h2 class="pl-ex">${ex.name}</h2>
@@ -550,23 +630,26 @@ function render() {
           ${ex.load !== 'none' && !s.bw ? `<button class="chip weight" data-act="weight">${kg(w)} ▾</button>` : ''}
           ${s.fixedLevel ? '' : lvl}
         </div>
+        ${s.rampBlock ? `<p class="pl-ramp">${rampLine(s)}</p>` : ''}
+        ${variant ? `<p class="pl-ramp">Variante: ${variant.short}</p>` : ''}
         ${s.note ? `<p class="pl-note">${s.note}</p>` : ''}
         ${timed ? `
           <div class="ring small" id="pl-ring" style="--p:1"><span id="pl-count">${fmtSec(s.seconds)}</span></div>
           <div class="pl-row">
             <button class="btn ghost" data-act="pause">${W.paused ? 'Fortsetzen' : 'Anhalten'}</button>
             <button class="btn" data-act="next">Weiter ›</button>
-          </div>` : `
-          <div class="pl-done">
-            <span>Geschafft:</span>
-            <button class="icon-btn" data-act="minus">−</button>
-            <b id="pl-doneval">${doneVal}</b>
-            <button class="icon-btn" data-act="plus">+</button>
           </div>
-          <button class="btn primary xl" data-act="done">Fertig ✓</button>`}
-        <div class="pl-row small">
-          <button class="link" data-act="prev">‹ Zurück</button>
-          <button class="link" data-act="skip">Überspringen ›</button>
+          ${nav}` : `
+          <div class="pl-cta">
+            ${nav}
+            <div class="pl-done">
+              <span>Geschafft:</span>
+              <button class="icon-btn" data-act="minus" aria-label="Eine Wiederholung weniger">−</button>
+              <b id="pl-doneval">${doneVal}</b>
+              <button class="icon-btn" data-act="plus" aria-label="Eine Wiederholung mehr">+</button>
+            </div>
+            <button class="btn primary xl pl-fertig" data-act="done">Fertig ✓</button>
+          </div>`}
         </div>
         ${techBox(ex)}
       </div>`;
@@ -593,6 +676,26 @@ function techBox(ex) {
       <ul>${list(ex.cues)}</ul>
       ${ex.mistakes?.length ? `<h4>Häufige Fehler</h4><ul>${list(ex.mistakes)}</ul>` : ''}
     </section>`;
+}
+
+/**
+ * Zwischenstufe: welcher Satz (Leiter, Minute) mit welcher Kettlebell, z. B. „Satz 1: 16 kg · Satz 2–3: 12 kg“.
+ * Der laufende Abschnitt ist hervorgehoben.
+ */
+function rampLine(s) {
+  const blk = W.steps.filter((x) => x.kind === 'work' && x.bi === s.bi && x.ex === s.ex);
+  const unit = s.ladder ? 'Leiter' : s.emom ? 'Minute' : 'Satz';
+  const no = (x) => (s.ladder ? x.ladder : x.setNo);
+  const groups = [];
+  for (const x of blk) {
+    const g = groups[groups.length - 1];
+    if (g && g.ramp === !!x.ramp) { g.to = no(x); g.steps.push(x); } else groups.push({ ramp: !!x.ramp, from: no(x), to: no(x), steps: [x] });
+  }
+  return groups.map((g) => {
+    const range = g.from === g.to ? `${g.from}` : `${g.from}–${g.to}`;
+    const txt = `${unit} ${range}: ${kg(stepWeight(g.steps[0]))}${s.ladder ? '' : ` · ${g.steps[0].reps} Wdh.`}`;
+    return g.steps.includes(s) ? `<b>${txt}</b>` : txt;
+  }).join('<br>');
 }
 
 function workLine(s) {
@@ -667,6 +770,7 @@ function chooseWeight(s) {
     if (!t && e.target !== dlg) return;
     if (t && t.dataset.w) {
       if (s.warmupSet) W.warmWeight = Number(t.dataset.w);
+      else if (s.ramp) W.rampWeights[s.ex] = Number(t.dataset.w); // nur die schweren Sätze der Zwischenstufe
       else W.weights[s.ex] = Number(t.dataset.w);
       render();
     }
@@ -706,10 +810,11 @@ function collectResults() {
   W.steps.forEach((s, idx) => {
     // Aufwärmsatz zählt nicht für Verlauf, Volumen und Steigerung
     if (s.kind !== 'work' || s.warmupSet || W.done[idx] === undefined) return;
-    const key = `${s.bi}|${s.ex}`;
-    if (!byBlock.has(key)) byBlock.set(key, { block: s.blk ?? W.blocks[s.bi], ex: s.ex, weight: stepWeight(s), level: stepLevel(s), done: [], target: s.target ?? s.reps, perSide: s.perSide, mode: s.mode, seconds: 0 });
+    // Zwischenstufe: schwere und leichte Sätze getrennt (eigenes Gewicht im Verlauf)
+    const key = `${s.bi}|${s.ex}|${s.ramp ? 'h' : ''}`;
+    if (!byBlock.has(key)) byBlock.set(key, { block: s.blk ?? W.blocks[s.bi], ex: s.ex, weight: stepWeight(s), level: stepLevel(s), done: [], targets: [], target: s.target ?? s.reps, perSide: s.perSide, mode: s.mode, seconds: 0, ramp: !!s.ramp });
     const r = byBlock.get(key);
-    if (s.mode === 'reps' || s.emom) r.done.push(W.done[idx]);
+    if (s.mode === 'reps' || s.emom) { r.done.push(W.done[idx]); r.targets.push(s.target ?? s.reps); }
     if (s.mode === 'time') r.seconds += s.seconds;
   });
   return [...byBlock.values()];
@@ -728,7 +833,21 @@ function finish(early = false) {
   const root = $('#player .pl-inner');
   const ratings = {};
   rateable.forEach((r) => (ratings[r.ex] = 'gut'));
-  const uniq = [...new Map(rateable.map((r) => [r.ex, r])).values()];
+  // Je Übung eine Bewertung. Zwischenstufe: schwere und leichte Sätze desselben Blocks zusammen,
+  // als Gewicht zählt die bisherige (leichtere) Kettlebell.
+  const uniq = [];
+  for (const r of rateable) {
+    const u = uniq.find((x) => x.ex === r.ex);
+    if (!u) {
+      uniq.push({ ...r, done: [...r.done], targets: [...r.targets], heavyDone: r.ramp ? r.done.length : 0, heavyWeight: r.ramp ? r.weight : null,
+        weight: r.ramp ? (W.weights[r.ex] ?? exState(r.ex).weight) : r.weight, target: r.ramp ? targetFor(r.block) : r.target });
+    } else if (u.block === r.block) {
+      u.done.push(...r.done);
+      u.targets.push(...r.targets);
+      if (r.ramp) { u.heavyDone += r.done.length; u.heavyWeight = r.weight; } else { u.weight = r.weight; u.target = r.target; }
+    }
+  }
+  const short = W.mode.short, deload = W.mode.deload;
   // Neue Bestwerte (höchstens 2), aus dem geprüften Verlauf berechnet
   const records = newRecords(results);
   const recTxt = records.length ? vary('record', ['Und ein neuer Bestwert, Glückwunsch!', 'Neuer Bestwert – stark!', 'Das war ein neuer Bestwert. Glückwunsch!']) : '';
@@ -740,14 +859,14 @@ function finish(early = false) {
     <div class="pl-finish">
       <div class="trophy">${ICON.check}</div>
       <h2>${early ? 'Training beendet' : 'Training geschafft!'}</h2>
-      <p class="muted">Dauer ${fmt(duration)} · ${results.length} Übungen</p>
+      <p class="muted">${modeTag() ? `${modeTag()} · ` : ''}Dauer ${fmt(duration)} · ${new Set(results.map((r) => r.ex)).size} Übungen</p>
       ${records.map((x) => `<p class="record">${recordTxt(x)}</p>`).join('')}
       ${lastUnit(early, results) ? `<p class="muted small">Das war die letzte Einheit von „${W.program.short}“. Nach dem Speichern siehst du unter Heute deine Bilanz.</p>` : ''}
       ${uniq.length ? `<h3>Wie schwer war es?</h3>
       <p class="muted small">Daraus berechnet der Trainer dein nächstes Ziel. Im letzten Satz wären noch sauber gegangen: <b>leicht</b> 4 oder mehr Wdh. · <b>gut</b> 2–3 Wdh. · <b>schwer</b> höchstens 1, die Technik hat gelitten oder es hat wehgetan.</p>
       <div class="rate-list">${uniq.map((r) => `
         <div class="rate" data-ex="${r.ex}">
-          <div><b>${EX[r.ex].name}</b><br><small>${r.block.type === 'ladder' ? `${Math.floor(r.done.length / r.block.rungs.length)} Leitern` : `${r.done.join(' · ')} Wdh.`} · ${r.level !== null ? `Stufe ${r.level + 1}` : kg(r.weight)}</small></div>
+          <div><b>${EX[r.ex].name}</b><br><small>${r.block.type === 'ladder' ? `${Math.floor(r.done.length / r.block.rungs.length)} Leitern` : `${r.done.join(' · ')} Wdh.`} · ${r.level !== null ? `Stufe ${r.level + 1}` : r.heavyDone ? `${kg(r.heavyWeight)} / ${kg(r.weight)}` : kg(r.weight)}</small></div>
           <div class="seg">
             <button data-r="leicht">leicht</button><button data-r="gut" class="on">gut</button><button data-r="schwer">schwer</button>
           </div>
@@ -759,9 +878,20 @@ function finish(early = false) {
 
   const renderSugg = () => {
     const res = uniq.map((r) => ({ ...r, rating: ratings[r.ex] }));
-    const sg = suggestions(res);
-    $('#sugg').innerHTML = sg.length ? `<h3>Dein Trainer schlägt vor</h3><ul class="sugg">${sg.map((x) =>
-      `<li class="${x.changed ? 'up' : ''}"><b>${x.name}</b><br>${x.text}</li>`).join('')}</ul>` : '';
+    let sg = suggestions(res);
+    let note = '';
+    if (deload) {
+      // Entlastungswoche: Ziele bleiben, wie sie sind – kein Fortschritt, kein Rückschritt
+      sg = [];
+      note = 'Entlastungswoche: Deine Ziele und Gewichte bleiben, wie sie sind.';
+    } else if (short) {
+      // Kurzfassung zählt nicht negativ: Rückschritte und Fehlversuche fallen weg, Fortschritt zählt
+      sg = sg.filter((x) => !x.neg);
+      note = 'Kurzfassung: Sie zählt nicht als Rückschritt.';
+    }
+    $('#sugg').innerHTML = (sg.length ? `<h3>Dein Trainer schlägt vor</h3><ul class="sugg">${sg.map((x) =>
+      `<li class="${x.changed ? 'up' : ''}"><b>${x.name}</b><br>${x.text}</li>`).join('')}</ul>` : '')
+      + (note && uniq.length ? `<p class="muted small">${note}</p>` : '');
     return sg;
   };
   let sg = renderSugg();
@@ -814,6 +944,10 @@ function saveSession(results, ratings, sg, duration, early) {
       workoutId: W.workout.id,
       workoutName: W.workout.name,
       duration, volume: Math.round(volume), early,
+      // Kurzfassung und Entlastungswoche markieren (Verlauf, Wochenrhythmus); Antwort im Kurzcheck
+      ...(W.mode.short ? { short: true } : {}),
+      ...(W.mode.deload ? { deload: true } : {}),
+      ...(W.mode.feel ? { feel: W.mode.feel } : {}),
       entries,
     });
     // Gewichte und Stufen, die im Training gewechselt wurden, übernehmen
@@ -825,6 +959,8 @@ function saveSession(results, ratings, sg, duration, early) {
       if (!x.bw) s.weight = x.next.weight; // Block ohne Kettlebell: Kettlebell-Gewicht nicht anfassen
       s[x.field] = x.next.value;
       if (x.next.level !== undefined) s.level = x.next.level;
+      if (x.ramp) s.ramp = { ...x.ramp }; // Zwischenstufe beginnt oder rückt vor
+      else if (x.ramp === null) delete s.ramp; // geschafft (alle Sätze schwer) oder keine
       s.fails = x.fails;
     });
     if (!early || results.length) programProgress(W.program.id).done += 1;

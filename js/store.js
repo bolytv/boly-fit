@@ -20,15 +20,19 @@ const DEFAULT = {
     voiceV: 2,
     beep: true,
     vibrate: true,
-    cueTips: true,
+    cues: 'auto', // Ansagen: 'auto' (Technik-Tipps nur in den ersten Einheiten je Übung), 'voll' (immer), 'knapp' (nie)
+    check: true, // Kurzcheck „Wie fühlst du dich?“ vor dem Start
     warmup: true,
     lastBackup: '', // Zeitpunkt der letzten Sicherung (ISO-Datum), leer = noch nie
     installHint: true, // Hinweis „Zum Home-Bildschirm“ auf Heute zeigen (wegklickbar)
   },
   activeProgram: 'grundlagen',
   progress: {}, // programId → { done: Anzahl absolvierter Einheiten, startedAt }
-  ex: {}, // exerciseId → { weight, reps, emom, ladders, fails, level } (level: Stufe bei Körpergewicht-Übungen)
-  history: [],
+  ex: {}, // exerciseId → { weight, reps, emom, ladders, fails, level, ramp } (level: Stufe bei Körpergewicht-Übungen,
+  //          ramp: { to, stage } Zwischenstufe zur schwereren Kettlebell, siehe suggestions() in workout.js)
+  // Entlastungswoche (js/cycle.js): since = ab hier wird gezählt, until = aktiv bis, snooze = Angebot ausgeblendet bis (ISO oder leer)
+  deload: { since: '', until: '', snooze: '' },
+  history: [], // je Training u. a. short (Kurzfassung), deload (Entlastungswoche), feel ('fit' | 'normal' | 'muede')
 };
 
 function load() {
@@ -73,6 +77,8 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const numOr = (v, d, min = 0, max = Infinity) => (isNum(v) ? Math.min(max, Math.max(min, v)) : d);
 const isWeight = (v) => isNum(v) && v > 0 && v <= 100;
 const isLevel = (v, n = 20) => Number.isInteger(v) && v >= 0 && v < n;
+const CUES = ['auto', 'voll', 'knapp'];
+const FEELS = ['fit', 'normal', 'muede'];
 const isIsoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) && Number.isFinite(Date.parse(v));
 
 /** Bringt beliebige (auch fremde) Daten in die erwartete Form. Unbekannte Felder bleiben erhalten. */
@@ -98,6 +104,12 @@ function normalize(input) {
   settings.voiceRate = numOr(settings.voiceRate, DEFAULT.settings.voiceRate, 0.5, 2);
   // Nur ein gültiges ISO-Datum, das nicht in der Zukunft liegt, sonst „noch nie“
   if (!isIsoDate(settings.lastBackup) || Date.parse(settings.lastBackup) > Date.now() + 864e5) settings.lastBackup = '';
+  if (!CUES.includes(settings.cues)) settings.cues = DEFAULT.settings.cues;
+
+  // Entlastungswoche: nur gültige ISO-Daten in einem sinnvollen Bereich, sonst leer
+  const dl = obj(s.deload);
+  const isoUpTo = (v, days) => (isIsoDate(v) && Date.parse(v) <= Date.now() + days * 864e5 ? v : '');
+  const deload = { since: isoUpTo(dl.since, 1), until: isoUpTo(dl.until, 8), snooze: isoUpTo(dl.snooze, 31) };
 
   const progress = {};
   for (const [pid, p] of Object.entries(obj(s.progress))) {
@@ -117,6 +129,13 @@ function normalize(input) {
     if ('fails' in o) o.fails = Math.round(numOr(o.fails, 0, 0, 99));
     // Stufe nur bei Stufen-Übungen und nur als gültiger Index
     if ('level' in o && !(EX[id].levels && isLevel(o.level, EX[id].levels.length))) delete o.level;
+    // Zwischenstufe: nur bei Kettlebell-Übungen, Ziel-Kettlebell schwerer als das aktuelle Gewicht, Stufe 1 oder 2
+    if ('ramp' in o) {
+      const r = obj(o.ramp);
+      const ok = EX[id].load !== 'none' && !EX[id].levels && isWeight(r.to) && r.to > (isNum(o.weight) ? o.weight : 0) && (r.stage === 1 || r.stage === 2);
+      if (ok) o.ramp = { to: r.to, stage: r.stage };
+      else delete o.ramp;
+    }
     ex[id] = o;
   }
 
@@ -128,6 +147,9 @@ function normalize(input) {
     duration: numOr(h.duration, 0),
     volume: numOr(h.volume, 0),
     early: h.early === true,
+    short: h.short === true,
+    deload: h.deload === true,
+    feel: FEELS.includes(h.feel) ? h.feel : undefined,
     entries: arr(h.entries).filter((en) => en && typeof en === 'object' && !Array.isArray(en)).map((en) => {
       const o = { ...en, ex: typeof en.ex === 'string' ? en.ex : '' };
       if ('sets' in o) o.sets = arr(o.sets).filter(isNum);
@@ -147,6 +169,7 @@ function normalize(input) {
     activeProgram: Object.hasOwn(PROGRAM, s.activeProgram) ? s.activeProgram : DEFAULT.activeProgram,
     progress,
     ex,
+    deload,
     history,
   };
 }
@@ -157,6 +180,9 @@ function migrateSettings(set, stored = {}) {
     if (stored.voiceRate === 1) set.voiceRate = 0.95;
     set.voiceV = 2;
   }
+  // Früherer Schalter „Technik-Tipps ansagen“ geht in „Ansagen“ auf: aus → knapp, an → automatisch
+  if (!('cues' in stored)) set.cues = stored.cueTips === false ? 'knapp' : 'auto';
+  delete set.cueTips;
   return set;
 }
 
@@ -215,6 +241,8 @@ export function exState(exId) {
     const b = bells();
     if (b.length) s.weight = b.reduce((best, x) => (Math.abs(x - s.weight) < Math.abs(best - s.weight) ? x : best), b[0]);
   }
+  // Zwischenstufe: Ziel-Kettlebell entfernt oder nicht mehr schwerer → Zwischenstufe entfällt
+  if (s.ramp && (!state.profile.bells.includes(s.ramp.to) || s.ramp.to <= (s.weight || 0))) delete s.ramp;
   return s;
 }
 

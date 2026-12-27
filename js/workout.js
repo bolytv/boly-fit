@@ -57,6 +57,66 @@ export function exAt(exId, level = levelOf(exId)) {
 /** Stufe eines Blocks bzw. Block-Eintrags: fest im Plan (z. B. im Aufwärmen) oder die aktuelle. */
 const blockLevel = (b, exId = b.ex) => (EX[exId]?.levels ? (b.level ?? levelOf(exId)) : null);
 
+// ---------- Zwischenstufen (schwerer Sprung zur nächsten Kettlebell) ----------
+
+/** Ab diesem Sprung (+20 %, z. B. 12 → 16 kg oder 20 → 24 kg) wird die schwerere Kettlebell eine Zwischenstufe. */
+export const BIG_JUMP = 0.2;
+/** Großer Sprung? Von „ohne Kettlebell“ (0) aus immer. */
+export const bigJump = (from, to) => !from || (to - from) / from >= BIG_JUMP - 1e-9;
+// Blöcke, in denen es Zwischenstufen gibt (Einheiten: Sätze, Leitern, EMOM-Minuten)
+const RAMP_TYPES = ['sets', 'ladder', 'emom'];
+
+/**
+ * Anzahl Einheiten mit der schweren Kettlebell in einer Zwischenstufe (Stufe 1 oder 2) bei n Einheiten:
+ * Sätze und Leitern: so viele wie die Stufe (1, dann 2), höchstens alle.
+ * EMOM: ein Drittel bzw. zwei Drittel der Minuten (12 Minuten: 4, dann 8), mindestens 1.
+ */
+export function heavyCount(type, stage, n) {
+  if (n < 1) return 0;
+  const k = type === 'emom' ? Math.round((n * stage) / 3) : stage;
+  return clamp(k, 1, n);
+}
+
+/** Zwischenstufe eines Blocks mit n Einheiten: { to, stage, heavy, reps } oder null. Schwere Einheiten kommen zuerst. */
+export function rampFor(block, n) {
+  if (!RAMP_TYPES.includes(block.type) || block.bw || block.light) return null;
+  const ex = EX[block.ex];
+  if (!ex || ex.load === 'none' || ex.levels) return null;
+  const r = exState(block.ex).ramp;
+  if (!r) return null;
+  // Schwere Sätze unten im Wiederholungsbereich; Leitern behalten ihre Sprossen
+  return { to: r.to, stage: r.stage, heavy: heavyCount(block.type, r.stage, n), reps: block.type === 'ladder' ? null : block.reps[0] };
+}
+
+// ---------- Schwerste Kettlebell bzw. höchste Stufe erreicht: Variante statt mehr Gewicht ----------
+
+const DENSE = new Set(['swing', 'one-arm-swing', 'dead-stop-swing', 'clean', 'snatch', 'high-pull', 'push-press', 'thruster']);
+const HOLD = new Set(['getup', 'half-getup', 'windmill', 'goblet-squat', 'front-squat', 'bulgarian-split-squat', 'reverse-lunge', 'lateral-lunge',
+  'glute-bridge', 'row', 'squat', 'split-squat', 'bridge', 'backpack-row', 'back-extension', 'ytw']);
+
+/**
+ * Eine kurze Empfehlung, wie es ohne schwerere Kettlebell (bzw. über der höchsten Stufe) weitergeht:
+ * schnelle Übungen über Dichte, Kniebeugen, Brücken und Rudern über eine Pause am Umkehrpunkt,
+ * Drücken und Kreuzheben über langsames Ablassen.
+ */
+export function variantFor(exId) {
+  if (DENSE.has(exId)) return { key: 'dichte', short: 'Mehr Dichte', text: 'Mehr Dichte: die Pause zwischen den Sätzen um etwa 15 Sekunden kürzen.' };
+  if (HOLD.has(exId)) return { key: 'pause', short: 'Pause am Umkehrpunkt', text: 'Pause am Umkehrpunkt: jede Wiederholung 2 Sekunden halten, unten bzw. oben.' };
+  return { key: 'tempo', short: '3 s ablassen', text: 'Langsamer: jede Wiederholung 3 Sekunden ablassen.' };
+}
+
+/** An der schwersten Kettlebell (bzw. höchsten Stufe) und am oberen Ziel? Dann gilt die Variante. */
+export function atTop(block) {
+  if (!['sets', 'ladder', 'emom'].includes(block.type) || block.light) return false;
+  const ex = EX[block.ex];
+  if (!ex) return false;
+  const hi = block.type === 'ladder' ? block.ladders[1] : block.reps[1];
+  if (targetFor(block) < hi) return false;
+  if (ex.levels) return levelOf(block.ex) >= ex.levels.length - 1;
+  if (ex.load === 'none' || block.bw || exState(block.ex).ramp) return false;
+  return nextBell(weightFor(block), 1) === null;
+}
+
 // Blöcke des Haupttrainings, die eine Kettlebell- oder Stufen-Hauptübung enthalten können
 const MAIN = ['sets', 'ladder', 'emom', 'interval', 'circuit', 'pair'];
 const blockExercises = (b) => (b.type === 'interval' ? b.exercises : b.type === 'circuit' || b.type === 'pair' ? b.items.map((i) => i.ex) : [b.ex]);
@@ -104,6 +164,64 @@ export const planWeek = (program, done) => Math.floor(Math.max(0, done) / (progr
 export function forWeek(workout, week) {
   if (week === null || week === undefined || !workout.blocks.some((b) => b.fromWeek || b.toWeek)) return workout;
   return { ...workout, blocks: workout.blocks.filter((b) => (!b.fromWeek || week >= b.fromWeek) && (!b.toWeek || week <= b.toWeek)) };
+}
+
+// ---------- Kurzfassung und Entlastungswoche ----------
+
+// Blöcke des Haupttrainings (ohne Aufwärmen, Cool-down und Pausen)
+const MAIN_BLOCKS = ['sets', 'ladder', 'emom', 'interval', 'circuit', 'timed', 'pair'];
+const twoThirds = (n) => Math.max(1, Math.round((n * 2) / 3));
+
+/** Einen Block kürzen: f bildet die Anzahl Sätze, Runden bzw. Leitern auf die neue Anzahl ab. */
+function reduceBlock(b, f, mode) {
+  switch (b.type) {
+    case 'sets': return { ...b, sets: f(b.sets) };
+    case 'pair': return { ...b, rounds: f(b.rounds) };
+    case 'circuit': return { ...b, rounds: f(b.rounds) };
+    case 'timed': return { ...b, rounds: f(b.rounds || 1) };
+    case 'ladder': {
+      const n = targetFor(b) - (b.less ?? 0);
+      return { ...b, less: (b.less ?? 0) + (n - f(n)) }; // das Ziel bleibt, nur weniger Leitern
+    }
+    // EMOM: ein Drittel weniger Minuten (auch in der Kurzfassung – eine Minute weniger spart kaum Zeit)
+    case 'emom': return { ...b, minutes: Math.max(3, twoThirds(b.minutes)) };
+    case 'interval': {
+      // ganze Durchgänge, damit alle Übungen gleich oft drankommen
+      const k = b.exercises.length;
+      const n = mode === 'short' ? b.rounds - k : Math.round((b.rounds * 2) / 3 / k) * k;
+      return { ...b, rounds: Math.max(k, n) };
+    }
+    default: return b;
+  }
+}
+
+/**
+ * Einheit anpassen: Kurzfassung (Kurzcheck „müde“ oder „Wenig Zeit“) und Entlastungswoche.
+ *  - Kurzfassung: je Übung ein Satz (Runde, Leiter) weniger, mindestens 1; die letzte Hauptübung entfällt.
+ *  - Entlastungswoche: rund ein Drittel weniger Sätze (Runden, Leitern, EMOM-Minuten).
+ * Gewicht, Stufe und Ziel bleiben gleich. Aufwärmen, Aufwärmsatz und Cool-down bleiben unverändert.
+ * Die Mobilitätseinheit wird nie angepasst.
+ */
+export function adjustWorkout(workout, { short = false, deload = false } = {}) {
+  if (!short && !deload) return workout;
+  let blocks = workout.blocks;
+  if (deload) blocks = blocks.map((b) => (MAIN_BLOCKS.includes(b.type) ? reduceBlock(b, twoThirds, 'deload') : b));
+  if (short) {
+    const main = blocks.map((b, i) => (MAIN_BLOCKS.includes(b.type) ? i : -1)).filter((i) => i >= 0);
+    if (main.length > 1) blocks = blocks.filter((_, i) => i !== main[main.length - 1]);
+    blocks = blocks.map((b) => (MAIN_BLOCKS.includes(b.type) ? reduceBlock(b, (n) => Math.max(1, n - 1), 'short') : b));
+  }
+  return { ...workout, blocks };
+}
+
+/** Name der Hauptübung, die in der Kurzfassung entfällt (für den Kurzcheck), sonst null. */
+export function droppedInShort(workout) {
+  const main = workout.blocks.filter((b) => MAIN_BLOCKS.includes(b.type));
+  if (main.length < 2) return null;
+  const b = main[main.length - 1];
+  if (b.type === 'interval' || b.type === 'pair') return b.name;
+  if (b.type === 'circuit') return 'Zirkel';
+  return exAt(b.ex, b.level ?? levelOf(b.ex))?.name ?? null;
 }
 
 function expandBlocks(blocks) {
@@ -231,10 +349,13 @@ function build(workout) {
     switch (b.type) {
       case 'sets': {
         const reps = targetFor(b);
+        const ramp = rampFor(b, b.sets); // Zwischenstufe: die ersten Sätze mit der schweren Kettlebell
         for (let i = 0; i < b.sets; i++) {
           if (i) rest(ex.unilateral ? REST.set : REST.setBoth);
-          steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps, target: reps, weight: weightFor(b), perSide: ex.unilateral,
-            setNo: i + 1, setTotal: b.sets, bi, note: b.note, section, level });
+          const heavy = ramp && i < ramp.heavy;
+          steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps: heavy ? ramp.reps : reps, target: heavy ? ramp.reps : reps,
+            weight: heavy ? ramp.to : weightFor(b), perSide: ex.unilateral, setNo: i + 1, setTotal: b.sets, bi, note: b.note, section, level,
+            ramp: heavy || undefined, rampBlock: ramp ? true : undefined });
         }
         break;
       }
@@ -249,12 +370,15 @@ function build(workout) {
         const n = target - (b.less ?? 0); // gekürzt (fitWorkout): weniger Leitern, das Ziel bleibt
         let setNo = 0;
         const total = n * b.rungs.length;
+        const ramp = rampFor(b, n); // Zwischenstufe: die ersten Leitern mit der schweren Kettlebell
         for (let l = 0; l < n; l++) {
           if (l) rest(REST.set);
+          const heavy = ramp && l < ramp.heavy;
           b.rungs.forEach((r, ri) => {
             if (ri) rest(Math.min(b.restRung ?? REST.set, REST.set));
             setNo++;
-            steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps: r, weight: weightFor(b), perSide: ex.unilateral,
+            steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps: r, weight: heavy ? ramp.to : weightFor(b), perSide: ex.unilateral,
+              ramp: heavy || undefined, rampBlock: ramp ? true : undefined,
               setNo, setTotal: total, target, label: `Leiter ${l + 1}/${n} · ${level === null ? 'Stufe' : 'Sprosse'} ${r}`, bi, note: b.note, section,
               ladder: l + 1, ladders: n, rung: ri, rungs: b.rungs, level });
           });
@@ -263,8 +387,11 @@ function build(workout) {
       }
       case 'emom': {
         const reps = targetFor(b);
+        const ramp = rampFor(b, b.minutes); // Zwischenstufe: die ersten Minuten mit der schweren Kettlebell
         for (let m = 0; m < b.minutes; m++) {
-          steps.push({ kind: 'work', mode: 'time', ex: b.ex, seconds: 60, reps, target: reps, weight: weightFor(b), emom: true,
+          const heavy = ramp && m < ramp.heavy;
+          steps.push({ kind: 'work', mode: 'time', ex: b.ex, seconds: 60, reps: heavy ? ramp.reps : reps, target: heavy ? ramp.reps : reps,
+            weight: heavy ? ramp.to : weightFor(b), emom: true, ramp: heavy || undefined, rampBlock: ramp ? true : undefined,
             setNo: m + 1, setTotal: b.minutes, label: `EMOM · Minute ${m + 1}/${b.minutes}`, bi, note: b.note, section, level });
         }
         break;
@@ -384,9 +511,16 @@ export const PROGRESSIVE = ['sets', 'ladder', 'emom'];
  * erst das Ziel (Wdh., EMOM-Wdh., Leitern) bis zum oberen Ende steigern – um 1 (gut) bzw. 2 (leicht),
  * mindestens aber auf die Zahl, die in allen Sätzen geschafft wurde –
  * dann die nächstschwerere Kettlebell und wieder unten beginnen.
+ * Großer Sprung (ab +20 %, z. B. 12 → 16 kg): erst eine Zwischenstufe. Stufe 1: der erste Satz (Leiter,
+ * ein Drittel der EMOM-Minuten) mit der schweren Kettlebell unten im Wiederholungsbereich, der Rest wie bisher;
+ * Stufe 2: zwei Sätze (zwei Drittel); dann alle Sätze schwer. Jede Stufe rückt erst vor, wenn alle Sätze
+ * geschafft sind und die Bewertung nicht „schwer“ ist. Zweimal zu schwer: eine Stufe zurück.
+ * An der schwersten Kettlebell: eine Variante (Tempo, Pause am Umkehrpunkt, Dichte) als Empfehlung.
  * Stufen-Übungen (Körpergewicht): statt der nächsten Kettlebell die nächste Stufe. Wer schon in allen
  * Sätzen das obere Ende geschafft hat, steigt direkt auf. Bei wiederholten Problemen eine Stufe zurück.
- * results: [{ block, weight, level, done:[reps…], target, rating:'leicht'|'gut'|'schwer' }]
+ * results: [{ block, weight, level, done:[reps…], target, targets?:[…], heavyDone?, rating:'leicht'|'gut'|'schwer' }]
+ *   targets: Ziel je Satz (Zwischenstufe: schwere Sätze haben ein anderes Ziel), heavyDone: Anzahl geschaffter schwerer Sätze.
+ * Jeder Vorschlag trägt neg: true, wenn er ein Rückschritt wäre oder Fehlversuche zählt (für Kurzfassung).
  */
 export function suggestions(results) {
   const out = [];
@@ -400,19 +534,55 @@ export function suggestions(results) {
     const field = b.type === 'sets' ? 'reps' : b.type === 'emom' ? 'emom' : 'ladders';
     const [lo, hi] = b.type === 'ladder' ? b.ladders : b.reps;
     const unit = field === 'ladders' ? 'Leitern' : field === 'emom' ? 'Wdh. pro Minute' : 'Wdh.';
-    const allHit = b.type === 'sets' ? r.done.every((d) => d >= r.target) : true;
+    const allHit = b.type === 'sets' || b.type === 'emom' ? r.done.every((d, i) => d >= (r.targets?.[i] ?? r.target)) : true;
+    const st = exState(b.ex);
+    const ramp = !levels && ex.load !== 'none' && !b.bw && st.ramp ? { ...st.ramp } : null;
     const cur = { weight: r.weight, value: r.target };
     if (levels) cur.level = Number.isInteger(r.level) ? r.level : levelOf(b.ex);
+    if (ramp) cur.ramp = ramp;
     let next = { ...cur };
     let text = '';
-    let fails = exState(b.ex).fails || 0;
+    let neg = false;
+    let fails = st.fails || 0;
     const lvName = (lv) => `Stufe ${lv + 1}: ${levels[lv].name}`;
     const levelUp = () => {
       next = { ...cur, level: cur.level + 1, value: lo };
       text = `Ziel erreicht! Weiter mit ${lvName(next.level)}, ${lo} ${unit}.`;
     };
+    const kgTxt = (w) => (w ? `${w} kg` : 'ohne Kettlebell');
+    const withW = (w) => (w ? `mit ${w} kg` : 'ohne Kettlebell');
+    // „den ersten Satz“, „die ersten 2 Sätze“ … je Block-Typ
+    const firstUnits = (k) => (b.type === 'emom' ? (k === 1 ? 'die erste Minute' : `die ersten ${k} Minuten`)
+      : b.type === 'ladder' ? (k === 1 ? 'die erste Leiter' : `die ersten ${k} Leitern`) : (k === 1 ? 'den ersten Satz' : `die ersten ${k} Sätze`));
+    const units = b.type === 'emom' ? b.minutes : b.type === 'ladder' ? Math.max(1, Math.round(r.done.length / b.rungs.length)) : b.sets;
+    const stageTxt = (stage, to, from) => `${firstUnits(heavyCount(b.type, stage, units))} ${withW(to)}, den Rest ${withW(from)}`;
 
-    if (r.rating !== 'schwer' && allHit) {
+    if (ramp) {
+      // Zwischenstufe läuft
+      if (!r.heavyDone) {
+        text = `Zwischenstufe ${ramp.stage} bleibt: ${stageTxt(ramp.stage, ramp.to, cur.weight)}.`;
+      } else if (r.rating !== 'schwer' && allHit) {
+        fails = 0;
+        if (ramp.stage >= 2) {
+          next = { weight: ramp.to, value: lo, ramp: null };
+          text = `Zwischenstufe geschafft! Ab jetzt alle ${b.type === 'emom' ? 'Minuten' : b.type === 'ladder' ? 'Leitern' : 'Sätze'} ${withW(ramp.to)}, ${lo} ${unit}.`;
+        } else {
+          next = { ...cur, ramp: { to: ramp.to, stage: 2 } };
+          text = `Geschafft! Nächste Zwischenstufe: ${stageTxt(2, ramp.to, cur.weight)}.`;
+        }
+      } else {
+        neg = true;
+        fails += 1;
+        if (fails >= 2 && ramp.stage === 2) {
+          next = { ...cur, ramp: { to: ramp.to, stage: 1 } };
+          text = `Zweimal zu schwer – zurück zu ${stageTxt(1, ramp.to, cur.weight)}.`;
+          fails = 0;
+        } else if (fails >= 2) {
+          text = `Bleib bei ${stageTxt(1, ramp.to, cur.weight)} – Technik vor Gewicht.`;
+          fails = 0;
+        } else text = `Zwischenstufe bleibt – Technik vor Gewicht.`;
+      }
+    } else if (r.rating !== 'schwer' && allHit) {
       fails = 0;
       // Mehr geschafft als geplant? Dann zählt, was in allen Sätzen drin war.
       const got = b.type === 'sets' && r.done.length ? Math.min(...r.done) : 0;
@@ -423,19 +593,26 @@ export function suggestions(results) {
           ? `Du hast ${r.done.length > 1 ? 'in jedem Satz ' : ''}${got} geschafft – nächstes Mal ${next.value} ${unit}.`
           : `Nächstes Mal ${next.value} ${unit}.`;
       } else if (levels) {
-        text = 'Höchste Stufe und oberes Ziel erreicht. Mach es schwerer: drei Sekunden absenken und unten kurz halten.';
+        text = `Höchste Stufe und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
       } else {
         const heavier = nextBell(cur.weight, 1);
         if (heavier && ex.load !== 'none') {
-          next = { weight: heavier, value: lo };
-          text = `Ziel erreicht! Weiter mit ${heavier} kg und ${lo} ${unit}. Ist der Sprung zu groß, mach anfangs nur ${b.type === 'emom' ? 'die ersten Minuten' : b.type === 'ladder' ? 'die erste Leiter' : 'den ersten Satz'} mit ${heavier} kg und den Rest ${cur.weight ? `mit ${cur.weight} kg` : 'ohne Kettlebell'}.`;
+          if (bigJump(cur.weight, heavier) && units > 1) {
+            // Großer Sprung: Zwischenstufe statt alle Sätze schwer
+            next = { ...cur, ramp: { to: heavier, stage: 1 } };
+            text = `Ziel erreicht! ${kgTxt(heavier)} ist ein großer Sprung, deshalb eine Zwischenstufe: nächstes Mal ${stageTxt(1, heavier, cur.weight)}.`;
+          } else {
+            next = { weight: heavier, value: lo };
+            text = `Ziel erreicht! Weiter mit ${heavier} kg und ${lo} ${unit}.`;
+          }
         } else {
           text = ex.load === 'none'
             ? 'Ziel erreicht – bleib dran.'
-            : 'Oberes Ziel erreicht. Für mehr Fortschritt brauchst du eine schwerere Kettlebell (+4 kg) – oder mach langsamer und mit Pausen am Umkehrpunkt.';
+            : `Schwerste Kettlebell und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
         }
       }
     } else {
+      neg = true;
       fails += 1;
       if (fails >= 2 && cur.value > lo) {
         next.value = cur.value - 1;
@@ -459,9 +636,12 @@ export function suggestions(results) {
         text = levels ? 'Ziel bleibt gleich – sauber vor schwer.' : 'Ziel bleibt gleich – Technik vor Gewicht.';
       }
     }
+    const rampKey = (x) => (x ? `${x.to}/${x.stage}` : '');
     out.push({
-      ex: b.ex, name: ex.name, field, cur, next, fails, text: text.replace(/\.\./g, '.'), bw: !!b.bw,
-      changed: next.weight !== cur.weight || next.value !== cur.value || next.level !== cur.level,
+      ex: b.ex, name: ex.name, field, cur, next, fails, neg, text: text.replace(/\.\./g, '.'), bw: !!b.bw,
+      // ramp: Zwischenstufe nach dem Training (null = keine); nur bei Kettlebell-Übungen gesetzt
+      ramp: !levels && ex.load !== 'none' && !b.bw ? (next.ramp === undefined ? null : next.ramp) : undefined,
+      changed: next.weight !== cur.weight || next.value !== cur.value || next.level !== cur.level || rampKey(next.ramp) !== rampKey(cur.ramp),
     });
   }
   return out;

@@ -34,6 +34,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 ## Erledigt
 
+- [x] Phase 2 aus `docs/PROJEKTPLAN.md` (Zweig `claude/phase2`, wartet auf Freigabe von @bolytv): P4 Steigerung mit Zwischenstufen (ab +20 %: 1 Satz, 2 Sätze, dann alle schwer), Variante an der schwersten Kettlebell, Entlastungswoche (nach 5 Trainingswochen oder 3× schwer, abwählbar); P5 Kurzcheck „fit · normal · müde“ + „Wenig Zeit“ mit Kurzfassung; P7 Wochenziel mit Serie statt Tages-Streak, Ansagen ausführlich/knapp/automatisch, großes „Fertig“ – Claude Code
 - [x] T13: 61 Bilder für den Körpergewicht-Plan (PR #2–#4) – Codex, geprüft von Claude Code, freigegeben von @bolytv
 - [x] Verschlüsselte Sicherung: jede Sicherung mit Passwort (PBKDF2-SHA-256, 600 000 Iterationen, AES-256-GCM, nur Web Crypto), eigener Passwort-Dialog, Passwort wird nicht gespeichert, alte unverschlüsselte Sicherungen weiter importierbar, neues Modul `js/backup.js` – Claude Code, live
 - [x] P6 aus `docs/PROJEKTPLAN.md`: 5 neue Kettlebell-Übungen (Dead-Stop-Swing, Kickstand-Kreuzheben, Rack- und Überkopf-Tragen, Halber Get-up, Bulgarische Kniebeuge) mit Strichfiguren, Einbau in Grundlagen, Aufbau und Kraft über `fromWeek`/`toWeek` – Claude Code, live. Bilder folgen mit T15.

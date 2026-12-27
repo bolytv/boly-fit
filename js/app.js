@@ -2,9 +2,11 @@ import { EXERCISES, EX, CATEGORIES, PACK_HINT } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
 import { get, update, save, exState, bells, programProgress, resetAll } from './store.js';
-import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek } from './workout.js';
+import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
+  adjustWorkout, droppedInShort, rampFor, atTop, variantFor } from './workout.js';
+import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
 import { planSummary, recommend, REASON, exerciseSeries, bests } from './stats.js';
-import { startWorkout } from './player.js';
+import { startWorkout, TIP_SESSIONS } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
 import { exportBackup, importBackup } from './backup.js';
@@ -113,9 +115,21 @@ function blockSummary(b) {
   const w = weightFor(b);
   const wTxt = w ? ` · ${kg(w)}` : ex.levels ? ` · ${stufe(ex.level)}` : ex.bodyweightStart ? ' · ohne Kettlebell' : '';
   const side = ex.unilateral ? ' pro Seite' : '';
-  if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}`, ex: b.ex };
-  if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wTxt}`, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}`, ex: b.ex };
-  if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}`, ex: b.ex };
+  // Schwerste Kettlebell bzw. höchste Stufe und oberes Ziel erreicht: kurze Empfehlung für eine Variante
+  const vTxt = atTop(b) ? ` · Variante: ${variantFor(b.ex).short}` : '';
+  // Zwischenstufe: welche Sätze (Leitern, Minuten) mit welcher Kettlebell
+  const n = b.type === 'sets' ? b.sets : b.type === 'emom' ? b.minutes : b.type === 'ladder' ? targetFor(b) - (b.less ?? 0) : 0;
+  const ramp = rampFor(b, n);
+  if (ramp) {
+    const rest = n - ramp.heavy;
+    const rTxt = `Zwischenstufe ${ramp.stage} von 2 zu ${kg(ramp.to)}`;
+    if (b.type === 'sets') return { title: ex.name, sub: `${ramp.heavy} × ${ramp.reps} Wdh.${side} mit ${kg(ramp.to)}${rest ? `, ${rest} × ${targetFor(b)} mit ${kg(w)}` : ''}`, hint: `${rTxt} · Ziel ${b.reps[0]}–${b.reps[1]}`, ex: b.ex };
+    if (b.type === 'ladder') return { title: ex.name, sub: `${n} Leitern (${b.rungs.join('-')})${side}: ${ramp.heavy} mit ${kg(ramp.to)}${rest ? `, ${rest} mit ${kg(w)}` : ''}`, hint: `${rTxt}${shortTxt(b, 'Leiter')}`, ex: b.ex };
+    return { title: `${ex.name} – EMOM`, sub: `${ramp.heavy} min je ${ramp.reps} Wdh. mit ${kg(ramp.to)}${rest ? `, ${rest} min je ${targetFor(b)} mit ${kg(w)}` : ''}`, hint: rTxt, ex: b.ex };
+  }
+  if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
+  if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wTxt}`, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}${vTxt}`, ex: b.ex };
+  if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
   if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${b.seconds} s${b.sides ? ' pro Seite' : ''}${wTxt}`, ex: b.ex };
   return { title: b.type, sub: '' };
 }
@@ -133,10 +147,73 @@ function workoutList(workout, showHints = false) {
   }).join('')}</ul>`;
 }
 
+/** Entlastungswoche gilt für alle Pläne außer der Mobilitäts-Einheit. */
+const deloadFor = (pid) => pid !== 'mobilitaet' && deloadActive();
+
+/**
+ * Training starten. Vorher (abschaltbar, nicht bei der Mobilitäts-Einheit) der Kurzcheck:
+ * „Wie fühlst du dich? fit · normal · müde“ und „Wenig Zeit“. Ohne Antwort gilt normal.
+ * Bei „müde“ oder „Wenig Zeit“ startet die Kurzfassung (adjustWorkout in workout.js).
+ */
 function begin(pid, wIndex) {
   const program = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
-  const workout = forWeek(program.workouts[wIndex], planWeek(program, programProgress(pid).done));
-  startWorkout({ program, workout, onExit: () => { route(); applyUpdate(); } });
+  const base = forWeek(program.workouts[wIndex], planWeek(program, programProgress(pid).done));
+  const deload = deloadFor(pid);
+  const go = ({ feel, short = false } = {}) => startWorkout({
+    program, workout: adjustWorkout(base, { short, deload }), mode: { short, deload, feel },
+    onExit: () => { route(); applyUpdate(); },
+  });
+  if (!get().settings.check || pid === 'mobilitaet') return go();
+  quickCheck(base, deload, go);
+}
+
+/** Kurzcheck als Bottom-Sheet: schlicht, eine Zeile Info zur Dauer, „Los geht's“ startet sofort. */
+function quickCheck(base, deload, go) {
+  let feel = 'normal';
+  let lowTime = false;
+  const dropped = droppedInShort(base);
+  const dlg = document.createElement('div');
+  dlg.className = 'sheet';
+  dlg.innerHTML = `<div class="sheet-card check" role="dialog" aria-labelledby="check-title">
+    <h3 id="check-title">Wie fühlst du dich?</h3>
+    <div class="check-row">
+      <div class="seg" id="feel">${[['fit', 'fit'], ['normal', 'normal'], ['muede', 'müde']].map(([k, t]) => `<button data-f="${k}" class="${k === feel ? 'on' : ''}" aria-pressed="${k === feel}">${t}</button>`).join('')}</div>
+      <button class="chip" id="lowtime" aria-pressed="false">Wenig Zeit</button>
+    </div>
+    <p class="muted small" id="check-info"></p>
+    <button class="btn primary xl" id="check-go">Los geht's</button>
+    <button class="link" id="check-cancel">Abbrechen</button>
+  </div>`;
+  const info = () => {
+    const short = feel === 'muede' || lowTime;
+    const min = estimateMinutes(adjustWorkout(base, { short, deload }));
+    $('#check-info', dlg).textContent = short
+      ? `Kurzfassung · ca. ${min} min · je Übung ein Satz weniger${dropped ? `, ohne ${dropped}` : ''}. Gewicht und Ziel bleiben.`
+      : `${deload ? 'Entlastungswoche · ' : ''}ca. ${min} min`;
+  };
+  info();
+  document.body.appendChild(dlg);
+  const close = () => dlg.remove();
+  dlg.onclick = (e) => {
+    if (e.target === dlg || e.target.closest('#check-cancel')) return close();
+    const f = e.target.closest('[data-f]');
+    if (f) {
+      feel = f.dataset.f;
+      dlg.querySelectorAll('[data-f]').forEach((b) => { b.classList.toggle('on', b === f); b.setAttribute('aria-pressed', String(b === f)); });
+      return info();
+    }
+    if (e.target.closest('#lowtime')) {
+      lowTime = !lowTime;
+      const b = $('#lowtime', dlg);
+      b.classList.toggle('on', lowTime);
+      b.setAttribute('aria-pressed', String(lowTime));
+      return info();
+    }
+    if (e.target.closest('#check-go')) {
+      close();
+      go({ feel, short: feel === 'muede' || lowTime });
+    }
+  };
 }
 
 function weekDone() {
@@ -209,17 +286,24 @@ function renderToday() {
       ? `${isDay ? `${DAYS_LONG[today]} ist Trainingstag. ` : ''}Ein Trainingstag ist ausgefallen? Kein Problem: Dein Plan geht einfach mit der nächsten Einheit weiter.`
       : isDay ? `${DAYS_LONG[today]} ist Trainingstag. Auf geht's!` : 'Heute ist kein geplanter Trainingstag. Lust auf eine lockere Mobilitäts-Einheit?';
   const summary = planSummary(program.id);
+  const deload = deloadFor(program.id);
+  const shown = adjustWorkout(workout, { deload }); // in der Entlastungswoche mit weniger Sätzen
+  const offer = !summary && deloadOffer();
 
   view().innerHTML = `
     <header class="top"><h1>Heute</h1><p class="muted">${status}</p></header>
     <section class="week">${week}</section>
+    ${goalHtml(st)}
+    ${deload ? `<p class="hint">Entlastungswoche · noch ${deloadDaysLeft() === 1 ? '1 Tag' : `${deloadDaysLeft()} Tage`}: rund ⅓ weniger Sätze, gleiches Gewicht. <button class="link inline" id="deload-end">Beenden</button></p>` : ''}
+    ${offer ? `<section class="card offer"><p><b>Zeit für eine Entlastungswoche?</b><br><span class="muted small">${offer.reason === 'hard' ? 'Deine letzten Einheiten waren schwer.' : `Du trainierst seit ${offer.weeks} Wochen am Stück.`} Eine Woche mit rund ⅓ weniger Sätzen, gleiches Gewicht.</span></p>
+      <div class="pl-row"><button class="btn small" id="deload-yes">Annehmen</button><button class="btn ghost small" id="deload-no">Nicht jetzt</button></div></section>` : ''}
     ${summary ? summaryHtml(program, summary) : `<section class="card hero">
       <div class="hero-head">
         <div><small class="muted">${program.short}${total ? ` · nächste Einheit: ${pr.done + 1} von ${total}` : ''}</small>
         <h2>${workout.name}</h2>
-        <small class="muted">ca. ${estimateMinutes(workout)} min</small></div>
+        <small class="muted">ca. ${estimateMinutes(shown)} min${deload ? ' · Entlastungswoche' : ''}</small></div>
       </div>
-      ${workoutList(workout)}
+      ${workoutList(shown)}
       <button class="btn primary xl" id="go">Training starten</button>
     </section>`}
     ${hintsHtml(st)}
@@ -241,8 +325,26 @@ function renderToday() {
     });
   }
   $('#mob') && ($('#mob').onclick = () => begin('mobilitaet', 0));
+  $('#deload-yes') && ($('#deload-yes').onclick = () => { acceptDeload(); route(); });
+  $('#deload-no') && ($('#deload-no').onclick = () => { declineDeload(); route(); });
+  $('#deload-end') && ($('#deload-end').onclick = () => { if (confirm('Entlastungswoche beenden? Ab der nächsten Einheit gilt wieder der volle Plan.')) { endDeload(); route(); } });
   $('#backup-now') && ($('#backup-now').onclick = () => exportBackup().then(() => route()));
   $('#install-hide') && ($('#install-hide').onclick = () => { update((s) => (s.settings.installHint = false)); route(); });
+}
+
+/** Wochenziel: „2 von 3 diese Woche · 4 Wochen in Folge Ziel erreicht“ – klein, ohne Druck. */
+function goalText(st) {
+  const g = weekGoal(st);
+  const reached = g.done >= g.goal;
+  const streak = g.streak >= 2 ? `${g.streak} Wochen in Folge Ziel erreicht`
+    : g.streak === 1 ? (reached ? 'Wochenziel erreicht' : 'Letzte Woche Ziel erreicht') : '';
+  return { week: `${Math.min(g.done, 99)} von ${g.goal} diese Woche`, streak, g };
+}
+
+function goalHtml(st) {
+  if (!st.history.length) return '';
+  const t = goalText(st);
+  return `<p class="goal">${t.week}${t.streak ? ` · ${t.streak}` : ''}</p>`;
 }
 
 /** Gab es seit dem letzten geplanten Trainingstag (in den letzten 6 Tagen, vor heute) kein Training? */
@@ -477,18 +579,19 @@ function progressChart(exId) {
 
 function renderHistory() {
   const h = get().history;
-  const wk = weekDone();
+  const goal = goalText(get());
   const totalVol = h.reduce((t, x) => t + (x.volume || 0), 0);
   view().innerHTML = `
     <header class="top"><h1>Verlauf</h1></header>
     <section class="stats">
       <div><b>${h.length}</b><small>Trainings</small></div>
-      <div><b>${wk.length}</b><small>diese Woche</small></div>
+      <div><b>${goal.g.done}/${goal.g.goal}</b><small>diese Woche</small></div>
       <div><b>${(totalVol / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} t</b><small>bewegt</small></div>
     </section>
+    ${goal.streak ? `<p class="goal">${goal.streak}</p>` : ''}
     ${h.length ? h.map((x) => `
       <details class="card hist">
-        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.early ? ' · vorzeitig beendet' : ''}</small></div></summary>
+        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}</small></div></summary>
         <ul class="plain">${x.entries.map((en) => `<li><span>${EX[en.ex]?.name ?? en.ex}</span><span>${en.sets?.length ? en.sets.join(' · ') + ' Wdh.' : en.seconds ? en.seconds + ' s' : ''}${en.weight ? ' · ' + kg(en.weight) : ''}${Number.isInteger(en.level) ? ' · ' + stufe(en.level) : ''}${en.rating ? ` · ${en.rating}` : ''}</span></li>`).join('')}</ul>
         <button class="link danger" data-del="${x.id}">Eintrag löschen</button>
       </details>`).join('') : '<p class="muted">Noch keine Trainings. Dein erstes wartet unter „Heute“.</p>'}
@@ -567,10 +670,14 @@ function renderSettings() {
     <section class="card"><h3>Trainingstage</h3><div id="days"></div></section>
     <section class="card"><h3>Trainer</h3>
       ${toggle('voice', 'Sprachansagen', st.settings.voice)}
-      ${toggle('cueTips', 'Technik-Tipps ansagen', st.settings.cueTips)}
+      <div class="field">Ansagen
+        <div class="seg" id="cues">${CUES.map(([k, t]) => `<button data-cues="${k}" class="${st.settings.cues === k ? 'on' : ''}" aria-pressed="${st.settings.cues === k}">${t}</button>`).join('')}</div>
+        <small class="muted">Automatisch: Technik-Tipps in den ersten ${TIP_SESSIONS} Einheiten mit einer Übung, danach knapper.</small>
+      </div>
       ${toggle('beep', 'Signaltöne (Countdown)', st.settings.beep)}
       ${toggle('vibrate', 'Vibration (nur Android)', st.settings.vibrate)}
       ${toggle('warmup', 'Aufwärmen automatisch einbauen', st.settings.warmup)}
+      ${toggle('check', 'Kurzcheck vor dem Training', st.settings.check)}
       <label class="field">Sprechtempo <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="${st.settings.voiceRate}"></label>
       <div id="voice-box"></div>
       <button class="btn ghost" id="test">Probehören</button>
@@ -589,6 +696,12 @@ function renderSettings() {
   bellEditor($('#bells'));
   dayEditor($('#days'));
   view().querySelectorAll('[data-toggle]').forEach((el) => (el.onchange = () => update((s) => (s.settings[el.dataset.toggle] = el.checked))));
+  $('#cues').onclick = (e) => {
+    const b = e.target.closest('[data-cues]');
+    if (!b) return;
+    update((s) => (s.settings.cues = b.dataset.cues));
+    $('#cues').querySelectorAll('[data-cues]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  };
   $('#rate').onchange = (e) => { update((s) => (s.settings.voiceRate = Number(e.target.value))); preview(); };
   drawVoices();
   const off = coach.onVoices(() => ($('#voice-box') ? drawVoices() : off()));
@@ -637,6 +750,9 @@ function drawVoices() {
     : `<p class="muted small">Keine deutsche Stimme gefunden.${isApple() ? ' Auf dem iPhone etwa unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch eine Stimme laden, z. B. „Anna“ (Premium oder Erweitert), und die App neu öffnen.' : ''}</p>`;
   $('#voiceName') && ($('#voiceName').onchange = (e) => { update((s) => (s.settings.voiceName = e.target.value)); preview(); });
 }
+
+// Ansagen: ausführlich / knapp / automatisch (Standard)
+const CUES = [['voll', 'ausführlich'], ['knapp', 'knapp'], ['auto', 'automatisch']];
 
 const toggle = (key, label, on) =>
   `<label class="toggle"><span>${label}</span><input type="checkbox" data-toggle="${key}" ${on ? 'checked' : ''}><i></i></label>`;

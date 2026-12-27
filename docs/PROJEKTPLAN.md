@@ -1,6 +1,6 @@
 # Projektplan Kettlebell Coach
 
-Stand: 16.12.2026 · Grundlage: Vergleich mit anderen Fitness-Apps (Freeletics, Nike Training Club, Fitbod, Hevy, Strong, JEFIT, Seven, Caliber, Apple Fitness+, Kettlebell-Apps, Down Dog) und der laufende Körpergewicht-Plan.
+Stand: 27.12.2026 · Grundlage: Vergleich mit anderen Fitness-Apps (Freeletics, Nike Training Club, Fitbod, Hevy, Strong, JEFIT, Seven, Caliber, Apple Fitness+, Kettlebell-Apps, Down Dog) und der laufende Körpergewicht-Plan.
 
 **Leitlinien für alle Pakete**
 - Schlicht bleiben: lieber wenige starke Funktionen als viele.
@@ -37,14 +37,14 @@ Aufwand: **S** = klein (< 1 Agenten-Durchlauf), **M** = mittel (1–2), **L** = 
 
 ---
 
-## Phase 2 – Als Nächstes
+## Phase 2 – Als Nächstes · P4, P5, P7 erledigt (Zweig `claude/phase2`), wartet auf Freigabe
 
 | Paket | Inhalt | Nutzen | Aufwand | Vorbild |
 |---|---|---|---|---|
-| **P4 Steigerung mit Zwischenstufen + Entlastungswoche** | Der Sprung von 12 auf 16 kg (+33 %) wird eigene Stufe: erst 1 Satz schwer, dann 2, dann alle. An der schwersten Kettlebell geht es mit Tempo, Pausen am Umkehrpunkt oder Dichte weiter. Alle 4–6 Wochen oder nach mehrmals „schwer“ bietet die App eine leichtere Woche an (etwa ⅓ weniger Sätze). | hoch: kein Stillstand, keine Überlastung | M | JEFIT, Fitbod |
-| **P5 Kurzcheck & Kurzfassung** | Vor dem Start optional „fit · normal · müde“ bzw. „Wenig Zeit“. Bei „müde“ und „Kurzfassung“ gibt es einen Satz weniger, die letzte Hauptübung entfällt, Gewicht und Ziel bleiben gleich, und die Einheit zählt nicht negativ für die Steigerung. | hoch: Regelmäßigkeit („lieber 12 Minuten als gar nicht“) | M | Fitbod, Freeletics, Seven |
+| **P4 Steigerung mit Zwischenstufen + Entlastungswoche** ✓ erledigt (Zweig `claude/phase2`) | Der Sprung von 12 auf 16 kg (+33 %) wird eigene Stufe: erst 1 Satz schwer, dann 2, dann alle. An der schwersten Kettlebell geht es mit Tempo, Pausen am Umkehrpunkt oder Dichte weiter. Alle 4–6 Wochen oder nach mehrmals „schwer“ bietet die App eine leichtere Woche an (etwa ⅓ weniger Sätze). | hoch: kein Stillstand, keine Überlastung | M | JEFIT, Fitbod |
+| **P5 Kurzcheck & Kurzfassung** ✓ erledigt (Zweig `claude/phase2`) | Vor dem Start optional „fit · normal · müde“ bzw. „Wenig Zeit“. Bei „müde“ und „Kurzfassung“ gibt es einen Satz weniger, die letzte Hauptübung entfällt, Gewicht und Ziel bleiben gleich, und die Einheit zählt nicht negativ für die Steigerung. | hoch: Regelmäßigkeit („lieber 12 Minuten als gar nicht“) | M | Fitbod, Freeletics, Seven |
 | **P6 Neue Kettlebell-Übungen** ✓ erledigt (Zweig `claude/p6-uebungen`) | Auswahl von 5 Übungen, die das vorhandene Gewicht schwerer machen oder die Technik vorbereiten: **Dead-Stop-Swing** (Vorstufe Swing), **Kickstand-Kreuzheben**, **Rack- und Überkopf-Tragen**, **Halber Get-up**, **Bulgarische Kniebeuge**. Bilder macht Codex (T15). Einbau in die Pläne: Grundlagen (Woche 1–2 Dead-Stop-Swing und Halber Get-up), Aufbau (Rack-Tragen, Bulgarische Kniebeuge), Kraft (Überkopf-Tragen, Woche 1–2 Kickstand-Kreuzheben). | mittel–hoch | M (+ Bilder) | StrongFirst-Praxis |
-| **P7 Kleine Verbesserungen im Trainer** | **A1 Wochenziel statt Tages-Streak:** „Wochen in Folge mit Ziel erreicht“, Ruhetage zählen nicht als Bruch. **A2 Ansagen werden mit der Zeit knapper:** Technik-Tipps nur in den ersten etwa 5 Einheiten, Schalter „ausführlich/knapp“. **A7 Größere Tippfläche für „Fertig“.** | mittel | S | Apple Fitness, Down Dog, Hevy |
+| **P7 Kleine Verbesserungen im Trainer** ✓ erledigt (Zweig `claude/phase2`) | **A1 Wochenziel statt Tages-Streak:** „Wochen in Folge mit Ziel erreicht“, Ruhetage zählen nicht als Bruch. **A2 Ansagen werden mit der Zeit knapper:** Technik-Tipps nur in den ersten etwa 5 Einheiten, Schalter „ausführlich/knapp“. **A7 Größere Tippfläche für „Fertig“.** | mittel | S | Apple Fitness, Down Dog, Hevy |
 
 ---
 
@@ -78,7 +78,7 @@ Aufwand: **S** = klein (< 1 Agenten-Durchlauf), **M** = mittel (1–2), **L** = 
 1. **P0** Körpergewicht-Plan fertigstellen, prüfen, freigeben. Codex startet die Bilder (P0b).
 2. **P1 → P2 → P3** nacheinander, jeweils mit Freigabe.
 3. Parallel ab P2: Codex erstellt Bilder für **P6**, sobald die Übungsauswahl bestätigt ist.
-4. **P4 → P5 → P6 → P7**.
+4. **P4 → P5 → P6 → P7**. ✓ P6 live, P4/P5/P7 auf `claude/phase2`.
 5. Phase 3 nach Bedarf.
 
 ## Offene Entscheidungen für @bolytv
