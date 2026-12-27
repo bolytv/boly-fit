@@ -34,12 +34,25 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` (Dead Bug ohne Kettlebell)
   - `pushup-archer` schräg von vorne (Ausnahme, siehe `AGENTS.md`), alle anderen Seitenansicht bzw. Bodenpositionen leicht von oben.
 
+- [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
+  - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
+  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.
+  - Danach in `data/images.js` eintragen (z. B. `'dead-stop-swing': 3`) und die Dateien in den Precache von `sw.js` aufnehmen.
+  - 14 Dateien unter `img/exercises/`:
+    - `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp`
+    - `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp`
+    - `rack-carry-1.webp`, `rack-carry-2.webp`
+    - `overhead-carry-1.webp`, `overhead-carry-2.webp`
+    - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
+    - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
+
 ## In Arbeit
 
 - (nichts)
 
 ## Erledigt
 
+- [x] P6 aus `docs/PROJEKTPLAN.md`: 5 neue Kettlebell-Übungen (Dead-Stop-Swing, Kickstand-Kreuzheben, Rack- und Überkopf-Tragen, Halber Get-up, Bulgarische Kniebeuge) mit Strichfiguren, Einbau in Grundlagen, Aufbau und Kraft über `fromWeek`/`toWeek` – Claude Code, Zweig `claude/p6-uebungen`, wartet auf Freigabe von @bolytv. Bilder folgen mit T15.
 - [x] Phase 1 aus `docs/PROJEKTPLAN.md`: P1 Daten absichern (Sicherung übers Teilen-Menü, Hinweis zur Sicherung, dauerhafter Speicher, Installations-Hinweis), P2 Roter Faden (Bilanz, Empfehlung, Plan „Aufbau“, Texte bei ausgefallenen Tagen), P3 Rekorde & Fortschritt (Bestwerte, Verlaufsgrafik) – Claude Code, Zweig `claude/phase1`, wartet auf Freigabe von @bolytv
 - [x] T14: Körpergewicht-Plan (4 Einheiten, Stufen, Rucksack, Dead Bug ohne Kettlebell, Kürzung auf hohen Stufen, Trainingstage beim Aktivieren) – Claude Code, freigegeben von @bolytv. Bilder folgen mit T13.
 - [x] R14: Aufwärmsatz der ersten Hauptübung am Ende des Aufwärmens – Claude Code

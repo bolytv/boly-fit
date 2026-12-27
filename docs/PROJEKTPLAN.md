@@ -43,7 +43,7 @@ Aufwand: **S** = klein (< 1 Agenten-Durchlauf), **M** = mittel (1–2), **L** = 
 |---|---|---|---|---|
 | **P4 Steigerung mit Zwischenstufen + Entlastungswoche** | Der Sprung von 12 auf 16 kg (+33 %) wird eigene Stufe: erst 1 Satz schwer, dann 2, dann alle. An der schwersten Kettlebell geht es mit Tempo, Pausen am Umkehrpunkt oder Dichte weiter. Alle 4–6 Wochen oder nach mehrmals „schwer“ bietet die App eine leichtere Woche an (etwa ⅓ weniger Sätze). | hoch: kein Stillstand, keine Überlastung | M | JEFIT, Fitbod |
 | **P5 Kurzcheck & Kurzfassung** | Vor dem Start optional „fit · normal · müde“ bzw. „Wenig Zeit“. Bei „müde“ und „Kurzfassung“ gibt es einen Satz weniger, die letzte Hauptübung entfällt, Gewicht und Ziel bleiben gleich, und die Einheit zählt nicht negativ für die Steigerung. | hoch: Regelmäßigkeit („lieber 12 Minuten als gar nicht“) | M | Fitbod, Freeletics, Seven |
-| **P6 Neue Kettlebell-Übungen** | Auswahl von 5 Übungen, die das vorhandene Gewicht schwerer machen oder die Technik vorbereiten: **Dead-Stop-Swing** (Vorstufe Swing), **Kickstand-Kreuzheben**, **Rack- und Überkopf-Tragen**, **Halber Get-up**, **Bulgarische Kniebeuge**. Bilder macht Codex. Einbau in die Pläne. | mittel–hoch | M (+ Bilder) | StrongFirst-Praxis |
+| **P6 Neue Kettlebell-Übungen** ✓ erledigt (Zweig `claude/p6-uebungen`) | Auswahl von 5 Übungen, die das vorhandene Gewicht schwerer machen oder die Technik vorbereiten: **Dead-Stop-Swing** (Vorstufe Swing), **Kickstand-Kreuzheben**, **Rack- und Überkopf-Tragen**, **Halber Get-up**, **Bulgarische Kniebeuge**. Bilder macht Codex (T15). Einbau in die Pläne: Grundlagen (Woche 1–2 Dead-Stop-Swing und Halber Get-up), Aufbau (Rack-Tragen, Bulgarische Kniebeuge), Kraft (Überkopf-Tragen, Woche 1–2 Kickstand-Kreuzheben). | mittel–hoch | M (+ Bilder) | StrongFirst-Praxis |
 | **P7 Kleine Verbesserungen im Trainer** | **A1 Wochenziel statt Tages-Streak:** „Wochen in Folge mit Ziel erreicht“, Ruhetage zählen nicht als Bruch. **A2 Ansagen werden mit der Zeit knapper:** Technik-Tipps nur in den ersten etwa 5 Einheiten, Schalter „ausführlich/knapp“. **A7 Größere Tippfläche für „Fertig“.** | mittel | S | Apple Fitness, Down Dog, Hevy |
 
 ---
@@ -85,4 +85,4 @@ Aufwand: **S** = klein (< 1 Agenten-Durchlauf), **M** = mittel (1–2), **L** = 
 
 1. Phase 1 (P1–P3) so umsetzen?
 2. Plan „Aufbau“ (P2) gewünscht?
-3. Auswahl der 5 neuen Übungen (P6) passend?
+3. ~~Auswahl der 5 neuen Übungen (P6) passend?~~ bestätigt und umgesetzt

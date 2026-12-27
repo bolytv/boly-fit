@@ -1,7 +1,7 @@
 # Übungsbilder mit ChatGPT erzeugen – Anleitung & fertige Prompts
 
 Mit dieser Anleitung erzeugst du in ChatGPT (Bildgenerierung) einheitliche Illustrationen für alle
-29 Kettlebell-Übungen der App – insgesamt **62 Bilder** – sowie für den Körpergewicht-Plan (Abschnitt 3b). Jede Übung braucht pro Position aus `poses` in
+35 Kettlebell-Übungen der App – insgesamt **76 Bilder** – sowie für den Körpergewicht-Plan (Abschnitt 3b). Jede Übung braucht pro Position aus `poses` in
 `data/exercises.js` genau ein Bild, in genau der Reihenfolge, in der sie hier aufgeführt sind.
 
 ---
@@ -100,7 +100,7 @@ First, create a reference image: the character standing upright and relaxed, fac
 
 Jeder Prompt beginnt mit „Same character and style.“ – das hält die Serie einheitlich.
 Wenn ChatGPT trotzdem abweicht, siehe Schritt 5 oben.
-Bei den sechs neuen Übungen (ab Hüftbrücke) steht über dem Prompt direkt der Zieldateiname als WebP
+Bei den neueren Übungen (ab Hüftbrücke, dazu die sechs Übungen ab Dead-Stop-Swing) steht über dem Prompt direkt der Zieldateiname als WebP
 (`img/exercises/<id>-<n>.webp`, 800 × 800 px, Hintergrund #F0F0F0, Details in `AGENTS.md`).
 
 ---
@@ -630,6 +630,122 @@ Same character and style. Three-quarter front view (character turned about 30 de
 
 ---
 
+### Dead-Stop-Swing – `dead-stop-swing` (3 Bilder)
+
+**Technik:** Vorstufe zum Swing, beidhändig. Jede Wiederholung startet und endet am Boden: Die Kettlebell
+steht etwa 30 cm vor den Füßen. Hüftbeuge (keine Kniebeuge), Rücken neutral, Schultern gepackt.
+Danach Hike und Swing wie beim beidarmigen Swing. Gleicher Bildausschnitt in allen drei Bildern.
+
+`dead-stop-swing-1.webp`
+```text
+Same character and style. Side view, facing right. Dead-stop kettlebell swing, start position: deep hip hinge, hips pushed back, knees softly bent, shins nearly vertical. Back flat and neutral, torso about 45 degrees to the floor, chest proud. The kettlebell stands on the floor about 30 cm (one foot) in front of the toes. Both arms straight and reaching forward and down, both hands gripping the handle, the kettlebell tilted slightly toward the body on its front edge. Shoulders packed away from the ears, lats engaged. Neck neutral, eyes looking at the floor a little ahead of the kettlebell. Weight on mid-foot and heels.
+```
+
+`dead-stop-swing-2.webp`
+```text
+Same character and style. Side view, facing right, same camera position and scale as the previous image. Dead-stop kettlebell swing, hike: hips pushed far back in a deep hip hinge, knees softly bent, shins nearly vertical. Back flat and neutral, torso about 45 degrees to the floor. Both arms straight, both hands on the handle, forearms pressed against the inner thighs. The kettlebell is high between and behind the legs, above knee height, bottom of the bell pointing backwards. Neck neutral, eyes looking at the floor a few meters ahead.
+```
+
+`dead-stop-swing-3.webp`
+```text
+Same character and style. Side view, facing right, same camera position and scale as the previous images. Dead-stop kettlebell swing, top position: standing tall like a plank, hips fully extended, glutes and abs tight, knees straight, no backward lean. Both arms straight, extended forward from the shoulders, both hands on the handle. The kettlebell floats at chest height in front of the body, bell body in line with the forearms. Shoulders packed down, eyes looking straight ahead. Feet flat, slightly wider than hip-width.
+```
+
+---
+
+### Kickstand-Kreuzheben – `kickstand-deadlift`
+
+**Technik:** B-Stance: Das linke Bein trägt (Fuß flach, Knie leicht gebeugt), der rechte Fuß steht eine
+halbe Fußlänge dahinter **nur auf dem Fußballen, Ferse hoch**. Kettlebell in der rechten Hand (gegenüber
+dem Standbein). Hüftbeuge mit neutralem Rücken, Hüfte bleibt waagerecht, nicht aufdrehen.
+
+`kickstand-deadlift-1.webp`
+```text
+Same character and style. Side view, facing right. Kickstand (B-stance) kettlebell deadlift, top position: standing tall, hips fully extended, glutes squeezed, no backward lean. Left foot flat on the floor carrying most of the weight, left knee straight but not locked. Right foot placed about half a foot-length behind the left heel, resting only on the ball of the foot with the heel lifted, right knee slightly bent – it is only a kickstand for balance. Right arm straight and relaxed, right hand holding the kettlebell handle, kettlebell hanging beside the front of the right thigh. Left arm relaxed at the side. Shoulders packed, eyes straight ahead.
+```
+
+`kickstand-deadlift-2.webp`
+```text
+Same character and style. Side view, facing right, same camera position and scale as the previous image. Kickstand (B-stance) kettlebell deadlift, bottom position: hip hinge over the left leg, hips pushed back, left knee softly bent, left shin nearly vertical, left foot flat. Right foot stays behind on the ball of the foot with the heel lifted, right knee bent, only lightly supporting. Back flat and neutral, torso about 45 degrees to the floor, hips level and square to the floor. Right arm straight, the kettlebell hangs from the right hand just below the knee, close to the left shin. Shoulders packed, neck neutral, eyes looking at the floor about 1–2 meters ahead.
+```
+
+---
+
+### Rack-Tragen – `rack-carry`
+
+**Technik:** Kettlebell in der rechten Rack-Position: auf dem Unterarm, Ellbogen am Rumpf, Handgelenk gerade.
+Aufrecht, Rippen unten, **nicht** nach hinten oder zur Seite lehnen; kleine, ruhige Schritte.
+
+`rack-carry-1.webp`
+```text
+Same character and style. Side view, facing right. Kettlebell rack carry, standing: standing tall, feet hip-width, ribs down, no backward lean. Kettlebell in the right-hand rack position: hand through the handle, wrist straight, bell resting on the outside of the forearm against the chest, right elbow tucked down close to the ribs. Left arm relaxed at the side. Shoulders level and packed, eyes straight ahead.
+```
+
+`rack-carry-2.webp`
+```text
+Same character and style. Side view, facing right, same camera position and scale as the previous image. Kettlebell rack carry, walking: mid-step with a short, calm stride – left foot forward, right foot behind pushing off. Kettlebell steady in the right-hand rack position: wrist straight, bell on the outside of the forearm against the chest, elbow tucked to the ribs. Torso tall and vertical, ribs down, no lean backwards or to the side. Left arm swings naturally slightly forward. Eyes straight ahead.
+```
+
+---
+
+### Überkopf-Tragen – `overhead-carry`
+
+**Technik:** Lockout über Kopf: Arm senkrecht, Bizeps am Ohr, Handgelenk gerade, Kettlebell auf der
+Unterarm-Rückseite über der Schulter. Rippen unten, **kein** Hohlkreuz. Kettlebell vollständig im Bild.
+
+`overhead-carry-1.webp`
+```text
+Same character and style. Side view, facing right. Kettlebell overhead carry, standing: standing tall, feet hip-width, ribs down, glutes and abs tight, no arched back. Right arm straight and vertical directly over the shoulder, biceps next to the ear, wrist straight, kettlebell resting on the back of the forearm, fist pointing to the ceiling. Left arm relaxed at the side. Eyes straight ahead. Kettlebell fully visible, not cut off at the top.
+```
+
+`overhead-carry-2.webp`
+```text
+Same character and style. Side view, facing right, same camera position and scale as the previous image. Kettlebell overhead carry, walking: mid-step with a short, calm stride – left foot forward, right foot behind pushing off. Right arm stays straight and vertical over the shoulder, biceps next to the ear, wrist straight, kettlebell on the back of the forearm, not drifting forward. Torso tall, ribs down, no arched back. Left arm swings naturally slightly forward. Eyes straight ahead. Kettlebell fully visible, not cut off at the top.
+```
+
+---
+
+### Halber Get-up – `half-getup` (3 Bilder)
+
+**Technik:** Erste Hälfte des Turkish Get-up. Arm mit der Kettlebell senkrecht und gestreckt, Handgelenk
+gerade, Schulter gepackt, Blick zur Kettlebell. Bild 1 und 2 wie `getup-2` und `getup-3`, Bild 3 zeigt
+die hochgestemmte Hüfte. Bodenpositionen leicht von oben, gleicher Bildausschnitt in allen drei Bildern.
+
+`half-getup-1.webp`
+```text
+Same character and style. Side view from slightly above, head on the left, body extended to the right. Half Turkish get-up, start – lying: character lies on their back. Right arm fully straight and vertical, pointing at the ceiling, hand gripping the handle, wrist straight, kettlebell resting on the back of the forearm above the right shoulder. Right knee bent, right foot flat on the floor. Left leg straight on the floor at about 45 degrees out; left arm straight on the floor at about 45 degrees from the body, palm down. Eyes looking at the kettlebell.
+```
+
+`half-getup-2.webp`
+```text
+Same character and style. Side view from slightly above, head on the left, body extended to the right, same camera position and scale as the previous image. Half Turkish get-up, seated on the hand: torso raised to about 60 degrees, supported on the straight left arm, left palm flat on the floor behind and to the side of the hips. Right knee bent with right foot flat, left leg straight on the floor. Right arm remains fully straight and vertical, kettlebell overhead above the right shoulder, wrist straight. Chest open, shoulders packed, left shoulder away from the ear. Eyes looking up at the kettlebell.
+```
+
+`half-getup-3.webp`
+```text
+Same character and style. Side view from slightly above, head on the left, body extended to the right, same camera position and scale as the previous images. Half Turkish get-up, high bridge: supported on the straight left arm (left palm flat on the floor under the left shoulder) and on the right foot, hips lifted high so that the left shoulder, the hips and the straight left leg form one line, glutes squeezed. Right knee bent, right foot flat, pressing through the heel. Left leg straight, left heel on the floor. Right arm fully straight and vertical, kettlebell overhead above the right shoulder, wrist straight. Shoulders packed, eyes looking up at the kettlebell.
+```
+
+---
+
+### Bulgarische Kniebeuge – `bulgarian-split-squat`
+
+**Technik:** Hinterer Fuß mit dem Spann auf einer **stabilen, niedrigen Unterlage** (schlichte hellgraue Box
+oder Stufe, etwa kniehoch, ohne Textur und ohne Möbel-Details). Kettlebell im Goblet-Griff vor der Brust.
+Vorderer Fuß flach, Knie über dem Fuß, Oberkörper aufrecht bis leicht nach vorne geneigt.
+
+`bulgarian-split-squat-1.webp`
+```text
+Same character and style. Side view, facing right. Kettlebell Bulgarian split squat, top position: right foot flat on the floor in front, right knee almost straight. Left leg reaching back, the top (instep) of the left foot resting on a plain, sturdy light-grey box about knee height behind the character, no texture. Torso tall, hips square, ribs down. Kettlebell held in the goblet position: both hands on the horns, close to the chest, elbows pointing down. Eyes straight ahead. Box and whole body fully visible.
+```
+
+`bulgarian-split-squat-2.webp`
+```text
+Same character and style. Side view, facing right, same camera position, scale and box as the previous image. Kettlebell Bulgarian split squat, bottom position: right foot flat on the floor, right knee bent about 90 degrees and stacked over the mid-foot, heel down. Left knee bent and lowered to just above the floor, the instep of the left foot still on the box behind. Torso slightly inclined forward with a neutral back, hips square. Kettlebell held in the goblet position close to the chest, elbows pointing down. Eyes looking slightly ahead and down.
+```
+
+---
+
 ## 3b. Körpergewicht-Plan (ohne Kettlebell)
 
 Gleiche Figur, gleicher Stil, gleicher Hintergrund wie oben – aber **ohne Kettlebell**.
@@ -1084,7 +1200,13 @@ Status: ✅ = in der App eingebaut, ☐ = fehlt noch.
 | Dead Bug (`dead-bug`) | `dead-bug-1.webp`, `dead-bug-2.webp` | ✅ |
 | Halbkniender Press (`half-kneeling-press`) | `half-kneeling-press-1.webp`, `half-kneeling-press-2.webp` | ✅ |
 | Around the World (`around-the-world`) | `around-the-world-1.webp`, `around-the-world-2.webp` | ✅ |
-| **Gesamt: 29 Übungen** | **62 Bilder** | **62 von 62 erledigt** |
+| Dead-Stop-Swing (`dead-stop-swing`) | `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp` | ☐ |
+| Kickstand-Kreuzheben (`kickstand-deadlift`) | `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp` | ☐ |
+| Rack-Tragen (`rack-carry`) | `rack-carry-1.webp`, `rack-carry-2.webp` | ☐ |
+| Überkopf-Tragen (`overhead-carry`) | `overhead-carry-1.webp`, `overhead-carry-2.webp` | ☐ |
+| Halber Get-up (`half-getup`) | `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` | ☐ |
+| Bulgarische Kniebeuge (`bulgarian-split-squat`) | `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` | ☐ |
+| **Gesamt: 35 Übungen** | **76 Bilder** | **62 von 76 erledigt** |
 
 **Körpergewicht-Plan** (Bild-Schlüssel je Stufe, siehe Abschnitt 3b):
 
@@ -1131,7 +1253,8 @@ Status: ✅ = in der App eingebaut, ☐ = fehlt noch.
 Am meisten bringen zuerst die Übungen, die im **Grundlagen-Plan** und im Aufwärmen bzw. Cool-down
 vorkommen – die sieht man in den ersten Wochen ständig:
 
-1. **Grundlagen-Plan:** `deadlift`, `goblet-squat`, `swing`, `getup`, `row`, `floor-press`, `suitcase-carry`
+1. **Grundlagen-Plan:** `deadlift`, `goblet-squat`, `swing`, `getup`, `row`, `floor-press`, `suitcase-carry`,
+   dazu die Lernstufen aus Woche 1–2: `dead-stop-swing`, `half-getup`
 2. **Aufwärmen / Cool-down:** `cat-cow`, `worlds-greatest-stretch`, `halo`, `hip-flexor-stretch`
 3. Danach der Rest (Kraft- und Fortgeschrittenen-Übungen): `one-arm-swing`, `clean`, `press`,
    `push-press`, `front-squat`, `snatch`, `reverse-lunge`, `single-leg-deadlift`, `windmill`,
