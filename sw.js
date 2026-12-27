@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v22';
+const VERSION = 'kb-coach-v23';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -133,6 +133,20 @@ const APP_FILES = [
   './img/exercises/split-squat-wall-pack-2.webp',
   './img/exercises/split-squat-skater-1.webp',
   './img/exercises/split-squat-skater-2.webp',
+  './img/exercises/backpack-row-one-arm-1.webp',
+  './img/exercises/backpack-row-one-arm-2.webp',
+  './img/exercises/bridge-1.webp',
+  './img/exercises/bridge-2.webp',
+  './img/exercises/bridge-single-1.webp',
+  './img/exercises/bridge-single-2.webp',
+  './img/exercises/bridge-single-pack-1.webp',
+  './img/exercises/bridge-single-pack-2.webp',
+  './img/exercises/pike-pushup-raised-1.webp',
+  './img/exercises/pike-pushup-raised-2.webp',
+  './img/exercises/pike-pushup-wall-1.webp',
+  './img/exercises/pike-pushup-wall-2.webp',
+  './img/exercises/back-extension-superman-1.webp',
+  './img/exercises/back-extension-superman-2.webp',
 ];
 
 self.addEventListener('install', (event) => {

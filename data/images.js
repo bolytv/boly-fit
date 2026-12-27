@@ -55,4 +55,11 @@ export const IMAGES = {
   'split-squat-wall': 2,
   'split-squat-wall-pack': 2,
   'split-squat-skater': 2,
+  'backpack-row-one-arm': 2,
+  'bridge': 2,
+  'bridge-single': 2,
+  'bridge-single-pack': 2,
+  'pike-pushup-raised': 2,
+  'pike-pushup-wall': 2,
+  'back-extension-superman': 2,
 };
