@@ -1,10 +1,10 @@
 // Der Trainer: führt Schritt für Schritt durch das Workout.
-import { EX } from '../data/exercises.js';
-import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor } from './workout.js';
+import { EX, EASIER } from '../data/exercises.js';
+import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf } from './workout.js';
 import { visualHtml, startVisuals } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
-import { get, update, exState, bells, programProgress, saveLive, clearLive } from './store.js';
+import { get, update, exState, bells, nextBell, programProgress, saveLive, clearLive } from './store.js';
 import { newRecords } from './stats.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -48,6 +48,8 @@ export function startWorkout({ program, workout, mode = {}, onExit, ref = null, 
     halfSaid: false, // Halbzeit des Workouts angesagt
     ref, // Einheit und Planwoche, für den Zwischenstand
     begun: new Date().toISOString(), // Startzeit (für „Training von 18:05 fortsetzen“)
+    pain: [], // Beschwerden („Tut weh“): [{ ex, act: 'skip' | 'easier', from, alt?, level? }] in dieser Reihenfolge
+    asked: new Set(), // Übungen, bei denen die Nachfrage „Letztes Mal hat es wehgetan“ schon kam
   };
   if (resume) restore(resume);
   coach.unlock();
@@ -55,7 +57,8 @@ export function startWorkout({ program, workout, mode = {}, onExit, ref = null, 
   document.body.classList.add('in-workout');
   const root = $('#player');
   root.hidden = false;
-  root.innerHTML = '<div class="pl-inner"></div>';
+  // Bildschirmleser: Phasen- und Satzwechsel ruhig ansagen (nicht jede Sekunde)
+  root.innerHTML = '<div class="pl-inner"></div><p class="sr-only" id="pl-live" aria-live="polite"></p>';
   const title = workout.name.replace(/^[A-Z] – /, '');
   W.greeting = resume
     ? vary('welcomeBack', ['Weiter geht\'s.', 'Da bist du wieder. Weiter geht\'s.'])
@@ -80,6 +83,8 @@ function restore(r) {
   W.levels = { ...r.levels };
   W.rampWeights = { ...r.rampWeights };
   W.warmWeight = r.warmWeight;
+  W.asked = new Set(r.asked);
+  if (same) r.pain.forEach(applyPain); // Auslassen bzw. leichtere Variante wieder anwenden
 }
 
 /** Zwischenstand ablegen (nach jedem Schritt bzw. Satz). end: Abschluss-Bildschirm erreicht. */
@@ -90,6 +95,7 @@ function snapshot(end = W?.finished ?? null) {
     mode: W.mode, begun: W.begun, elapsed: Math.round((Date.now() - W.startedAt) / 1000),
     i: end ? W.steps.length : W.i, n: W.steps.length,
     done: W.done, weights: W.weights, levels: W.levels, rampWeights: W.rampWeights, warmWeight: W.warmWeight,
+    pain: W.pain, asked: [...W.asked],
     ...(end ? { end } : {}),
   });
 }
@@ -108,6 +114,7 @@ const modeTag = () => [W.mode.short && 'Kurzfassung', W.mode.deload && 'Entlastu
 
 /** Stufe eines Schritts (Stufen-Übungen); im Training gewählte Stufe gilt nicht für feste Stufen. */
 function stepLevel(s) {
+  if (s.painLevel !== undefined) return s.painLevel; // leichtere Stufe wegen Beschwerden
   if (s.level === null || s.level === undefined) return null;
   return s.fixedLevel ? s.level : (W.levels[s.ex] ?? s.level);
 }
@@ -130,9 +137,35 @@ function exitWorkout() {
 }
 
 function nextWorkStep(from) {
-  for (let j = from; j < W.steps.length; j++) if (W.steps[j].kind === 'work') return W.steps[j];
+  for (let j = from; j < W.steps.length; j++) if (W.steps[j].kind === 'work' && !W.steps[j].omit) return W.steps[j];
   return null;
 }
+
+/**
+ * Nächster Schritt nach cur, ausgelassene Übungen übersprungen. Liegen dazwischen ausgelassene Sätze,
+ * bleibt nach einem erledigten Satz genau eine Pause (die längste dazwischen, z. B. die Rundenpause im
+ * Supersatz); nach einem ausgelassenen Satz geht es ohne Pause weiter (der Übergang vor einer
+ * Zeitübung bleibt). Ohne Auslassungen ist das einfach cur + 1. Am Ende: steps.length (Abschluss).
+ */
+function resolveFrom(cur) {
+  const S = W.steps;
+  const kept = (j) => S[j].kind === 'work' && !S[j].omit;
+  let k = cur + 1;
+  while (k < S.length && !kept(k)) k++;
+  if (k >= S.length) return S.length;
+  const between = [];
+  for (let j = cur + 1; j < k; j++) between.push(j);
+  if (!between.some((j) => S[j].kind === 'work')) return cur + 1;
+  const prep = S[k - 1].kind === 'rest' && S[k - 1].prep ? k - 1 : -1;
+  if (cur >= 0 && kept(cur)) {
+    const rests = between.filter((j) => S[j].kind === 'rest' && !S[j].prep);
+    if (rests.length) return rests.reduce((a, b) => (S[b].seconds > S[a].seconds ? b : a));
+  }
+  return prep >= 0 ? prep : k;
+}
+
+/** Weiter zum nächsten Schritt (ausgelassene Übungen übersprungen). */
+const advance = (opts) => enterStep(resolveFrom(W.i), opts);
 
 // ---------------- Ansagen ----------------
 // Kurz, locker, abwechslungsreich – wie ein Coach neben dir. Varianten werden zufällig gewählt,
@@ -146,7 +179,7 @@ const ORD = ['', 'erster', 'zweiter', 'dritter', 'vierter', 'fünfter', 'sechste
 const PRAISE = ['Stark.', 'Sauber gemacht.', 'Sehr gut.', 'Richtig gut.', 'Schön sauber.', 'Gut gemacht.'];
 
 function prevWorkStep(from) {
-  for (let j = from; j >= 0; j--) if (W.steps[j].kind === 'work') return W.steps[j];
+  for (let j = from; j >= 0; j--) if (W.steps[j].kind === 'work' && !W.steps[j].omit) return W.steps[j];
   return null;
 }
 
@@ -543,6 +576,16 @@ function enterStep(i, { afterBeep = false } = {}) {
   if (i >= W.steps.length) return finish();
   W.i = i;
   const s = W.steps[i];
+  // Letztes Mal hat diese Übung wehgetan: vor dem Start kurz nachfragen (einmal je Training)
+  const t = s.kind === 'work' ? s : s.prep ? nextWorkStep(i + 1) : null;
+  if (t && painable(t) && !t.orig && !W.asked.has(t.ex) && hurtLastTime(t.ex)) {
+    W.asked.add(t.ex);
+    W.paused = true;
+    W.pausedLeft = (s.seconds || 0) * 1000;
+    render();
+    snapshot();
+    return askPain(t, i);
+  }
   W.paused = false;
   W.lastSpoken10 = false;
   W.prevHalf = W.halfDone;
@@ -554,11 +597,27 @@ function enterStep(i, { afterBeep = false } = {}) {
   }
   render();
   $('#player').scrollTop = 0;
+  liveTxt(s);
   snapshot();
   // nach dem Schluss-Signal kurz warten, damit Ton und Ansage sich nicht überlagern
   if (afterBeep) setTimeout(() => W && W.i === i && announce(s), 450);
   else announce(s);
   if (s.kind === 'work') coach.vibrate(120);
+}
+
+/** Kurzer Text für Bildschirmleser beim Schrittwechsel. */
+function liveTxt(s) {
+  const el = $('#pl-live');
+  if (!el) return;
+  let t;
+  if (s.prep) t = `Gleich: ${X(nextWorkStep(W.i + 1)).name}`;
+  else if (s.kind === 'rest') t = `Pause, ${fmtSec(s.seconds)} Minuten`;
+  else {
+    const meta = s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo} von ${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '');
+    const what = s.mode === 'time' ? `${s.seconds} Sekunden` : `${s.reps} Wiederholungen${s.perSide ? ' pro Seite' : ''}`;
+    t = `${meta ? `${meta}: ` : ''}${X(s).name}, ${what}${s.side ? `, ${s.side === 'links' ? 'linke' : 'rechte'} Seite` : ''}`;
+  }
+  el.textContent = t;
 }
 
 function onTick() {
@@ -583,7 +642,7 @@ function onTick() {
     coach.beep({ freq: 990, ms: 350 });
     coach.vibrate([150, 80, 150]);
     if (s.kind === 'work' && s.mode === 'time') W.done[W.i] = s.reps ?? 1;
-    enterStep(W.i + 1, { afterBeep: true });
+    advance({ afterBeep: true });
   }
 }
 
@@ -660,6 +719,7 @@ function render() {
     const variant = s.section === 'Training' && !s.rampBlock && vb?.ex && atTop(vb) ? variantFor(s.ex) : null;
     const nav = `<div class="pl-row small">
           <button class="link" data-act="prev">‹ Zurück</button>
+          ${painable(s) ? '<button class="link" data-act="pain">Tut weh</button>' : ''}
           <button class="link" data-act="skip">Überspringen ›</button>
         </div>`;
     body = `
@@ -760,7 +820,8 @@ function onClick(e) {
     case 'done':
       W.done[W.i] = W.done[W.i] ?? s.reps;
       coach.beep({ freq: 880, ms: 100 });
-      enterStep(W.i + 1);
+      if (needsWeightCheck(s)) weightCheck(s);
+      else advance();
       break;
     case 'plus':
     case 'minus': {
@@ -772,18 +833,21 @@ function onClick(e) {
     }
     case 'next':
       if (s.kind === 'work' && s.mode === 'time') W.done[W.i] = s.reps ?? 1;
-      enterStep(W.i + 1);
+      advance();
       break;
     case 'skip':
       delete W.done[W.i];
-      enterStep(W.i + 1);
+      advance();
       break;
     case 'prev': {
       let j = W.i - 1;
-      while (j > 0 && W.steps[j].kind === 'rest') j--;
+      while (j > 0 && (W.steps[j].kind === 'rest' || W.steps[j].omit)) j--;
       enterStep(Math.max(0, j));
       break;
     }
+    case 'pain':
+      painSheet(s);
+      break;
     case 'pause':
       togglePause();
       break;
@@ -849,6 +913,173 @@ function chooseLevel(s) {
   };
 }
 
+// ---------------- Beschwerden („Tut weh“) ----------------
+
+/** Kann ein Schritt als „Tut weh“ markiert werden? Übungen im Haupttraining und der Aufwärmsatz. */
+const painable = (s) => s.kind === 'work' && (s.section === 'Training' || s.warmupSet);
+
+/** Hat diese Übung beim letzten Training mit ihr wehgetan? (Verlauf: neuestes zuerst) */
+function hurtLastTime(exId) {
+  for (const h of get().history) {
+    const pain = h.pain?.includes(exId);
+    if (pain || h.entries.some((en) => en.ex === exId && !en.part)) return !!pain;
+  }
+  return false;
+}
+
+/** Leichtere Variante: { level, name } (Stufe tiefer) bzw. { alt, name } (andere Übung) oder null. */
+function easierFor(s) {
+  if (s.orig) return null; // schon die leichtere Übung
+  const id = s.ex;
+  if (EX[id].levels) {
+    // Aufwärmsatz: er liegt eine Stufe tiefer, maßgeblich ist die Stufe im Haupttraining
+    const lv = s.warmupSet ? (W.levels[id] ?? levelOf(id)) : stepLevel(s);
+    return lv > 0 ? { level: lv - 1, name: exAt(id, lv - 1).name } : null;
+  }
+  const alt = EASIER[id];
+  return alt && EX[alt] ? { alt, name: EX[alt].name } : null;
+}
+
+/**
+ * Beschwerde anwenden, ab Schritt p.from für alle Sätze der Übung (Haupttraining und Aufwärmsatz):
+ * skip = auslassen, easier = leichtere Stufe (level) bzw. leichtere Übung (alt). Ersetzte Sätze merken
+ * sich die ursprüngliche Übung in orig – sie zählen im Verlauf, aber nicht für Bewertung und Steigerung.
+ */
+function applyPain(p) {
+  if (!W.pain.includes(p)) W.pain.push(p);
+  W.steps.forEach((s, j) => {
+    if (j < p.from || !painable(s) || (s.orig ?? s.ex) !== p.ex) return;
+    if (p.act === 'skip') { s.omit = true; return; }
+    if (p.level !== undefined) {
+      if (s.fixedLevel && !s.warmupSet) return;
+      s.painLevel = s.warmupSet ? Math.max(0, p.level - 1) : p.level;
+      if (s.mode === 'reps') s.perSide = !!exAt(p.ex, s.painLevel).unilateral;
+      return;
+    }
+    const alt = EX[p.alt];
+    Object.assign(s, { orig: p.ex, ex: p.alt, note: undefined, ramp: undefined, rampBlock: undefined, level: null, fixedLevel: false });
+    if (!s.warmupSet) s.weight = alt.load === 'none' ? 0 : exState(p.alt).weight;
+    if (s.mode === 'reps') s.perSide = !!alt.unilateral;
+    if (s.side && !alt.unilateral) s.side = null;
+  });
+}
+
+/** Übungen mit Beschwerden in diesem Training (ursprüngliche IDs). */
+const painIds = () => new Set(W.pain.map((p) => p.ex));
+
+/** Kleines Blatt: Countdown anhalten, Auswahl zeigen, danach weiter. */
+function sheet(html, onPick, { pause = true } = {}) {
+  const s = W.steps[W.i];
+  const timed = s.kind === 'rest' || s.mode === 'time';
+  const wasPaused = W.paused;
+  if (pause && timed && !W.paused) { W.pausedLeft = W.endAt - Date.now(); W.paused = true; coach.stopSpeech(); }
+  const dlg = document.createElement('div');
+  dlg.className = 'sheet';
+  dlg.innerHTML = `<div class="sheet-card ask" role="dialog" aria-modal="true" aria-labelledby="ask-title">${html}</div>`;
+  document.body.appendChild(dlg);
+  dlg.querySelector('button')?.focus();
+  const resume = () => { if (pause && timed && !wasPaused && W && W.paused) { W.endAt = Date.now() + W.pausedLeft; W.paused = false; } };
+  dlg.onclick = (e) => {
+    const b = e.target.closest('[data-q]');
+    if (!b && e.target !== dlg) return;
+    if (b?.disabled) return;
+    dlg.remove();
+    const q = b ? b.dataset.q : '';
+    if (!q) resume();
+    onPick(q, resume);
+  };
+}
+
+/** „Tut weh“ im Trainer: Hinweis, Übung auslassen oder leichtere Variante. */
+function painSheet(s) {
+  const ez = easierFor(s);
+  const id = s.orig ?? s.ex;
+  sheet(`<h3 id="ask-title">Tut weh?</h3>
+    <p class="ask-warn">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel: aufhören.</p>
+    <div class="ask-list">
+      <button class="btn" data-q="skip">Übung für heute auslassen</button>
+      ${ez ? `<button class="btn" data-q="easier">Leichtere Variante: ${ez.name}</button>` : ''}
+      <button class="btn ghost" data-q="end">Training beenden</button>
+    </div>
+    <button class="link" data-q="">Abbrechen</button>`, (q) => {
+    if (!q) return;
+    if (q === 'skip' || q === 'end') {
+      applyPain({ ex: id, act: 'skip', from: W.i });
+      delete W.done[W.i];
+      coach.stopSpeech();
+      if (q === 'end') return finish(true);
+      coach.say('Okay, die Übung lassen wir heute weg.', { interrupt: true });
+      return advance();
+    }
+    applyPain({ ex: id, act: 'easier', from: W.i, ...(ez.level !== undefined ? { level: ez.level } : { alt: ez.alt }) });
+    W.greeting = 'Okay, wir nehmen die leichtere Variante.';
+    enterStep(W.i);
+  });
+}
+
+/** Vor einer Übung, die letztes Mal wehgetan hat: „wieder normal · leichtere Variante · auslassen“. */
+function askPain(t, i) {
+  const ez = easierFor(t);
+  coach.say('Letztes Mal hat es wehgetan. Wie machen wir heute weiter?', { interrupt: true });
+  sheet(`<h3 id="ask-title">Letztes Mal hat es wehgetan</h3>
+    <p class="muted small">${X(t).name}</p>
+    <div class="ask-list">
+      <button class="btn" data-q="ok">Wieder normal</button>
+      ${ez ? `<button class="btn" data-q="easier">Leichtere Variante: ${ez.name}</button>` : ''}
+      <button class="btn" data-q="skip">Auslassen</button>
+    </div>`, (q) => {
+    if (q === 'skip') {
+      applyPain({ ex: t.ex, act: 'skip', from: i });
+      return enterStep(resolveFrom(i));
+    }
+    if (q === 'easier') applyPain({ ex: t.ex, act: 'easier', from: i, ...(ez.level !== undefined ? { level: ez.level } : { alt: ez.alt }) });
+    enterStep(i);
+  }, { pause: false });
+}
+
+// ---------------- Startgewicht prüfen ----------------
+
+/**
+ * Nach dem allerersten Satz einer Kettlebell-Hauptübung (noch nie im Verlauf, noch nicht geprüft):
+ * „Gewicht passt? passt · zu leicht · zu schwer“. Nur bei Sätzen mit Kettlebell, mehreren Sätzen und
+ * ohne Zwischenstufe.
+ */
+function needsWeightCheck(s) {
+  if (s.kind !== 'work' || s.section !== 'Training' || s.mode !== 'reps' || s.warmupSet || s.orig || s.bw || s.ramp || s.rampBlock) return false;
+  if (s.setNo !== 1 || s.setTotal < 2 || (s.blk ?? W.blocks[s.bi])?.type !== 'sets') return false;
+  const ex = EX[s.ex];
+  if (ex.load === 'none' || ex.levels || !stepWeight(s) || exState(s.ex).checked) return false;
+  return !get().history.some((h) => h.entries.some((en) => en.ex === s.ex && en.sets?.length));
+}
+
+function weightCheck(s) {
+  const w = stepWeight(s);
+  const up = nextBell(w, 1);
+  const down = nextBell(w, -1);
+  coach.say('Passt das Gewicht?', { interrupt: true });
+  sheet(`<h3 id="ask-title">Gewicht passt?</h3>
+    <p class="muted small">${EX[s.ex].name} mit ${kg(w)}</p>
+    <div class="seg">
+      <button data-q="ok" class="on">passt</button>
+      <button data-q="up" ${up ? '' : 'disabled aria-disabled="true"'}>zu leicht</button>
+      <button data-q="down" ${down ? '' : 'disabled aria-disabled="true"'}>zu schwer</button>
+    </div>
+    <p class="muted small">Gilt für die restlichen Sätze und künftig. ${up ? '' : 'Eine schwerere Kettlebell hast du nicht eingetragen. '}${down ? '' : 'Eine leichtere Kettlebell hast du nicht eingetragen.'}</p>`, (q) => {
+    const nw = q === 'up' ? up : q === 'down' ? down : null;
+    update(() => {
+      const st = exState(s.ex);
+      st.checked = true;
+      if (nw) { st.weight = nw; delete st.ramp; }
+    });
+    if (nw) {
+      W.weights[s.ex] = nw;
+      W.lastWeight = null;
+      coach.say(`Okay, ab jetzt ${coach.weightPhrase(nw)}.`, { interrupt: true });
+    }
+    advance();
+  }, { pause: false });
+}
+
 // ---------------- Abschluss ----------------
 
 /**
@@ -867,7 +1098,7 @@ function collectResults() {
     // Aufwärmsatz zählt nicht für Verlauf, Volumen und Steigerung
     if (s.kind !== 'work' || s.warmupSet || W.done[idx] === undefined) return;
     const key = keyOf(s);
-    if (!byBlock.has(key)) byBlock.set(key, { block: s.blk ?? W.blocks[s.bi], ex: s.ex, weight: stepWeight(s), level: stepLevel(s), done: [], targets: [], target: s.target ?? s.reps, perSide: s.perSide, mode: s.mode, seconds: 0, ramp: !!s.ramp, planned: planned.get(key) ?? 0 });
+    if (!byBlock.has(key)) byBlock.set(key, { block: s.blk ?? W.blocks[s.bi], ex: s.ex, weight: stepWeight(s), level: stepLevel(s), done: [], targets: [], target: s.target ?? s.reps, perSide: s.perSide, mode: s.mode, seconds: 0, ramp: !!s.ramp, planned: planned.get(key) ?? 0, sub: !!s.orig });
     const r = byBlock.get(key);
     if (s.mode === 'reps' || s.emom) { r.done.push(W.done[idx]); r.targets.push(s.target ?? s.reps); }
     if (s.mode === 'time') r.seconds += s.seconds;
@@ -883,8 +1114,10 @@ function finish(early = false) {
   W.finished = early ? 'early' : 'done';
   snapshot();
   const results = collectResults();
-  // Bewertet werden nur Hauptübungen (nicht Aufwärmen oder Cool-down)
-  const rateable = results.filter((r) => PROGRESSIVE.includes(r.block.type) && isMain(r));
+  const pained = painIds();
+  // Bewertet werden nur Hauptübungen (nicht Aufwärmen oder Cool-down). Übungen mit Beschwerden und
+  // Ersatzübungen (leichtere Variante) bekommen keine Bewertung und keine Steigerung.
+  const rateable = results.filter((r) => PROGRESSIVE.includes(r.block.type) && isMain(r) && !r.sub && !pained.has(r.ex));
   const mainCount = new Set(results.filter(isMain).map((r) => r.ex)).size;
   const duration = Math.round((Date.now() - W.startedAt) / 1000);
   coach.beep({ freq: 990, ms: 200, times: 3 });
@@ -911,11 +1144,15 @@ function finish(early = false) {
     }
   }
   const short = W.mode.short, deload = W.mode.deload;
+  const live = $('#pl-live');
+  if (live) live.textContent = early ? 'Training beendet' : 'Training geschafft';
   // Neue Bestwerte (höchstens 2), aus dem geprüften Verlauf berechnet
   const records = newRecords(results);
   const recTxt = records.length ? vary('record', ['Und ein neuer Bestwert, Glückwunsch!', 'Neuer Bestwert – stark!', 'Das war ein neuer Bestwert. Glückwunsch!']) : '';
   // Abschluss-Ansage nach den Schluss-Tönen
-  setTimeout(() => W && coach.say([bye, recTxt, uniq.length && !early ? 'Sag mir noch kurz, wie schwer es war.' : ''].filter(Boolean).join(' '), { interrupt: true }), 700);
+  setTimeout(() => W && coach.say([bye, recTxt, uniq.length && !early ? 'Sag mir noch kurz, wie es insgesamt war.' : ''].filter(Boolean).join(' '), { interrupt: true }), 700);
+  const painNames = [...pained].map((id) => EX[id].name);
+  const RATE = [['leicht', 'leicht'], ['gut', 'gut'], ['schwer', 'schwer'], ['weh', 'tut weh']];
 
   root.innerHTML = `
     <header class="pl-head"><span></span><div class="pl-title"><small>Geschafft</small><span>${W.workout.name}</span></div><span></span></header>
@@ -925,13 +1162,20 @@ function finish(early = false) {
       <p class="muted">${modeTag() ? `${modeTag()} · ` : ''}Dauer ${fmt(duration)}${mainCount ? ` · ${mainCount} ${mainCount === 1 ? 'Übung' : 'Übungen'}` : ''}</p>
       ${records.map((x) => `<p class="record">${recordTxt(x)}</p>`).join('')}
       ${lastUnit(early, results) ? `<p class="muted small">Das war die letzte Einheit von „${W.program.short}“. Nach dem Speichern siehst du unter Heute deine Bilanz.</p>` : ''}
-      ${uniq.length ? `<h3>Wie schwer war es?</h3>
-      <p class="muted small">Daraus berechnet der Trainer dein nächstes Ziel. Im letzten Satz wären noch sauber gegangen: <b>leicht</b> 4 oder mehr Wdh. · <b>gut</b> 2–3 Wdh. · <b>schwer</b> höchstens 1, die Technik hat gelitten oder es hat wehgetan.</p>
-      <div class="rate-list">${uniq.map((r) => `
+      ${painNames.length ? `<p class="muted small pain-note">Beschwerden: ${painNames.join(', ')} – keine Steigerung. Beim nächsten Mal fragt der Trainer kurz nach.</p>` : ''}
+      ${uniq.length ? `<h3>Wie war's insgesamt?</h3>
+      <p class="muted small">Daraus berechnet der Trainer dein nächstes Ziel. Im letzten Satz wären noch sauber gegangen: <b>leicht</b> 4 oder mehr Wdh. · <b>gut</b> 2–3 Wdh. · <b>schwer</b> höchstens 1 oder die Technik hat gelitten.</p>
+      <div class="check-row rate-all">
+        <div class="seg" id="overall" role="group" aria-label="Gesamtbewertung">${RATE.slice(0, 3).map(([k, t]) => `<button data-o="${k}" class="${k === 'gut' ? 'on' : ''}" aria-pressed="${k === 'gut'}">${t}</button>`).join('')}</div>
+        <button class="chip" id="hurt" aria-pressed="false">hat wehgetan</button>
+      </div>
+      ${uniq.length > 1 ? '<button class="link" id="each" aria-expanded="false" aria-controls="rate-list">Einzeln anpassen</button>' : ''}
+      <p class="muted small" id="hurt-hint" hidden>Was hat wehgetan? Tippe bei den Übungen, die in Ordnung waren, auf leicht, gut oder schwer.</p>
+      <div class="rate-list" id="rate-list" hidden>${uniq.map((r) => `
         <div class="rate" data-ex="${r.ex}">
           <div><b>${EX[r.ex].name}</b><br><small>${r.block.type === 'ladder' ? `${Math.floor(r.done.length / r.block.rungs.length)} Leitern` : `${r.done.join(' · ')} Wdh.`} · ${r.level !== null ? `Stufe ${r.level + 1}` : r.heavyDone ? `${kg(r.heavyWeight)} / ${kg(r.weight)}` : kg(r.weight)}</small></div>
-          <div class="seg">
-            <button data-r="leicht">leicht</button><button data-r="gut" class="on">gut</button><button data-r="schwer">schwer</button>
+          <div class="seg four" role="group" aria-label="Bewertung ${EX[r.ex].name}">
+            ${RATE.map(([k, t]) => `<button data-r="${k}" class="${k === 'gut' ? 'on' : ''}" aria-pressed="${k === 'gut'}">${t}</button>`).join('')}
           </div>
         </div>`).join('')}</div>` : ''}
       <div id="sugg"></div>
@@ -939,8 +1183,32 @@ function finish(early = false) {
       <button class="link" data-act="discard">Nicht speichern</button>
     </div>`;
 
+  // Gesamtbewertung: gilt für alle Hauptübungen; „Einzeln anpassen“ klappt die Liste auf.
+  // „hat wehgetan“ markiert erst alle Übungen und öffnet die Liste, damit man die übrigen zurückstellen kann.
+  let overall = 'gut';
+  let hurt = false;
+  const list = $('#rate-list', root);
+  const sync = () => {
+    root.querySelectorAll('.rate').forEach((row) => row.querySelectorAll('[data-r]').forEach((b) => {
+      const on = ratings[row.dataset.ex] === b.dataset.r;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }));
+    root.querySelectorAll('[data-o]').forEach((b) => { const on = !hurt && b.dataset.o === overall; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const hb = $('#hurt', root);
+    if (hb) { hb.classList.toggle('on', hurt); hb.setAttribute('aria-pressed', String(hurt)); }
+    const hint = $('#hurt-hint', root);
+    if (hint) hint.hidden = !(hurt && uniq.length > 1);
+  };
+  const openList = (open) => {
+    if (!list || uniq.length < 2) return;
+    list.hidden = !open;
+    $('#each', root)?.setAttribute('aria-expanded', String(open));
+  };
+
   const renderSugg = () => {
-    const res = uniq.map((r) => ({ ...r, rating: ratings[r.ex], incomplete: r.done.length < r.planned }));
+    // „tut weh“: keine Steigerung, kein Fehlversuch – diese Übungen fallen aus den Vorschlägen
+    const res = uniq.filter((r) => ratings[r.ex] !== 'weh').map((r) => ({ ...r, rating: ratings[r.ex], incomplete: r.done.length < r.planned }));
     let sg = suggestions(res);
     let note = '';
     if (deload) {
@@ -962,19 +1230,37 @@ function finish(early = false) {
   root.onclick = (e) => {
     const rb = e.target.closest('[data-r]');
     if (rb) {
-      const row = rb.closest('.rate');
-      row.querySelectorAll('[data-r]').forEach((b) => b.classList.toggle('on', b === rb));
-      ratings[row.dataset.ex] = rb.dataset.r;
+      ratings[rb.closest('.rate').dataset.ex] = rb.dataset.r;
+      sync();
       sg = renderSugg();
       return;
     }
+    const ob = e.target.closest('[data-o]');
+    if (ob) {
+      overall = ob.dataset.o;
+      hurt = false;
+      uniq.forEach((r) => (ratings[r.ex] = overall));
+      sync();
+      sg = renderSugg();
+      return;
+    }
+    if (e.target.closest('#hurt')) {
+      hurt = !hurt;
+      uniq.forEach((r) => (ratings[r.ex] = hurt ? 'weh' : overall));
+      if (hurt) openList(true);
+      sync();
+      sg = renderSugg();
+      return;
+    }
+    if (e.target.closest('#each')) return openList(list.hidden);
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'discard') {
       if (confirm('Dieses Training wirklich verwerfen?')) exitWorkout();
     }
     if (act === 'save') {
       // Speicher voll: Training bleibt offen, damit nichts verloren geht (Meldung kommt aus store.js)
-      if (saveSession(results, rateable, ratings, sg, duration, early)) exitWorkout();
+      const painAll = new Set([...pained, ...uniq.filter((r) => ratings[r.ex] === 'weh').map((r) => r.ex)]);
+      if (saveSession(results, rateable, ratings, sg, duration, early, painAll)) exitWorkout();
     }
   };
 }
@@ -999,12 +1285,15 @@ function lastUnit(early, results) {
   return (get().progress[p.id]?.done ?? 0) + 1 === p.weeks * p.perWeek;
 }
 
-function saveSession(results, rateable, ratings, sg, duration, early) {
+function saveSession(results, rateable, ratings, sg, duration, early, painAll = new Set()) {
   return update((st) => {
-    // Bewertung nur an Hauptübungen (nicht am Goblet Squat im Aufwärmen, auch wenn er im Training vorkommt)
+    // Bewertung nur an Hauptübungen (nicht am Goblet Squat im Aufwärmen, auch wenn er im Training vorkommt).
+    // pain: Beschwerden bzw. leichtere Variante; part: Aufwärmen bzw. Cool-down (Verlauf fasst sie zusammen)
     const entries = results.map((r) => ({
       ex: r.ex, weight: r.weight, sets: r.done, perSide: r.perSide, seconds: r.seconds || undefined,
       rating: rateable.includes(r) ? ratings[r.ex] : undefined, type: r.block.type, level: r.level ?? undefined,
+      pain: isMain(r) && (r.sub || painAll.has(r.ex)) ? true : undefined,
+      part: r.block.section === 'Aufwärmen' ? 'warm' : r.block.section === 'Cool-down' ? 'cool' : undefined,
     }));
     const volume = entries.reduce((t, en) => t + (en.weight || 0) * (en.sets || []).reduce((a, b) => a + b, 0) * (en.perSide ? 2 : 1), 0);
     st.history.unshift({
@@ -1018,11 +1307,12 @@ function saveSession(results, rateable, ratings, sg, duration, early) {
       ...(W.mode.short ? { short: true } : {}),
       ...(W.mode.deload ? { deload: true } : {}),
       ...(W.mode.feel ? { feel: W.mode.feel } : {}),
+      ...(painAll.size ? { pain: [...painAll] } : {}),
       entries,
     });
     // Gewichte und Stufen, die im Training gewechselt wurden, übernehmen
     Object.entries(W.weights).forEach(([exId, w]) => (exState(exId).weight = w));
-    Object.entries(W.levels).forEach(([exId, lv]) => (exState(exId).level = lv));
+    Object.entries(W.levels).forEach(([exId, lv]) => { if (!painAll.has(exId)) exState(exId).level = lv; });
     // Steigerungen übernehmen
     sg.forEach((x) => {
       const s = exState(x.ex);

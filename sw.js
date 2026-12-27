@@ -10,6 +10,7 @@ const APP_FILES = [
   './css/style.css',
   './js/app.js',
   './js/backup.js',
+  './js/calendar.js',
   './js/store.js',
   './js/coach.js',
   './js/figure.js',

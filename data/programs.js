@@ -64,7 +64,9 @@ export const PROGRAMS = [
     weeks: 4,
     perWeek: 3,
     description:
-      'Der Einstieg: Du lernst die wichtigsten Grundmuster – Hüftbeuge (Kreuzheben, Swing), Kniebeuge, Ziehen, Drücken, Rumpfstabilität und den Turkish Get-up. In Woche 1–2 gibt es Lernstufen: den Dead-Stop-Swing vor dem Swing und den Halben Get-up vor dem ganzen. Wiederholungen werden langsam gesteigert, bevor die nächste Kettlebell dran ist. Technik geht immer vor Gewicht.',
+      'Der Einstieg: Du lernst die wichtigsten Grundmuster – Hüftbeuge, Kniebeuge, Ziehen, Drücken, Rumpf und den Turkish Get-up. Technik geht immer vor Gewicht.',
+    more:
+      'In Woche 1–2 gibt es Lernstufen: den Dead-Stop-Swing vor dem Swing und den Halben Get-up vor dem ganzen. Wiederholungen werden langsam gesteigert, bevor die nächste Kettlebell dran ist.',
     workouts: [
       {
         id: 'a',
@@ -104,7 +106,9 @@ export const PROGRAMS = [
     weeks: 4,
     perWeek: 3,
     description:
-      'Die Brücke von den Grundlagen zu Kraft und Kondition: Du lernst die einarmigen Kettlebell-Übungen – Einarmiger Swing, Clean und Push Press – und ab Woche 3 die ersten vorsichtigen Snatches. Dazu Goblet Squat, Bulgarische Kniebeuge, Rudern, Get-up, Rack-Tragen und Rumpf. Explosive Übungen kommen immer zuerst, solange du frisch bist. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
+      'Die Brücke von den Grundlagen zu Kraft und Kondition: einarmiger Swing, Clean und Push Press, ab Woche 3 die ersten vorsichtigen Snatches. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
+    more:
+      'Dazu Goblet Squat, Bulgarische Kniebeuge, Rudern, Get-up, Rack-Tragen und Rumpf. Explosive Übungen kommen immer zuerst, solange du frisch bist.',
     workouts: [
       {
         id: 'a',
@@ -155,7 +159,9 @@ export const PROGRAMS = [
     weeks: 6,
     perWeek: 3,
     description:
-      'Klassisches Krafttraining mit einer oder mehreren Kettlebells: Clean & Press als Leitern, Überkopf-Tragen, Front Squats, Rudern, einbeiniges Kreuzheben (in Woche 1–2 als Kickstand-Kreuzheben) und Get-ups. Weniger Wiederholungen, mehr Spannung. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
+      'Klassisches Krafttraining: weniger Wiederholungen, mehr Spannung. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
+    more:
+      'Clean & Press als Leitern, Überkopf-Tragen, Front Squats, Rudern, einbeiniges Kreuzheben (in Woche 1–2 als Kickstand-Kreuzheben) und Get-ups – mit einer oder mehreren Kettlebells.',
     workouts: [
       {
         id: 'a',
@@ -205,7 +211,9 @@ export const PROGRAMS = [
     weeks: 4,
     perWeek: 3,
     description:
-      'Kurze, intensive Einheiten für Ausdauer und Kraftausdauer: Swing-EMOMs, Tabata-Intervalle und Zirkeltraining. Für den Fettabbau zählen vor allem Regelmäßigkeit und Ernährung. Wähle eine Kettlebell, mit der die Technik auch müde sauber bleibt.',
+      'Kurze, intensive Einheiten für Ausdauer und Kraftausdauer: Swing-EMOMs, Tabata-Intervalle und Zirkeltraining. Wähle eine Kettlebell, mit der die Technik auch müde sauber bleibt.',
+    more:
+      'Für den Fettabbau zählen vor allem Regelmäßigkeit und Ernährung.',
     workouts: [
       {
         id: 'a',
@@ -260,7 +268,9 @@ export const PROGRAMS = [
     bw: true,
     days: [1, 2, 4, 5], // Mo, Di, Do, Fr – werden beim Aktivieren als Trainingstage eingestellt
     description:
-      'Ganzkörpertraining mit dem eigenen Körpergewicht – nur Boden, Wand und ein beladbarer Rucksack. Du steigerst dich vor allem über schwerere Stufen einer Übung, nicht nur über mehr Wiederholungen: Hast du das obere Ziel geschafft, schlägt der Trainer die nächste Stufe vor. Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche: Montag, Dienstag, Donnerstag und Freitag. Auf hohen, vor allem einseitigen Stufen fällt eine Runde oder Leiter weg, damit das Haupttraining bei höchstens 20 Minuten bleibt.',
+      'Ganzkörpertraining ohne Kettlebell – nur Boden, Wand und ein beladbarer Rucksack. Du steigerst dich über schwerere Stufen einer Übung: Hast du das obere Ziel geschafft, schlägt der Trainer die nächste Stufe vor.',
+    more:
+      'Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche: Montag, Dienstag, Donnerstag und Freitag. Auf hohen, vor allem einseitigen Stufen fällt eine Runde oder Leiter weg, damit das Haupttraining bei höchstens 20 Minuten bleibt.',
     workouts: [
       {
         id: 'a',

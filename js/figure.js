@@ -90,14 +90,23 @@ export function filmstripHtml(ex) {
 }
 
 let timer = null;
+const step = (v) => {
+  const frames = v.querySelectorAll('.frame');
+  const cur = [...frames].findIndex((f) => f.classList.contains('on'));
+  frames[cur]?.classList.remove('on');
+  frames[(cur + 1) % frames.length]?.classList.add('on');
+};
+const tapRoots = new WeakSet();
+
 export function startVisuals(root = document) {
   clearInterval(timer);
-  timer = setInterval(() => {
-    root.querySelectorAll('.visual[data-animate]').forEach((v) => {
-      const frames = v.querySelectorAll('.frame');
-      const cur = [...frames].findIndex((f) => f.classList.contains('on'));
-      frames[cur]?.classList.remove('on');
-      frames[(cur + 1) % frames.length]?.classList.add('on');
-    });
-  }, 1100);
+  // Weniger Bewegung (Systemeinstellung): kein automatischer Bildwechsel, nächstes Bild per Tippen
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!tapRoots.has(root)) {
+      tapRoots.add(root);
+      root.addEventListener('click', (e) => { const v = e.target.closest?.('.visual[data-animate]'); if (v) step(v); });
+    }
+    return;
+  }
+  timer = setInterval(() => root.querySelectorAll('.visual[data-animate]').forEach(step), 1100);
 }

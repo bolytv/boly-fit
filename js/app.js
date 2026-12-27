@@ -1,5 +1,5 @@
 import { EXERCISES, EX, CATEGORIES, PACK_HINT } from '../data/exercises.js';
-import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN } from '../data/programs.js';
+import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
 import { get, update, save, exState, bells, programProgress, resetAll, loadLive, clearLive } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
@@ -10,6 +10,7 @@ import { startWorkout, TIP_SESSIONS } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
 import { exportBackup, importBackup } from './backup.js';
+import { buildIcs, shareIcs } from './calendar.js';
 
 // Schutz vor Einbetten (Clickjacking): Läuft die App in einem Rahmen (iframe) einer anderen Seite,
 // zeigt sie ihren Inhalt nicht an. Bis hierher ist die Seite per CSS unsichtbar (html ohne .app-ok).
@@ -327,6 +328,9 @@ function renderToday() {
   const shown = adjustWorkout(workout, { deload }); // in der Entlastungswoche mit weniger Sätzen
   const offer = !summary && deloadOffer();
   const live = loadLive();
+  // Heute schon trainiert: ruhige Karte statt Start-Knopf, „Trotzdem jetzt trainieren“ bleibt möglich
+  const calm = doneToday && !summary && program.id !== 'mobilitaet';
+  const nd = nextDay(st.profile.days, today);
 
   view().innerHTML = `
     <header class="top"><h1>Heute</h1><p class="muted">${status}</p></header>
@@ -336,7 +340,11 @@ function renderToday() {
     ${deload ? `<p class="hint">Entlastungswoche · noch ${deloadDaysLeft() === 1 ? '1 Tag' : `${deloadDaysLeft()} Tage`}: rund ⅓ weniger Sätze, gleiches Gewicht. <button class="link inline" id="deload-end">Beenden</button></p>` : ''}
     ${offer ? `<section class="card offer"><p><b>Zeit für eine Entlastungswoche?</b><br><span class="muted small">${offer.reason === 'hard' ? 'Deine letzten Einheiten waren schwer.' : `Du trainierst seit ${offer.weeks} Wochen am Stück.`} Eine Woche mit rund ⅓ weniger Sätzen, gleiches Gewicht.</span></p>
       <div class="pl-row"><button class="btn small" id="deload-yes">Annehmen</button><button class="btn ghost small" id="deload-no">Nicht jetzt</button></div></section>` : ''}
-    ${summary ? summaryHtml(program, summary) : `<section class="card hero">
+    ${!st.history.length && st.settings.intro && !summary ? introHtml() : ''}
+    ${summary ? summaryHtml(program, summary) : calm ? `<section class="card calm">
+      <p><b>Heute erledigt.</b><br><span class="muted">Nächste Einheit: ${nd === null ? '' : `${nd === (today + 1) % 7 ? 'morgen' : DAYS_LONG[nd]} – `}${workout.name}</span></p>
+      <button class="link" id="go-anyway">Trotzdem jetzt trainieren</button>
+    </section>` : `<section class="card hero">
       <div class="hero-head">
         <div><small class="muted">${program.short}${total ? ` · nächste Einheit: ${pr.done + 1} von ${total}` : ''}</small>
         <h2>${workout.name}</h2>
@@ -349,6 +357,8 @@ function renderToday() {
     ${(!isDay || doneToday) && program.id !== 'mobilitaet' ? `<button class="btn ghost wide" id="mob">Lockere Mobilitäts-Einheit (${estimateMinutes(PROGRAM.mobilitaet.workouts[0])} min)</button>` : ''}
   `;
   $('#go') && ($('#go').onclick = () => begin(program.id, index));
+  $('#go-anyway') && ($('#go-anyway').onclick = () => begin(program.id, index));
+  $('#intro-ok') && ($('#intro-ok').onclick = () => { update((s) => (s.settings.intro = false)); route(); });
   $('#resume') && ($('#resume').onclick = () => { const l = loadLive(); if (l) resumeLive(l); else route(); });
   $('#resume-drop') && ($('#resume-drop').onclick = () => { if (confirm('Das unterbrochene Training verwerfen?')) { clearLive(); route(); } });
   if (summary) {
@@ -371,6 +381,25 @@ function renderToday() {
   $('#deload-end') && ($('#deload-end').onclick = () => { if (confirm('Entlastungswoche beenden? Ab der nächsten Einheit gilt wieder der volle Plan.')) { endDeload(); route(); } });
   $('#backup-now') && ($('#backup-now').onclick = () => exportBackup().then(() => route()));
   $('#install-hide') && ($('#install-hide').onclick = () => { update((s) => (s.settings.installHint = false)); route(); });
+}
+
+/** Nächster geplanter Trainingstag nach heute (0 = So … 6 = Sa), null ohne Trainingstage. */
+function nextDay(days, today) {
+  for (let k = 1; k <= 7; k++) if (days.includes((today + k) % 7)) return (today + k) % 7;
+  return null;
+}
+
+/** Einmalige, wegklickbare Erklärung vor dem ersten Training. */
+function introHtml() {
+  return `<section class="card intro">
+    <h3>Kurz erklärt</h3>
+    <ul class="plain intro-list">
+      <li><b>Satz</b><span>Eine Runde einer Übung am Stück, danach Pause. „3 × 8“ heißt: 3 Sätze mit je 8 Wiederholungen.</span></li>
+      <li><b>Wdh.</b><span>Wiederholungen – wie oft du die Bewegung in einem Satz machst.</span></li>
+      <li><b>pro Seite</b><span>Erst alle Wiederholungen mit links, dann alle mit rechts.</span></li>
+    </ul>
+    <button class="btn ghost small" id="intro-ok">Verstanden</button>
+  </section>`;
 }
 
 /** Wochenziel: „2 von 3 diese Woche · 4 Wochen in Folge Ziel erreicht“ – klein, ohne Druck. */
@@ -485,6 +514,7 @@ function renderProgram(pid) {
     <header class="top"><a href="#/plaene" class="back">‹ Pläne</a><h1>${p.name}</h1>
     <p class="muted small">${p.level} · ${p.weeks ? `${p.weeks} Wochen · ` : ''}${p.perWeek}× pro Woche</p></header>
     <p>${p.description}</p>
+    ${p.more ? `<details class="more"><summary>Mehr dazu</summary><p>${p.more}</p></details>` : ''}
     ${st.activeProgram === pid ? '<p class="badge">Das ist dein aktiver Plan</p>' : `<button class="btn primary" id="activate">Als aktiven Plan wählen</button>`}
     ${dayNote && st.activeProgram === pid ? `<p class="note muted small" id="daynote">${dayNote}</p>` : ''}
     ${p.workouts.map((w, i) => `
@@ -621,19 +651,18 @@ function progressChart(exId) {
 function renderHistory() {
   const h = get().history;
   const goal = goalText(get());
-  const totalVol = h.reduce((t, x) => t + (x.volume || 0), 0);
   view().innerHTML = `
     <header class="top"><h1>Verlauf</h1></header>
     <section class="stats">
       <div><b>${h.length}</b><small>Trainings</small></div>
       <div><b>${goal.g.done}/${goal.g.goal}</b><small>diese Woche</small></div>
-      <div><b>${(totalVol / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} t</b><small>bewegt</small></div>
+      <div><b>${monthMinutes(h)}</b><small>Minuten diesen Monat</small></div>
     </section>
     ${goal.streak ? `<p class="goal">${goal.streak}</p>` : ''}
     ${h.length ? h.map((x) => `
       <details class="card hist">
-        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}</small></div></summary>
-        <ul class="plain">${x.entries.map((en) => `<li><span>${EX[en.ex]?.name ?? en.ex}</span><span>${en.sets?.length ? en.sets.join(' · ') + ' Wdh.' : en.seconds ? en.seconds + ' s' : ''}${en.weight ? ' · ' + kg(en.weight) : ''}${Number.isInteger(en.level) ? ' · ' + stufe(en.level) : ''}${en.rating ? ` · ${en.rating}` : ''}</span></li>`).join('')}</ul>
+        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}${x.pain ? ' · Beschwerden' : ''}</small></div></summary>
+        <ul class="plain">${histLines(x)}</ul>
         <button class="link danger" data-del="${x.id}">Eintrag löschen</button>
       </details>`).join('') : '<p class="muted">Noch keine Trainings. Dein erstes wartet unter „Heute“.</p>'}
   `;
@@ -642,12 +671,53 @@ function renderHistory() {
   }));
 }
 
+/** Trainingsminuten im laufenden Kalendermonat. */
+function monthMinutes(h) {
+  const now = new Date();
+  const sec = h.filter((x) => { const d = new Date(x.date); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); })
+    .reduce((t, x) => t + (x.duration || 0), 0);
+  return Math.round(sec / 60).toLocaleString('de-DE');
+}
+
+/**
+ * Aufwärmen und Cool-down. Neue Einträge tragen part; bei älteren gelten Aufwärm-Übungen vor der ersten
+ * bewerteten Übung und Cool-down-Übungen nach der letzten als Aufwärmen bzw. Cool-down.
+ */
+const WARM_IDS = new Set([...WARMUP, ...WARMUP_BW].map((x) => x.ex));
+const COOL_IDS = new Set([...COOLDOWN, ...COOLDOWN_BW].map((x) => x.ex));
+function partsOf(entries) {
+  if (entries.some((en) => en.part)) return entries.map((en) => en.part);
+  const first = entries.findIndex((en) => en.rating);
+  if (first < 0) return entries.map(() => undefined);
+  const last = entries.findLastIndex((en) => en.rating);
+  return entries.map((en, i) => (i < first && WARM_IDS.has(en.ex) ? 'warm' : i > last && COOL_IDS.has(en.ex) ? 'cool' : undefined));
+}
+
+/** Zeilen eines Verlaufseintrags: Aufwärmen und Cool-down je eine Zeile, Hauptübungen einzeln. */
+function histLines(x) {
+  const RATE = { leicht: 'leicht', gut: 'gut', schwer: 'schwer', weh: 'tut weh' };
+  const line = (en) => `<li><span>${EX[en.ex]?.name ?? en.ex}</span><span>${en.sets?.length ? en.sets.join(' · ') + ' Wdh.' : en.seconds ? en.seconds + ' s' : ''}${en.weight ? ' · ' + kg(en.weight) : ''}${Number.isInteger(en.level) ? ' · ' + stufe(en.level) : ''}${en.rating ? ` · ${RATE[en.rating]}` : ''}${en.pain && en.rating !== 'weh' ? ' · Beschwerden' : ''}</span></li>`;
+  const parts = { warm: [], cool: [] };
+  const main = [];
+  const pt = partsOf(x.entries);
+  x.entries.forEach((en, i) => (pt[i] ? parts[pt[i]] : main).push(en));
+  const sum = (list, name) => {
+    if (!list.length) return '';
+    const sec = list.reduce((t, en) => t + (en.seconds || 0), 0);
+    return `<li class="part"><span>${name}</span><span>${list.length} ${list.length === 1 ? 'Übung' : 'Übungen'}${sec >= 60 ? ` · ${Math.round(sec / 60)} min` : ''}</span></li>`;
+  };
+  const pained = (x.pain ?? []).filter((id) => !main.some((en) => en.ex === id && (en.pain || en.rating === 'weh')));
+  return sum(parts.warm, 'Aufwärmen') + main.map(line).join('')
+    + pained.map((id) => `<li><span>${EX[id]?.name ?? id}</span><span>ausgelassen · Beschwerden</span></li>`).join('')
+    + sum(parts.cool, 'Cool-down');
+}
+
 // ---------------- Einstellungen / Einrichtung ----------------
 
 function bellEditor(container, onChange) {
   const draw = () => {
     const b = bells();
-    container.innerHTML = `<div class="chips">${b.map((x) => `<button class="chip on" data-rm="${x}" title="Entfernen">${x} kg ✕</button>`).join('')}</div>
+    container.innerHTML = `<div class="chips">${b.map((x) => `<button class="chip on" data-rm="${x}" aria-label="${x} kg entfernen">${x} kg <span aria-hidden="true">✕</span></button>`).join('')}</div>
       <div class="add-bell">
         <select id="bell-add">${[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48].filter((x) => !b.includes(x)).map((x) => `<option value="${x}">${x} kg</option>`).join('')}</select>
         <button class="btn small" id="bell-add-btn">+ Hinzufügen</button>
@@ -666,14 +736,15 @@ function bellEditor(container, onChange) {
   draw();
 }
 
-function dayEditor(container) {
+function dayEditor(container, onChange) {
   const draw = () => {
     const d = get().profile.days;
-    container.innerHTML = `<div class="chips days">${[1, 2, 3, 4, 5, 6, 0].map((x) => `<button class="chip ${d.includes(x) ? 'on' : ''}" data-d="${x}">${DAYS[x]}</button>`).join('')}</div>`;
+    container.innerHTML = `<div class="chips days" role="group" aria-label="Trainingstage">${[1, 2, 3, 4, 5, 6, 0].map((x) => `<button class="chip ${d.includes(x) ? 'on' : ''}" data-d="${x}" aria-pressed="${d.includes(x)}" aria-label="${DAYS_LONG[x]}">${DAYS[x]}</button>`).join('')}</div>`;
     container.querySelectorAll('[data-d]').forEach((el) => (el.onclick = () => {
       const x = Number(el.dataset.d);
       update((s) => (s.profile.days = s.profile.days.includes(x) ? s.profile.days.filter((y) => y !== x) : [...s.profile.days, x]));
       draw();
+      onChange && onChange();
     }));
   };
   draw();
@@ -682,14 +753,31 @@ function dayEditor(container) {
 function renderSetup() {
   view().innerHTML = `
     <header class="top center"><div class="logo">${ICON.kettlebell}</div><h1>Kettlebell Coach</h1><p class="muted">Dein persönlicher Trainer für Kettlebell-Training. Drei kurze Fragen, dann geht's los.</p></header>
-    <section class="card"><h3>1. Welche Kettlebells hast du?</h3><div id="bells"></div></section>
+    <section class="card"><h3>1. Welche Kettlebells hast du?</h3>
+      <div id="bells"></div>
+      <label class="toggle nokb"><span>Ich starte ohne Kettlebell</span><input type="checkbox" id="nokb"><i></i></label>
+      <p class="muted small" id="nokb-info" hidden>Du startest mit dem Plan „Körpergewicht“: Boden, Wand und ein Rucksack genügen. Kettlebells kannst du später in den Einstellungen eintragen.</p>
+    </section>
     <section class="card"><h3>2. An welchen Tagen willst du trainieren?</h3><p class="muted small">2–3 Tage mit Pause dazwischen sind für den Anfang ideal.</p><div id="days"></div></section>
     <section class="card"><h3>3. Was sind deine Ziele?</h3><div class="chips" id="goals">${GOALS.map(([id, n]) => `<button class="chip ${get().profile.goals.includes(id) ? 'on' : ''}" data-g="${id}">${n}</button>`).join('')}</div></section>
-    <section class="card note"><b>Empfehlung:</b> Starte mit <b>„Grundlagen: Technik & Basis“</b> (4 Wochen). Danach Kraft oder Kondition – Mobilität passt jederzeit dazu.</section>
+    <section class="card note" id="reco"><b>Empfehlung:</b> Starte mit <b>„Grundlagen: Technik & Basis“</b> (4 Wochen). Danach Kraft oder Kondition – Mobilität passt jederzeit dazu.</section>
     <button class="btn primary xl" id="done">Los geht's</button>
     <p class="disclaimer">Training auf eigene Verantwortung. Bei Bluthochdruck, Herz-Kreislauf-Erkrankungen, Schwangerschaft, akuten Rücken- oder Schulterbeschwerden vorher ärztlich abklären lassen. Wenn möglich, die Grundübungen einmal von einer Trainerin oder einem Trainer prüfen lassen.</p>`;
   bellEditor($('#bells'));
-  dayEditor($('#days'));
+  let noKb = false;
+  let daysTouched = false;
+  dayEditor($('#days'), () => (daysTouched = true));
+  $('#nokb').onchange = (e) => {
+    noKb = e.target.checked;
+    $('#bells').hidden = noKb;
+    $('#nokb-info').hidden = !noKb;
+    $('#reco').hidden = noKb;
+    // Körpergewicht-Plan: seine 4 Tage vorschlagen, solange die Tage noch nicht von Hand gewählt sind
+    if (!daysTouched) {
+      update((s) => (s.profile.days = noKb ? [...PROGRAM.koerpergewicht.days] : [...DEFAULT_DAYS]));
+      dayEditor($('#days'), () => (daysTouched = true));
+    }
+  };
   $('#goals').onclick = (e) => {
     const b = e.target.closest('[data-g]');
     if (!b) return;
@@ -698,7 +786,12 @@ function renderSetup() {
     b.classList.toggle('on');
   };
   $('#done').onclick = () => {
-    update((s) => { s.profile.onboarded = true; s.activeProgram = 'grundlagen'; s.ex = {}; });
+    update((s) => {
+      s.profile.onboarded = true;
+      s.activeProgram = noKb ? 'koerpergewicht' : 'grundlagen';
+      s.ex = {};
+      if (noKb) s.profile.kbDays = [...DEFAULT_DAYS]; // Wechsel zu einem Kettlebell-Plan: Mo, Mi, Fr
+    });
     location.hash = '#/heute';
   };
 }
@@ -708,7 +801,13 @@ function renderSettings() {
   view().innerHTML = `
     <header class="top"><h1>Einstellungen</h1></header>
     <section class="card"><h3>Meine Kettlebells</h3><div id="bells"></div></section>
-    <section class="card"><h3>Trainingstage</h3><div id="days"></div></section>
+    <section class="card"><h3>Trainingstage</h3><div id="days"></div>
+      <div class="cal-row">
+        <button class="btn ghost small" id="cal">In den Kalender eintragen</button>
+        <label class="cal-time">um <input type="time" id="cal-time" value="${st.settings.calTime}" required></label>
+      </div>
+      <p class="muted small" id="cal-msg" aria-live="polite"></p>
+    </section>
     <section class="card"><h3>Trainer</h3>
       ${toggle('voice', 'Sprachansagen', st.settings.voice)}
       <div class="field">Ansagen
@@ -736,6 +835,18 @@ function renderSettings() {
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>Kettlebell Coach · Version 1.0</p>`;
   bellEditor($('#bells'));
   dayEditor($('#days'));
+  $('#cal-time').onchange = (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((s) => (s.settings.calTime = e.target.value)); };
+  $('#cal').onclick = async () => {
+    const s = get();
+    const ics = buildIcs({ days: s.profile.days, time: s.settings.calTime, title: PROGRAM[s.activeProgram].bw ? 'Training' : 'Kettlebell-Training' });
+    const msg = $('#cal-msg');
+    if (!ics) { msg.textContent = 'Wähle zuerst mindestens einen Trainingstag.'; return; }
+    const how = await shareIcs(ics);
+    if (!$('#cal-msg')) return;
+    msg.textContent = how === 'cancel' ? '' : isIOS()
+      ? 'Im Teilen-Menü „Kalender“ wählen oder die Datei öffnen und „Hinzufügen“ tippen. Ändern sich die Tage, den alten Termin im Kalender löschen.'
+      : 'Die Datei öffnen, um den wöchentlichen Termin in deinen Kalender zu übernehmen. Ändern sich die Tage, den alten Termin im Kalender löschen.';
+  };
   view().querySelectorAll('[data-toggle]').forEach((el) => (el.onchange = () => update((s) => (s.settings[el.dataset.toggle] = el.checked))));
   $('#cues').onclick = (e) => {
     const b = e.target.closest('[data-cues]');

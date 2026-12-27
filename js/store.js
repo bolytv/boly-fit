@@ -25,14 +25,19 @@ const DEFAULT = {
     warmup: true,
     lastBackup: '', // Zeitpunkt der letzten Sicherung (ISO-Datum), leer = noch nie
     installHint: true, // Hinweis „Zum Home-Bildschirm“ auf Heute zeigen (wegklickbar)
+    intro: true, // einmalige Kurz-Erklärung „Satz, Wdh., pro Seite“ vor dem ersten Training (wegklickbar)
+    calTime: '18:00', // Uhrzeit für die Kalender-Datei der Trainingstage (HH:MM)
   },
   activeProgram: 'grundlagen',
   progress: {}, // programId → { done: Anzahl absolvierter Einheiten, startedAt }
-  ex: {}, // exerciseId → { weight, reps, emom, ladders, fails, level, ramp } (level: Stufe bei Körpergewicht-Übungen,
-  //          ramp: { to, stage } Zwischenstufe zur schwereren Kettlebell, siehe suggestions() in workout.js)
+  ex: {}, // exerciseId → { weight, reps, emom, ladders, fails, level, ramp, checked } (level: Stufe bei Körpergewicht-Übungen,
+  //          ramp: { to, stage } Zwischenstufe zur schwereren Kettlebell, siehe suggestions() in workout.js,
+  //          checked: Startgewicht im ersten Training geprüft – „Gewicht passt?“ kommt nicht mehr)
   // Entlastungswoche (js/cycle.js): since = ab hier wird gezählt, until = aktiv bis, snooze = Angebot ausgeblendet bis (ISO oder leer)
   deload: { since: '', until: '', snooze: '' },
-  history: [], // je Training u. a. short (Kurzfassung), deload (Entlastungswoche), feel ('fit' | 'normal' | 'muede')
+  history: [], // je Training u. a. short (Kurzfassung), deload (Entlastungswoche), feel ('fit' | 'normal' | 'muede'),
+  //             pain: [exId…] (Beschwerden, „Tut weh“); je Eintrag u. a. rating ('leicht' | 'gut' | 'schwer' | 'weh'),
+  //             pain: true (Beschwerden bzw. leichtere Variante), part: 'warm' | 'cool' (Aufwärmen, Cool-down)
 };
 
 // Zuletzt erfolgreich geschriebener Stand (JSON). Schlägt das Speichern fehl, kehrt der Zustand im
@@ -84,6 +89,11 @@ const isWeight = (v) => isNum(v) && v > 0 && v <= 100;
 const isLevel = (v, n = 20) => Number.isInteger(v) && v >= 0 && v < n;
 const CUES = ['auto', 'voll', 'knapp'];
 const FEELS = ['fit', 'normal', 'muede'];
+const RATINGS = ['leicht', 'gut', 'schwer', 'weh'];
+const PARTS = ['warm', 'cool'];
+const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+/** Liste bekannter Übungs-IDs (ohne Doppelte, höchstens n). */
+const exIds = (v, n = 50) => [...new Set(arr(v).filter((id) => typeof id === 'string' && Object.hasOwn(EX, id)))].slice(0, n);
 // Höchstzahlen für den Verlauf (auch beim Import): genug für viele Jahre Training
 const MAX_HISTORY = 5000;
 const MAX_ENTRIES = 100;
@@ -113,6 +123,7 @@ function normalize(input) {
   // Nur ein gültiges ISO-Datum, das nicht in der Zukunft liegt, sonst „noch nie“
   if (!isIsoDate(settings.lastBackup) || Date.parse(settings.lastBackup) > Date.now() + 864e5) settings.lastBackup = '';
   if (!CUES.includes(settings.cues)) settings.cues = DEFAULT.settings.cues;
+  if (!isTime(settings.calTime)) settings.calTime = DEFAULT.settings.calTime;
 
   // Entlastungswoche: nur gültige ISO-Daten in einem sinnvollen Bereich, sonst leer
   const dl = obj(s.deload);
@@ -144,11 +155,13 @@ function normalize(input) {
       if (ok) o.ramp = { to: r.to, stage: r.stage };
       else delete o.ramp;
     }
+    if ('checked' in o && o.checked !== true) delete o.checked;
     ex[id] = o;
   }
 
   const history = arr(s.history).filter((h) => h && typeof h === 'object' && !Array.isArray(h)).slice(0, MAX_HISTORY).map((h) => ({
     ...h,
+    pain: exIds(h.pain).length ? exIds(h.pain) : undefined,
     id: String(h.id ?? ''),
     date: typeof h.date === 'string' ? h.date : '',
     workoutName: typeof h.workoutName === 'string' ? h.workoutName : '',
@@ -162,7 +175,9 @@ function normalize(input) {
       const o = { ...en, ex: typeof en.ex === 'string' ? en.ex : '' };
       if ('sets' in o) o.sets = arr(o.sets).filter(isNum).slice(0, 200);
       for (const f of ['weight', 'seconds']) if (f in o && !isNum(o[f])) delete o[f];
-      if ('rating' in o && !['leicht', 'gut', 'schwer'].includes(o.rating)) delete o.rating;
+      if ('rating' in o && !RATINGS.includes(o.rating)) delete o.rating;
+      if ('pain' in o && o.pain !== true) delete o.pain;
+      if ('part' in o && !PARTS.includes(o.part)) delete o.part;
       if ('level' in o && !isLevel(o.level, EX[o.ex]?.levels?.length ?? 0)) delete o.level;
       return o;
     }),
@@ -250,7 +265,8 @@ export function defaultWeight(exId) {
   const ex = EX[exId];
   const b = bells();
   if (!ex || ex.load === 'none' || ex.bodyweightStart || !b.length) return 0;
-  if (ex.load === 'light') return b[0];
+  // Zugübungen (Rudern): Einsteiger starten mit der leichtesten Kettlebell
+  if (ex.load === 'light' || ex.pull) return b[0];
   if (ex.load === 'heavy') return b[b.length - 1];
   return b[Math.floor((b.length - 1) / 2)];
 }
@@ -291,6 +307,7 @@ export function programProgress(pid) {
 
 const LIVE_KEY = 'kettlebell-coach-live';
 const MAX_STEPS = 2000;
+const PAIN_ACTS = ['skip', 'easier'];
 
 /** Gleicher Kalendertag (Ortszeit)? */
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
@@ -324,6 +341,8 @@ export function normalizeLive(input, now = Date.now()) {
     levels: {},
     rampWeights: {},
     warmWeight: isWeight(o.warmWeight) || o.warmWeight === 0 ? o.warmWeight : null,
+    pain: [],
+    asked: exIds(o.asked),
   };
   if (o.end === 'early' || o.end === 'done') live.end = o.end;
   for (const [k, v] of Object.entries(obj(o.done))) if (int(Number(k), 0, MAX_STEPS) && int(v, 0, 999)) live.done[Number(k)] = v;
@@ -331,6 +350,18 @@ export function normalizeLive(input, now = Date.now()) {
     for (const [id, w] of Object.entries(obj(o[f]))) if (Object.hasOwn(EX, id) && (isWeight(w) || w === 0)) live[f][id] = w;
   }
   for (const [id, lv] of Object.entries(obj(o.levels))) if (EX[id]?.levels && isLevel(lv, EX[id].levels.length)) live.levels[id] = lv;
+  // Beschwerden („Tut weh“) in der Reihenfolge, in der sie gewählt wurden
+  for (const x of arr(o.pain).slice(0, 50)) {
+    const e = obj(x);
+    if (!Object.hasOwn(EX, e.ex) || !PAIN_ACTS.includes(e.act) || !int(e.from, 0, MAX_STEPS)) continue;
+    const item = { ex: e.ex, act: e.act, from: e.from };
+    if (e.act === 'easier') {
+      if (Object.hasOwn(EX, e.alt) && e.alt !== e.ex) item.alt = e.alt;
+      else if (EX[e.ex].levels && isLevel(e.level, EX[e.ex].levels.length)) item.level = e.level;
+      else continue;
+    }
+    live.pain.push(item);
+  }
   return live;
 }
 

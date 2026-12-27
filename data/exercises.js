@@ -293,6 +293,7 @@ export const EXERCISES = [
     spokenPlural: 'Ruderzüge',
     cat: 'kraft',
     load: 'heavy',
+    pull: true, // Zugübung: neue Nutzer starten mit der leichtesten Kettlebell (defaultWeight in js/store.js)
     unilateral: true,
     muscles: 'Latissimus, oberer Rücken, Bizeps',
     poses: ['row_down', 'row_up'],
@@ -1355,3 +1356,31 @@ export const EXERCISES = [
 ];
 
 export const EX = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+
+/**
+ * Leichtere Variante bei Beschwerden („Tut weh“ im Trainer): Übung → naheliegende, leichtere Übung.
+ * Nur vorhandene Übungen. Stufen-Übungen (levels) nehmen stattdessen die nächstleichtere Stufe.
+ * Übungen ohne Eintrag bieten nur „Übung für heute auslassen“.
+ */
+export const EASIER = {
+  swing: 'dead-stop-swing', // jede Wiederholung aus dem Stand, weniger Schwung
+  'dead-stop-swing': 'deadlift', // Hüftbeuge ohne Schwung
+  'one-arm-swing': 'swing', // beidarmig, weniger Drehung im Rumpf
+  'high-pull': 'one-arm-swing', // ohne Zug bis zur Brust
+  snatch: 'high-pull', // nicht über Kopf
+  clean: 'one-arm-swing', // ohne Umsetzen in die Rack-Position
+  getup: 'half-getup', // nur bis zum Sitzen auf der Hand
+  press: 'floor-press', // Drücken im Liegen, begrenzter Bewegungsweg
+  'half-kneeling-press': 'floor-press',
+  'push-press': 'floor-press',
+  thruster: 'goblet-squat', // ohne Drücken über Kopf
+  'front-squat': 'goblet-squat', // Kettlebell vor der Brust statt im Rack
+  'bulgarian-split-squat': 'reverse-lunge', // hinterer Fuß am Boden
+  'reverse-lunge': 'goblet-squat', // beidbeinig, stabiler Stand
+  'lateral-lunge': 'goblet-squat',
+  'single-leg-deadlift': 'kickstand-deadlift', // hinteres Bein stützt mit
+  'kickstand-deadlift': 'deadlift', // beidbeinig
+  'overhead-carry': 'rack-carry', // nicht über Kopf
+  'rack-carry': 'suitcase-carry', // Kettlebell seitlich am Körper
+  'russian-twist': 'dead-bug', // ohne Drehung unter Last
+};
