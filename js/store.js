@@ -22,6 +22,8 @@ const DEFAULT = {
     vibrate: true,
     cueTips: true,
     warmup: true,
+    lastBackup: '', // Zeitpunkt der letzten Sicherung (ISO-Datum), leer = noch nie
+    installHint: true, // Hinweis „Zum Home-Bildschirm“ auf Heute zeigen (wegklickbar)
   },
   activeProgram: 'grundlagen',
   progress: {}, // programId → { done: Anzahl absolvierter Einheiten, startedAt }
@@ -71,6 +73,7 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const numOr = (v, d, min = 0, max = Infinity) => (isNum(v) ? Math.min(max, Math.max(min, v)) : d);
 const isWeight = (v) => isNum(v) && v > 0 && v <= 100;
 const isLevel = (v, n = 20) => Number.isInteger(v) && v >= 0 && v < n;
+const isIsoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) && Number.isFinite(Date.parse(v));
 
 /** Bringt beliebige (auch fremde) Daten in die erwartete Form. Unbekannte Felder bleiben erhalten. */
 function normalize(input) {
@@ -93,6 +96,8 @@ function normalize(input) {
   const settings = migrateSettings({ ...DEFAULT.settings, ...storedSettings }, storedSettings);
   for (const [k, d] of Object.entries(DEFAULT.settings)) if (typeof settings[k] !== typeof d) settings[k] = d;
   settings.voiceRate = numOr(settings.voiceRate, DEFAULT.settings.voiceRate, 0.5, 2);
+  // Nur ein gültiges ISO-Datum, das nicht in der Zukunft liegt, sonst „noch nie“
+  if (!isIsoDate(settings.lastBackup) || Date.parse(settings.lastBackup) > Date.now() + 864e5) settings.lastBackup = '';
 
   const progress = {};
   for (const [pid, p] of Object.entries(obj(s.progress))) {

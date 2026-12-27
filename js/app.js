@@ -140,6 +140,72 @@ function weekDone() {
   return get().history.filter((h) => new Date(h.date) >= monday);
 }
 
+// ---------------- Datensicherung ----------------
+
+const DAY_MS = 864e5;
+const backupFile = () => `kettlebell-coach-${new Date().toISOString().slice(0, 10)}.json`;
+
+/** Tage seit der letzten Sicherung, null = noch nie. */
+function backupAge() {
+  const t = Date.parse(get().settings.lastBackup);
+  return Number.isFinite(t) ? Math.max(0, Math.floor((Date.now() - t) / DAY_MS)) : null;
+}
+
+function backupAgeTxt() {
+  const d = backupAge();
+  if (d === null) return 'Bisher keine Sicherung.';
+  return `Letzte Sicherung ${d === 0 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tagen`}.`;
+}
+
+/**
+ * Sicherung exportieren: übers Teilen-Menü (Dateien, iCloud Drive, AirDrop), sonst als Download.
+ * Das Teilen-Menü ist eine lokale Funktion des Systems, die App sendet nichts an einen Server.
+ * Gibt true zurück, wenn gesichert wurde (Abbruch im Teilen-Menü zählt nicht).
+ */
+async function exportBackup() {
+  const json = JSON.stringify(get(), null, 2);
+  const name = backupFile();
+  let file = null;
+  try { file = new File([json], name, { type: 'application/json' }); } catch { /* ältere Browser */ }
+  if (file && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Kettlebell Coach – Sicherung' });
+      markBackup();
+      return true;
+    } catch (e) {
+      if (e?.name === 'AbortError') return false; // im Teilen-Menü abgebrochen
+      // sonst (z. B. nicht erlaubt): weiter mit dem Download
+    }
+  }
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  markBackup();
+  return true;
+}
+
+const markBackup = () => update((s) => (s.settings.lastBackup = new Date().toISOString()));
+
+// ---------------- Installation ----------------
+
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+/** Läuft im Safari-Browser auf iPhone/iPad, nicht als installierte App. */
+const needsInstall = () => isIOS() && !isStandalone();
+const installTxt = () => `Zum Home-Bildschirm hinzufügen: Teilen-Symbol <span class="ico-inline">${ICON.share}</span> → „Zum Home-Bildschirm“. Nur installiert bleiben deine Daten dauerhaft gespeichert.`;
+
+// Dauerhaften Speicher anfragen (schützt vor automatischem Löschen), einmal pro Start, ohne Fehler wenn nicht verfügbar
+function askPersist() {
+  try {
+    const sm = navigator.storage;
+    if (!sm?.persist) return;
+    Promise.resolve(sm.persisted ? sm.persisted() : false).then((p) => p || sm.persist()).catch(() => {});
+  } catch { /* nicht verfügbar */ }
+}
+
 // ---------------- Heute ----------------
 
 function renderToday() {
@@ -176,10 +242,26 @@ function renderToday() {
       <button class="btn primary xl" id="go">Training starten</button>
     </section>
     ${total && pr.done >= total ? `<p class="note muted small">Alle ${total} Einheiten von „${program.short}“ geschafft. Unter <a href="#/plaene">Pläne</a> kannst du weitermachen oder wechseln.</p>` : ''}
+    ${hintsHtml(st)}
     ${(!isDay || doneToday) && program.id !== 'mobilitaet' ? `<button class="btn ghost wide" id="mob">Lockere Mobilitäts-Einheit (${estimateMinutes(PROGRAM.mobilitaet.workouts[0])} min)</button>` : ''}
   `;
   $('#go').onclick = () => begin(program.id, index);
   $('#mob') && ($('#mob').onclick = () => begin('mobilitaet', 0));
+  $('#backup-now') && ($('#backup-now').onclick = () => exportBackup().then(() => route()));
+  $('#install-hide') && ($('#install-hide').onclick = () => { update((s) => (s.settings.installHint = false)); route(); });
+}
+
+/** Sanfte Hinweise unter dem Training: Sicherung (älter als 30 Tage oder noch nie) und Installation. */
+function hintsHtml(st) {
+  const out = [];
+  const age = backupAge();
+  if (st.history.length && (age === null || age > 30)) {
+    out.push(`<p class="hint">${age === null ? 'Noch keine Sicherung' : `Letzte Sicherung vor ${age} Tagen`} · <button class="link inline" id="backup-now">Jetzt sichern</button></p>`);
+  }
+  if (needsInstall() && st.settings.installHint) {
+    out.push(`<p class="hint">${installTxt()} <button class="link inline" id="install-hide">Ausblenden</button></p>`);
+  }
+  return out.join('');
 }
 
 // ---------------- Pläne ----------------
@@ -420,8 +502,9 @@ function renderSettings() {
       <ul class="plain">${Object.entries(st.ex).map(([id, s]) => EX[id] && (EX[id].load !== 'none' || s.reps || (EX[id].levels && Number.isInteger(s.level))) ? `<li><span>${EX[id].name}</span><span>${EX[id].levels ? stufe(levelOf(id)) : kg(s.weight)}${s.reps ? ` · ${s.reps} Wdh.` : ''}${s.emom ? ` · EMOM ${s.emom}` : ''}${s.ladders ? ` · ${s.ladders} Leitern` : ''}</span></li>` : '').join('') || '<li class="muted">Noch keine – wird nach dem ersten Training gefüllt.</li>'}</ul>
     </section>
     <section class="card"><h3>Datensicherung</h3>
-      <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Exportiere regelmäßig eine Sicherung.</p>
-      <div class="pl-row"><button class="btn" id="export">Exportieren</button>
+      <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig, zum Beispiel in Dateien oder iCloud Drive oder per AirDrop. ${backupAgeTxt()}</p>
+      ${needsInstall() ? `<p class="muted small install">${installTxt()}${st.settings.installHint ? '' : ' <button class="link inline" id="install-hint-on">Auf Heute wieder zeigen</button>'}</p>` : ''}
+      <div class="pl-row"><button class="btn" id="export">${ICON.share}Sichern</button>
       <label class="btn ghost">Importieren<input type="file" id="import" accept="application/json" hidden></label></div>
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
@@ -433,13 +516,8 @@ function renderSettings() {
   drawVoices();
   const off = coach.onVoices(() => ($('#voice-box') ? drawVoices() : off()));
   $('#test').onclick = preview;
-  $('#export').onclick = () => {
-    const blob = new Blob([JSON.stringify(get(), null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `kettlebell-coach-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-  };
+  $('#export').onclick = () => exportBackup().then(() => route());
+  $('#install-hint-on') && ($('#install-hint-on').onclick = () => { update((s) => (s.settings.installHint = true)); route(); });
   $('#import').onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
@@ -522,4 +600,5 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }).catch(() => {});
 }
 save();
+askPersist();
 route();

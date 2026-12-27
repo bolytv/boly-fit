@@ -826,3 +826,11 @@ body.in-workout { overflow: hidden; }
 .btn.wide { display: flex; width: 100%; }
 .note { margin: 4px 2px 14px; }
 .logo svg { width: 64px; height: 64px; }
+
+/* ---------- Hinweise (Sicherung, Installation) ---------- */
+.hint { color: var(--muted); font-size: .88rem; margin: 2px 2px 12px; line-height: 1.45; }
+.link.inline { display: inline; min-height: 0; padding: 0 2px; line-height: inherit; vertical-align: baseline; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted); font-size: inherit; font-weight: 600; }
+.ico-inline { display: inline-block; line-height: 0; vertical-align: -.2em; }
+.ico-inline svg { width: 1.15em; height: 1.15em; }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.install { margin-top: 0; }
