@@ -47,7 +47,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `mountain-climber-1.webp`, `mountain-climber-2.webp`, `squat-thrust-1.webp`, `squat-thrust-2.webp`, `arm-circles-1.webp`, `arm-circles-2.webp`, `chest-stretch-1.webp`, `chest-stretch-2.webp`
     - `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` (Dead Bug ohne Kettlebell)
   - `pushup-archer` schräg von vorne (Ausnahme, siehe `AGENTS.md`), alle anderen Seitenansicht bzw. Bodenpositionen leicht von oben.
-  - 61 von 61 Bildern zur Prüfung vorbereitet. [Gruppe 1](https://github.com/bolytv/kettlebell-coach/pull/2) [Gruppe 2](https://github.com/bolytv/kettlebell-coach/pull/3)
+  - 61 von 61 Bildern zur Prüfung vorbereitet. [Gruppe 1](https://github.com/bolytv/kettlebell-coach/pull/2) [Gruppe 2](https://github.com/bolytv/kettlebell-coach/pull/3) [Gruppe 3](https://github.com/bolytv/kettlebell-coach/pull/4)
 
 ## Erledigt
 
