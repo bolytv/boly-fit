@@ -715,16 +715,18 @@ Same character and style. Side view from slightly above, facing right, same came
 
 ### Archer-Liegestütz – Stufe 6 (`pushup-archer`)
 
-**Ansicht:** schräg von vorne, damit der seitlich gestreckte Arm zu sehen ist.
+**Ansicht – Ausnahme:** beide Bilder **schräg von vorne** (etwa 30° zur Kamera gedreht, leicht von oben),
+nicht in der Seitenansicht. Nur so sind der weite Handabstand und der seitlich gestreckte Arm zu sehen.
+Beide Bilder mit derselben Kameraposition (siehe Ausnahmen in `AGENTS.md`).
 
 `pushup-archer-1.webp`
 ```text
-Same character and style. Three-quarter front view from slightly above (character turned about 30 degrees toward the viewer, head toward the right). Archer push-up, top position: hands on the floor about twice shoulder-width apart, arms straight, body in one straight line from head to heels.
+Same character and style. Three-quarter front view from slightly above, NOT a side view (character turned about 30 degrees toward the viewer, head toward the right, both hands clearly visible). Archer push-up, top position: hands on the floor about twice shoulder-width apart, arms straight, body in one straight line from head to heels.
 ```
 
 `pushup-archer-2.webp`
 ```text
-Same character and style, same camera position and scale. Archer push-up, bottom position: the body is lowered toward the character's right hand, right elbow bent about 90 degrees close to the body, the left arm stays almost straight and extended out to the side with the hand flat on the floor. Body straight, hips level.
+Same character and style. Three-quarter front view from slightly above, NOT a side view: exactly the same camera position, angle and scale as the previous image. Archer push-up, bottom position: the body is lowered toward the character's right hand, right elbow bent about 90 degrees close to the body, the left arm stays almost straight and extended out to the side with the hand flat on the floor. Body straight, hips level.
 ```
 
 ---
@@ -1004,6 +1006,23 @@ Same character and style. Side view, facing right. Squat thrust, crouch position
 Same character and style. Side view from slightly above, facing right, same scale. Squat thrust, plank position: both feet stepped or jumped back, push-up position with straight arms, body in one straight line from head to heels.
 ```
 
+### Dead Bug ohne Kettlebell – `dead-bug-bw`
+
+**Technik:** Rückenlage, beide Arme senkrecht gestreckt über den Schultern, **ohne Kettlebell**. Knie über
+der Hüfte im rechten Winkel. Gegengleich: ein Arm geht gestreckt über den Kopf nach hinten, das
+gegenüberliegende Bein streckt sich, Hand und Ferse knapp über dem Boden. Der untere Rücken bleibt am
+Boden. Bodenübung, deshalb leicht von oben (wie `dead-bug`).
+
+`dead-bug-bw-1.webp`
+```text
+Same character and style, no kettlebell. Side view from slightly above, head on the left, body extended to the right. Bodyweight dead bug, start position: lying on the back, lower back pressed gently into the floor. Both arms straight and vertical, hands directly above the shoulders, fingers pointing at the ceiling, hands empty. Both legs lifted in tabletop position: knees directly above the hips, knees bent 90 degrees, shins parallel to the floor. Head resting on the floor.
+```
+
+`dead-bug-bw-2.webp`
+```text
+Same character and style, no kettlebell, same camera position and scale as the previous image. Bodyweight dead bug, opposite arm and leg extended: lying on the back, lower back stays pressed into the floor, no arch. The right leg (nearest to the viewer) is extended long and straight, heel hovering a hand's width above the floor. The left arm (farther from the viewer) is extended straight overhead behind the head, hand hovering just above the floor. The right arm stays vertical above the shoulder, the left leg stays in tabletop position. Head resting on the floor, hands empty.
+```
+
 ### Armkreisen – `arm-circles`
 
 `arm-circles-1.webp`
@@ -1100,7 +1119,8 @@ Status: ✅ = in der App eingebaut, ☐ = fehlt noch.
 | Squat Thrust (`squat-thrust`) | `squat-thrust-1.webp`, `squat-thrust-2.webp` | ☐ |
 | Armkreisen (`arm-circles`) | `arm-circles-1.webp`, `arm-circles-2.webp` | ☐ |
 | Brustdehnung an der Wand (`chest-stretch`) | `chest-stretch-1.webp`, `chest-stretch-2.webp` | ☐ |
-| **Gesamt: 12 Übungen, 29 Bild-Schlüssel** | **59 Bilder** | **0 von 59 erledigt** |
+| Dead Bug ohne Kettlebell (`dead-bug-bw`) | `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` | ☐ |
+| **Gesamt: 13 Übungen, 30 Bild-Schlüssel** | **61 Bilder** | **0 von 61 erledigt** |
 
 ---
 

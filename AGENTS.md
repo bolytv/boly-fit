@@ -113,7 +113,7 @@ Ziel: Keine Trainingsdaten verlassen das Gerät, und es kann kein fremder Code i
 
 **Ansicht**
 - Seitenansicht, Blick nach rechts.
-- Ausnahmen laut `docs/BILD-PROMPTS.md`: Halo, Windmühle, Russian Twist, Around the World und `worlds-greatest-stretch-2` schräg von vorne, Seitlicher Ausfallschritt von vorne, Bodenpositionen leicht von oben.
+- Ausnahmen laut `docs/BILD-PROMPTS.md`: Halo, Windmühle, Russian Twist, Around the World, Archer-Liegestütz (`pushup-archer`) und `worlds-greatest-stretch-2` schräg von vorne, Seitlicher Ausfallschritt von vorne, Bodenpositionen leicht von oben.
 - Bei einseitigen Übungen ist die Kettlebell in der rechten Hand.
 
 **Einheitlicher Bildausschnitt innerhalb einer Übung**
