@@ -36,10 +36,11 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 ## In Arbeit
 
-- [ ] Phase 1 aus `docs/PROJEKTPLAN.md` (P1 Daten absichern, P2 Roter Faden + Plan „Aufbau“, P3 Rekorde & Fortschritt) · Claude Code
+- (nichts)
 
 ## Erledigt
 
+- [x] Phase 1 aus `docs/PROJEKTPLAN.md`: P1 Daten absichern (Sicherung übers Teilen-Menü, Hinweis zur Sicherung, dauerhafter Speicher, Installations-Hinweis), P2 Roter Faden (Bilanz, Empfehlung, Plan „Aufbau“, Texte bei ausgefallenen Tagen), P3 Rekorde & Fortschritt (Bestwerte, Verlaufsgrafik) – Claude Code, Zweig `claude/phase1`, wartet auf Freigabe von @bolytv
 - [x] T14: Körpergewicht-Plan (4 Einheiten, Stufen, Rucksack, Dead Bug ohne Kettlebell, Kürzung auf hohen Stufen, Trainingstage beim Aktivieren) – Claude Code, freigegeben von @bolytv. Bilder folgen mit T13.
 - [x] R14: Aufwärmsatz der ersten Hauptübung am Ende des Aufwärmens – Claude Code
 - [x] T12: Beidhändige Startposition für den Turkish Get-up (#1) – Codex, geprüft von Claude Code

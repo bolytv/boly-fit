@@ -6,15 +6,19 @@ Ein persönlicher Kettlebell-Trainer als Web-App (PWA) – läuft im Browser, l�
 
 - **Einrichtung in drei Schritten:** vorhandene Kettlebells, Trainingstage, Ziele.
 - **Heute:** Wochenübersicht und das nächste Workout des aktiven Plans.
-- **5 Trainingspläne:** Grundlagen (Technik & Basis), Kraft, Kondition (EMOM, Tabata, Zirkel), Mobilität & Rücken und Körpergewicht (ohne Kettlebell).
+- **6 Trainingspläne:** Grundlagen (Technik & Basis), Aufbau (einarmig & explosiv), Kraft, Kondition (EMOM, Tabata, Zirkel), Mobilität & Rücken und Körpergewicht (ohne Kettlebell).
+- **Plan „Aufbau“:** die Brücke von Grundlagen zu Kraft und Kondition. 4 Wochen, 3 Einheiten pro Woche, je 15–20 Minuten Haupttraining. Neu sind Einarmiger Swing, Clean und Push Press; Einheit C hat in Woche 1–2 den High Pull als Vorstufe, ab Woche 3 wenige, vorsichtige Snatches (erst wenn Clean und Einarmiger Swing sicher sitzen). Dazu Goblet Squat, Rudern, Get-up, Dead Bug und Koffertragen. Explosive Übungen kommen immer zuerst.
+- **Roter Faden:** Nach der letzten Einheit eines Plans zeigt „Heute“ eine ruhige Bilanz (Einheiten, Zeitraum, bis zu 4 Fortschritte aus dem Verlauf, z. B. „Swing 12 → 16 kg“) und *eine* Empfehlung: Grundlagen → Aufbau, Aufbau → Kraft oder Kondition (nach deinen Zielen), Kraft ↔ Kondition, Körpergewicht → noch einmal auf höheren Stufen (mit Kettlebell-Erfahrung: Grundlagen). Dazu „Plan wechseln“ oder „Weitermachen“ (Plan von vorne). Fällt ein Trainingstag aus, gilt nichts als verpasst: Der Plan geht einfach mit der nächsten Einheit weiter.
+- **Bestwerte & Fortschritt:** Bestwert je Übung aus dem Verlauf (Kettlebell: Gewicht, dann Wiederholungen in einem Satz; Körpergewicht: Stufe, dann Wiederholungen). Ein neuer Bestwert erscheint als schlichte Zeile auf dem Abschluss-Bildschirm. Auf der Übungsseite zeigt eine kleine Grafik Gewicht bzw. Stufe und Wiederholungen über die Zeit, dazu Bestwert und schwerste Kettlebell bzw. höchste Stufe.
 - **Körpergewicht-Plan:** 6 Wochen, 4 Einheiten pro Woche (Mo, Di, Do, Fr) mit je 15–20 Minuten Haupttraining. Beim Aktivieren stellt die App die Trainingstage auf diese 4 Tage um; beim Wechsel zurück zu einem Kettlebell-Plan kommen die vorherigen Tage zurück. Auf hohen, vor allem einseitigen Stufen fällt automatisch eine Runde oder Leiter weg, damit das Haupttraining bei höchstens 20 Minuten bleibt. Nur Boden, Wand und ein beladbarer Rucksack (leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr). Supersätze, Intervall-Paare, Leitern und Tabata; auf jedes Drücken kommt ein Ziehen (Rudern mit Rucksack, Y-T-W, Rückenstrecker). Eigenes Aufwärmen, Dead Bug und Cool-down ohne Kettlebell.
 - **Geführtes Training (Trainer-Modus):** Schritt für Schritt mit Bild, Ziel und Gewicht, Countdowns für Pausen und Zeitübungen, Sprachansagen auf Deutsch, Signaltöne, Vibration (Android) und Bildschirm-wach-Halten.
 - **Aufwärmen nach dem RAMP-Prinzip:** Nach den Mobilitätsübungen folgt ein lockerer Aufwärmsatz der ersten Hauptübung (etwa 5 Wdh., beim Get-up 1 je Seite) mit der nächstleichteren Kettlebell. Er zählt nicht für Verlauf und Steigerung und entfällt, wenn das Aufwärmen ausgeschaltet ist.
 - **Stufen statt Kettlebell:** Körpergewicht-Übungen haben Stufen von leicht nach schwer, z. B. Liegestütz an der Wand → Knie → Boden → Füße erhöht → mit Rucksack → Archer. Am oberen Ende des Wiederholungsbereichs schlägt der Trainer die nächste Stufe vor (wer schon in allen Sätzen das obere Ziel schafft, steigt direkt auf), bei wiederholten Problemen eine Stufe zurück. Die Stufe lässt sich auf der Übungsseite und im Trainer wählen; der Aufwärmsatz nutzt die nächstleichtere Stufe.
 - **Automatische Steigerung (Doppel-Progression):** Nach dem Training bewertest du jede Übung mit *leicht / gut / schwer*. Der Trainer erhöht erst die Wiederholungen bis zum oberen Zielbereich – hast du mehr geschafft als geplant, übernimmt er diese Zahl – und schlägt dann die nächstschwerere Kettlebell vor – oder nimmt bei wiederholten Problemen etwas zurück.
-- **Übungsbibliothek:** 42 Übungen mit Ablauf, Trainer-Hinweisen und typischen Fehlern. Solange keine echten Bilder hinterlegt sind, zeigen animierte Strichfiguren die Bewegung.
+- **Übungsbibliothek:** 48 Übungen mit Ablauf, Trainer-Hinweisen und typischen Fehlern. Solange keine echten Bilder hinterlegt sind, zeigen animierte Strichfiguren die Bewegung.
 - **Verlauf:** absolvierte Trainings mit Sätzen, Gewichten und bewegtem Volumen.
-- **Einstellungen:** Kettlebells, Trainingstage, Sprachausgabe, Export/Import der Daten als JSON-Sicherung.
+- **Einstellungen:** Kettlebells, Trainingstage, Sprachausgabe, Sicherung und Import der Daten als JSON-Datei.
+- **Daten absichern:** „Sichern“ öffnet das Teilen-Menü des iPhones: Die Sicherung lässt sich in Dateien oder iCloud Drive speichern oder per AirDrop senden (ohne Teilen-Menü: Download). Die App sendet dabei nichts an einen Server. Gibt es Trainings und ist die letzte Sicherung älter als 30 Tage (oder gab es noch keine), erinnert „Heute“ mit einer Zeile daran. Die App bittet den Browser um dauerhaften Speicher. Läuft sie in Safari und nicht vom Home-Bildschirm, erklärt ein kurzer, wegklickbarer Hinweis, wie man sie installiert – nur installiert bleiben die Daten auf dem iPhone dauerhaft gespeichert.
 
 ## Ordnerstruktur
 
@@ -26,6 +30,7 @@ css/style.css          Gestaltung
 js/app.js              Router und Ansichten (Heute, Pläne, Übungen, Verlauf, Einstellungen)
 js/player.js           Trainer-Modus (geführtes Training, Abschluss, Bewertung)
 js/workout.js          Plan → Schrittfolge, Dauer-Schätzung, Steigerungslogik
+js/stats.js            Auswertungen: Bilanz eines Plans, Empfehlung, Bestwerte, Verlauf je Übung
 js/coach.js            Sprachausgabe, Signaltöne, Vibration, Wake Lock
 js/figure.js           Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons

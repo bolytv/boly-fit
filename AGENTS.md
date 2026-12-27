@@ -9,7 +9,7 @@ Der Projektinhaber ist **@bolytv**. Seine Vorgaben haben immer Vorrang.
 Kettlebell Coach ist eine persönliche Trainings-App für Kettlebell-Training. Sie ist eine Web-App (PWA) fürs iPhone und wird über GitHub Pages ausgeliefert. Die Oberfläche ist komplett auf Deutsch.
 
 Funktionen:
-- Trainingspläne für Grundlagen, Kraft, Kondition und Mobilität
+- Trainingspläne für Grundlagen, Aufbau, Kraft, Kondition, Mobilität und Körpergewicht
 - geführter Trainer-Modus mit deutschen Sprachansagen, Countdowns und Signaltönen
 - automatische Steigerung der Wiederholungen und des Gewichts
 - Übungsbibliothek mit Bildern
@@ -33,6 +33,7 @@ js/app.js              Router und Ansichten
 js/player.js           Trainer-Modus mit Sprachansagen
 js/coach.js            Sprache, Töne, Vibration, Wake Lock
 js/workout.js          Plan → Schritte, Steigerungslogik
+js/stats.js            Bilanz, Empfehlung, Bestwerte
 js/store.js            Speicherung (localStorage)
 js/figure.js           Bilder bzw. Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons

@@ -27,13 +27,13 @@ Aufwand: **S** = klein (< 1 Agenten-Durchlauf), **M** = mittel (1–2), **L** = 
 
 ---
 
-## Phase 1 – Jetzt (großer Nutzen, wenig Aufwand)
+## Phase 1 – Jetzt (großer Nutzen, wenig Aufwand) · erledigt, wartet auf Freigabe
 
 | Paket | Inhalt | Nutzen | Aufwand | Vorbild |
 |---|---|---|---|---|
-| **P1 Daten absichern** | **Sicherung übers Teilen-Menü:** Sicherung in Dateien oder iCloud Drive speichern oder per AirDrop senden. Geht nicht an einen Server. **Sanfter Hinweis „Letzte Sicherung vor 30 Tagen“** auf Heute. **Persistenter Speicher:** dauerhaften Speicher beim Browser anfragen. **Installations-Hinweis:** „Zum Home-Bildschirm hinzufügen“ mit Anleitung (nur installiert sind die Daten auf dem iPhone vor dem automatischen Löschen geschützt). | sehr hoch: Ohne Konto ist Datenverlust der schlimmste Fall | S | Strong, Hevy (dort per Konto) |
-| **P2 Roter Faden** | **Abschluss eines Plans:** ruhige Bilanz, z. B. „12 Einheiten · Swing 12 → 16 kg“, dazu *eine* Empfehlung für den nächsten Plan mit Knopf „Plan wechseln“. **Neuer kurzer Plan „Aufbau“** zwischen Grundlagen und Kraft/Kondition, mit den schon vorhandenen, bisher ungenutzten Übungen Einarmiger Swing, Push Press und Snatch-Vorstufe. **Klarere Texte, wenn ein Trainingstag ausfällt (A6):** Der Plan rückt einfach weiter, nichts gilt als „verpasst“. | hoch: Nach Woche 4 hören viele auf | S–M | Apple Fitness+, Mark Laurens App (Stufen) |
-| **P3 Rekorde & Fortschritt** | **Bestwerte:** Auf dem Abschluss-Bildschirm eine Zeile „Neuer Bestwert: 15 Swings mit 16 kg“. **Übungsseite:** kleine Verlaufslinie (Gewicht × Wiederholungen) als schlichte Grafik, dazu Bestwert und schwerste Kettlebell. Kein 1RM-Rechner. | hoch: Fortschritt wird sichtbar | S–M | Hevy, Strong |
+| **P1 Daten absichern** ✓ erledigt (Zweig `claude/phase1`) | **Sicherung übers Teilen-Menü:** Sicherung in Dateien oder iCloud Drive speichern oder per AirDrop senden. Geht nicht an einen Server. **Sanfter Hinweis „Letzte Sicherung vor 30 Tagen“** auf Heute. **Persistenter Speicher:** dauerhaften Speicher beim Browser anfragen. **Installations-Hinweis:** „Zum Home-Bildschirm hinzufügen“ mit Anleitung (nur installiert sind die Daten auf dem iPhone vor dem automatischen Löschen geschützt). | sehr hoch: Ohne Konto ist Datenverlust der schlimmste Fall | S | Strong, Hevy (dort per Konto) |
+| **P2 Roter Faden** ✓ erledigt (Zweig `claude/phase1`) | **Abschluss eines Plans:** ruhige Bilanz, z. B. „12 Einheiten · Swing 12 → 16 kg“, dazu *eine* Empfehlung für den nächsten Plan mit Knopf „Plan wechseln“. **Neuer kurzer Plan „Aufbau“** zwischen Grundlagen und Kraft/Kondition, mit den schon vorhandenen, bisher ungenutzten Übungen Einarmiger Swing, Push Press und Snatch-Vorstufe. **Klarere Texte, wenn ein Trainingstag ausfällt (A6):** Der Plan rückt einfach weiter, nichts gilt als „verpasst“. | hoch: Nach Woche 4 hören viele auf | S–M | Apple Fitness+, Mark Laurens App (Stufen) |
+| **P3 Rekorde & Fortschritt** ✓ erledigt (Zweig `claude/phase1`) | **Bestwerte:** Auf dem Abschluss-Bildschirm eine Zeile „Neuer Bestwert: 15 Swings mit 16 kg“. **Übungsseite:** kleine Verlaufslinie (Gewicht × Wiederholungen) als schlichte Grafik, dazu Bestwert und schwerste Kettlebell. Kein 1RM-Rechner. | hoch: Fortschritt wird sichtbar | S–M | Hevy, Strong |
 
 ---
 
