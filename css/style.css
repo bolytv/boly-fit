@@ -380,6 +380,7 @@ section > .btn:not(.xl), .card > .btn:not(.xl) { margin-top: 8px; }
 .figure .kb circle { fill: var(--accent); stroke: none; }
 .figure .limbs .kb .kb-handle { stroke: var(--accent); stroke-width: 5; fill: none; }
 .figure .wall { stroke: #3a414a; stroke-width: 3; stroke-linecap: round; }
+.figure .box { fill: none; stroke: #3a414a; stroke-width: 3; stroke-linejoin: round; }
 .figure .pack rect { fill: var(--accent); stroke: none; }
 
 .filmstrip {

@@ -64,7 +64,7 @@ export const PROGRAMS = [
     weeks: 4,
     perWeek: 3,
     description:
-      'Der Einstieg: Du lernst die wichtigsten Grundmuster – Hüftbeuge (Kreuzheben, Swing), Kniebeuge, Ziehen, Drücken, Rumpfstabilität und den Turkish Get-up. Wiederholungen werden langsam gesteigert, bevor die nächste Kettlebell dran ist. Technik geht immer vor Gewicht.',
+      'Der Einstieg: Du lernst die wichtigsten Grundmuster – Hüftbeuge (Kreuzheben, Swing), Kniebeuge, Ziehen, Drücken, Rumpfstabilität und den Turkish Get-up. In Woche 1–2 gibt es Lernstufen: den Dead-Stop-Swing vor dem Swing und den Halben Get-up vor dem ganzen. Wiederholungen werden langsam gesteigert, bevor die nächste Kettlebell dran ist. Technik geht immer vor Gewicht.',
     workouts: [
       {
         id: 'a',
@@ -72,7 +72,9 @@ export const PROGRAMS = [
         blocks: [
           { type: 'warmup' },
           { type: 'sets', ex: 'deadlift', sets: 3, reps: [8, 12] },
-          { type: 'sets', ex: 'swing', sets: 4, reps: [10, 15], note: 'Die Kraft kommt aus der Hüfte – die Arme sind nur Seile.' },
+          { type: 'sets', ex: 'dead-stop-swing', sets: 2, reps: [5, 8], toWeek: 2, note: 'Vorstufe zum Swing: Jede Wiederholung startet am Boden und endet dort. Kurz neu ausrichten, dann der nächste Hike.' },
+          { type: 'sets', ex: 'swing', sets: 2, reps: [10, 15], toWeek: 2, note: 'Jetzt ohne Absetzen – die Kraft kommt aus der Hüfte, die Arme sind nur Seile.' },
+          { type: 'sets', ex: 'swing', sets: 4, reps: [10, 15], fromWeek: 3, note: 'Die Kraft kommt aus der Hüfte – die Arme sind nur Seile.' },
           { type: 'sets', ex: 'goblet-squat', sets: 3, reps: [8, 12] },
           { type: 'sets', ex: 'glute-bridge', sets: 2, reps: [8, 12], note: 'Oben kurz halten und den Po fest anspannen.' },
           { type: 'cooldown' },
@@ -83,7 +85,8 @@ export const PROGRAMS = [
         name: 'B – Get-up, Ziehen & Drücken',
         blocks: [
           { type: 'warmup' },
-          { type: 'sets', ex: 'getup', sets: 2, reps: [1, 2], note: 'Langsam! Jede Position kurz halten. Erst ohne Kettlebell lernen, zum Beispiel mit einem Schuh auf der Faust.' },
+          { type: 'sets', ex: 'half-getup', sets: 2, reps: [2, 3], toWeek: 2, note: 'Lernstufe zum Get-up: nur bis zum Sitzen auf der Hand, wer sicher ist, stemmt noch die Hüfte hoch. Erst ohne Kettlebell, zum Beispiel mit einem Schuh auf der Faust.' },
+          { type: 'sets', ex: 'getup', sets: 2, reps: [1, 2], fromWeek: 3, note: 'Langsam! Jede Position kurz halten. Erst ohne Kettlebell lernen, zum Beispiel mit einem Schuh auf der Faust.' },
           { type: 'sets', ex: 'row', sets: 3, reps: [8, 12] },
           { type: 'sets', ex: 'floor-press', sets: 2, reps: [8, 12] },
           { type: 'sets', ex: 'dead-bug', sets: 2, reps: [5, 8], note: 'Langsam, der untere Rücken bleibt am Boden.' },
@@ -101,7 +104,7 @@ export const PROGRAMS = [
     weeks: 4,
     perWeek: 3,
     description:
-      'Die Brücke von den Grundlagen zu Kraft und Kondition: Du lernst die einarmigen Kettlebell-Übungen – Einarmiger Swing, Clean und Push Press – und ab Woche 3 die ersten vorsichtigen Snatches. Dazu Goblet Squat, Rudern, Get-up und Rumpf. Explosive Übungen kommen immer zuerst, solange du frisch bist. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
+      'Die Brücke von den Grundlagen zu Kraft und Kondition: Du lernst die einarmigen Kettlebell-Übungen – Einarmiger Swing, Clean und Push Press – und ab Woche 3 die ersten vorsichtigen Snatches. Dazu Goblet Squat, Bulgarische Kniebeuge, Rudern, Get-up, Rack-Tragen und Rumpf. Explosive Übungen kommen immer zuerst, solange du frisch bist. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
     workouts: [
       {
         id: 'a',
@@ -111,7 +114,7 @@ export const PROGRAMS = [
           { type: 'sets', ex: 'one-arm-swing', sets: 3, reps: [8, 12], note: 'Die Schulter bleibt gepackt, die Brust zeigt nach vorne.' },
           { type: 'sets', ex: 'push-press', sets: 3, reps: [5, 8], note: 'Kurzer, schneller Dip – die Beine starten, der Arm vollendet.' },
           { type: 'sets', ex: 'goblet-squat', sets: 3, reps: [8, 12] },
-          { type: 'timed', ex: 'suitcase-carry', seconds: 30, sides: true, rounds: 2, note: 'Aufrecht gehen, die Schultern bleiben gerade.' },
+          { type: 'timed', ex: 'rack-carry', seconds: 30, sides: true, rounds: 2, note: 'Aufrecht gehen, Ellbogen am Rumpf, ruhig weiteratmen.' },
           { type: 'cooldown' },
         ],
       },
@@ -136,7 +139,7 @@ export const PROGRAMS = [
           { type: 'sets', ex: 'high-pull', sets: 2, reps: [5, 8], toWeek: 2, note: 'Vorstufe zum Snatch: Ellbogen hoch und nach hinten, die Kraft kommt aus der Hüfte.' },
           { type: 'sets', ex: 'snatch', sets: 2, reps: [3, 5], fromWeek: 3, note: 'Nur wenige, saubere Wiederholungen – erst wenn Clean und Einarmiger Swing sicher sitzen. Sonst High Pull machen.' },
           { type: 'sets', ex: 'push-press', sets: 2, reps: [5, 8] },
-          { type: 'sets', ex: 'goblet-squat', sets: 2, reps: [8, 12] },
+          { type: 'sets', ex: 'bulgarian-split-squat', sets: 2, reps: [5, 8], note: 'Hinterer Fuß auf einer stabilen Unterlage, die nicht rutscht. Kettlebell im Goblet-Griff.' },
           { type: 'sets', ex: 'row', sets: 2, reps: [8, 12] },
           { type: 'cooldown' },
         ],
@@ -152,7 +155,7 @@ export const PROGRAMS = [
     weeks: 6,
     perWeek: 3,
     description:
-      'Klassisches Krafttraining mit einer oder mehreren Kettlebells: Clean & Press als Leitern, Front Squats, Rudern, einbeiniges Kreuzheben und Get-ups. Weniger Wiederholungen, mehr Spannung. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
+      'Klassisches Krafttraining mit einer oder mehreren Kettlebells: Clean & Press als Leitern, Überkopf-Tragen, Front Squats, Rudern, einbeiniges Kreuzheben (in Woche 1–2 als Kickstand-Kreuzheben) und Get-ups. Weniger Wiederholungen, mehr Spannung. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
     workouts: [
       {
         id: 'a',
@@ -161,7 +164,7 @@ export const PROGRAMS = [
           { type: 'warmup' },
           { type: 'sets', ex: 'clean', sets: 2, reps: [5, 8] },
           { type: 'ladder', ex: 'press', rungs: [1, 2, 3], ladders: [3, 5], restRung: 15, note: 'Leiter: 1, 2, 3 Wdh. pro Seite, dann von vorne.' },
-          { type: 'timed', ex: 'suitcase-carry', seconds: 35, sides: true, rounds: 3, note: 'Aufrecht gehen, die Schultern bleiben gerade.' },
+          { type: 'timed', ex: 'overhead-carry', seconds: 35, sides: true, rounds: 3, note: 'Leichte Kettlebell. Arm senkrecht, Bizeps am Ohr – wird der Arm müde, abstellen.' },
           { type: 'cooldown' },
         ],
       },
@@ -172,7 +175,8 @@ export const PROGRAMS = [
           { type: 'warmup' },
           { type: 'timed', ex: 'armbar', seconds: 20, sides: true, light: true, note: 'Vorbereitung für den Get-up: Schulter stabil, Blick zur Kettlebell.' },
           { type: 'sets', ex: 'getup', sets: 2, reps: [1, 2] },
-          { type: 'sets', ex: 'single-leg-deadlift', sets: 2, reps: [6, 10] },
+          { type: 'sets', ex: 'kickstand-deadlift', sets: 2, reps: [6, 10], toWeek: 2, note: 'Brücke zum Einbeinigen Kreuzheben: Das hintere Bein stützt nur auf dem Fußballen.' },
+          { type: 'sets', ex: 'single-leg-deadlift', sets: 2, reps: [6, 10], fromWeek: 3 },
           { type: 'sets', ex: 'row', sets: 3, reps: [6, 10] },
           { type: 'sets', ex: 'half-kneeling-press', sets: 2, reps: [5, 8] },
           { type: 'cooldown' },

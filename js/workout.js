@@ -60,8 +60,8 @@ const blockLevel = (b, exId = b.ex) => (EX[exId]?.levels ? (b.level ?? levelOf(e
 // Blöcke des Haupttrainings, die eine Kettlebell- oder Stufen-Hauptübung enthalten können
 const MAIN = ['sets', 'ladder', 'emom', 'interval', 'circuit', 'pair'];
 const blockExercises = (b) => (b.type === 'interval' ? b.exercises : b.type === 'circuit' || b.type === 'pair' ? b.items.map((i) => i.ex) : [b.ex]);
-// Wiederholungen im Aufwärmsatz (Get-up: 1 je Seite), sonst etwa 5
-const WARM_REPS = { getup: 1 };
+// Wiederholungen im Aufwärmsatz (Get-up, Halber Get-up: 1 je Seite), sonst etwa 5
+const WARM_REPS = { getup: 1, 'half-getup': 1 };
 
 /**
  * Aufwärmsatz (RAMP: „Potentiate“): ein leichter Satz der ersten Kettlebell-Hauptübung am Ende des Aufwärmens.
@@ -343,7 +343,8 @@ function build(workout) {
 
 // Sekunden pro Wiederholung (gemessen an ruhigem, sauberem Tempo); sonst 2,5 s
 const TEMPO = { swing: 1.8, 'one-arm-swing': 1.8, 'high-pull': 2, snatch: 2.2, getup: 35, windmill: 5, 'glute-bridge': 3, 'dead-bug': 3, 'dead-bug-bw': 3,
-  bridge: 3, 'back-extension': 3, 'pike-pushup': 3, ytw: 6, 'split-squat': 3 };
+  bridge: 3, 'back-extension': 3, 'pike-pushup': 3, ytw: 6, 'split-squat': 3,
+  'dead-stop-swing': 3.5, 'half-getup': 15, 'bulgarian-split-squat': 3 };
 
 /** Geschätzte Dauer eines Schritts in Sekunden (bei Wdh.: Ansage, Griff, ggf. Seitenwechsel). */
 export function stepSeconds(s) {

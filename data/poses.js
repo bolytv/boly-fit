@@ -2,7 +2,8 @@
 // Koordinaten im viewBox "0 -14 200 224", Boden bei y = 205.
 // h = Kopf, s = Schulter, hp = Hüfte, k/f = vorderes Knie/Fuß, e/w = vorderer Ellbogen/Hand,
 // k2/f2, e2/w2 = hinteres Bein/Arm (heller), kb = Kettlebell-Mitte, spine = Rückenkurve,
-// pk = Rucksack [x, y, Drehung in Grad], wall = senkrechte Wand bei x.
+// pk = Rucksack [x, y, Drehung in Grad], wall = senkrechte Wand bei x,
+// box = Unterlage (Bank, Stufe) [x links, x rechts, Höhe der Oberkante y].
 
 const STAND = { h: [100, 48], s: [100, 66], hp: [100, 120], k: [101, 162], f: [100, 204] };
 const LYING = { h: [32, 190], s: [50, 196], hp: [104, 196], k: [124, 170], f: [146, 203] };
@@ -119,4 +120,17 @@ export const POSES = {
   arms_up: { h: [100, 48], s: [100, 66], hp: [100, 120], k: [101, 162], f: [100, 204], e: [104, 39], w: [108, 12], e2: [96, 40], w2: [92, 13] },
   chest_low: { h: [100, 48], s: [100, 66], hp: [100, 120], k: [101, 162], f: [100, 204], wall: 46, e: [74, 64], w: [48, 60] },
   chest_high: { h: [104, 49], s: [102, 67], hp: [100, 120], k: [104, 162], f: [106, 204], k2: [96, 162], f2: [90, 204], wall: 46, e: [80, 50], w: [49, 39] },
+  // ---------- Neue Kettlebell-Übungen (P6) ----------
+  // Dead-Stop-Swing: Start und Ende am Boden, die Kettlebell steht etwa 30 cm vor den Füßen
+  deadstop_start: { h: [140, 104], s: [124, 115], hp: [76, 140], k: [112, 170], f: [100, 204], e: [133, 143], w: [140, 171], kb: [142, 186] },
+  // Kickstand-Kreuzheben: linkes Bein (hell) trägt, rechtes (dunkel) steht dahinter auf dem Fußballen
+  kickstand_top: { ...STAND, k: [97, 163], f: [83, 203], k2: [101, 162], f2: [100, 204], e: [101, 93], w: [102, 120], kb: [102, 132] },
+  kickstand_bottom: { h: [140, 106], s: [124, 116], hp: [76, 140], k: [94, 176], f: [82, 203], k2: [112, 170], f2: [100, 204], e: [123, 144], w: [122, 170], kb: [122, 183] },
+  rack_walk: { ...STAND, k: [112, 162], f: [120, 204], k2: [94, 164], f2: [80, 204], e: [107, 92], w: [112, 72], kb: [121, 78] },
+  overhead_walk: { ...STAND, k: [112, 162], f: [120, 204], k2: [94, 164], f2: [80, 204], ...OVERHEAD },
+  // Halber Get-up, letzte Position: Hüfte hochgestemmt, Stützarm gestreckt
+  getup_bridge: { h: [29, 147], s: [46, 152], hp: [92, 162], k: [122, 160], f: [134, 203], k2: [122, 182], f2: [150, 202], e2: [45, 178], w2: [44, 203], e: [48, 124], w: [50, 96], kb: [45, 90] },
+  // Bulgarische Kniebeuge mit Kettlebell (Goblet): hinterer Fuß auf einer Unterlage
+  bulgarian_kb_top: { h: [91, 52], s: [90, 70], hp: [88, 124], k: [107, 161], f: [128, 204], k2: [70, 162], f2: [30, 167], e: [98, 102], w: [104, 86], kb: [111, 88], box: [4, 42, 170] },
+  bulgarian_kb_bottom: { h: [93, 86], s: [90, 104], hp: [84, 158], k: [126, 160], f: [128, 204], k2: [62, 190], f2: [30, 167], e: [98, 136], w: [104, 120], kb: [111, 122], box: [4, 42, 170] },
 };
