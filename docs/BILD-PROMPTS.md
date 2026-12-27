@@ -1200,12 +1200,12 @@ Status: ✅ = in der App eingebaut, ☐ = fehlt noch.
 | Dead Bug (`dead-bug`) | `dead-bug-1.webp`, `dead-bug-2.webp` | ✅ |
 | Halbkniender Press (`half-kneeling-press`) | `half-kneeling-press-1.webp`, `half-kneeling-press-2.webp` | ✅ |
 | Around the World (`around-the-world`) | `around-the-world-1.webp`, `around-the-world-2.webp` | ✅ |
-| Dead-Stop-Swing (`dead-stop-swing`) | `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp` | ☐ |
-| Kickstand-Kreuzheben (`kickstand-deadlift`) | `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp` | ☐ |
-| Rack-Tragen (`rack-carry`) | `rack-carry-1.webp`, `rack-carry-2.webp` | ☐ |
-| Überkopf-Tragen (`overhead-carry`) | `overhead-carry-1.webp`, `overhead-carry-2.webp` | ☐ |
-| Halber Get-up (`half-getup`) | `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` | ☐ |
-| Bulgarische Kniebeuge (`bulgarian-split-squat`) | `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` | ☐ |
+| Dead-Stop-Swing (`dead-stop-swing`) | `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp` | ✅ |
+| Kickstand-Kreuzheben (`kickstand-deadlift`) | `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp` | ✅ |
+| Rack-Tragen (`rack-carry`) | `rack-carry-1.webp`, `rack-carry-2.webp` | ✅ |
+| Überkopf-Tragen (`overhead-carry`) | `overhead-carry-1.webp`, `overhead-carry-2.webp` | ✅ |
+| Halber Get-up (`half-getup`) | `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` | ✅ |
+| Bulgarische Kniebeuge (`bulgarian-split-squat`) | `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` | ✅ |
 | **Gesamt: 35 Übungen** | **76 Bilder** | **62 von 76 erledigt** |
 
 **Körpergewicht-Plan** (Bild-Schlüssel je Stufe, siehe Abschnitt 3b):

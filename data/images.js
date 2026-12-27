@@ -62,4 +62,10 @@ export const IMAGES = {
   'pike-pushup-raised': 2,
   'pike-pushup-wall': 2,
   'back-extension-superman': 2,
+  'dead-stop-swing': 3,
+  'kickstand-deadlift': 2,
+  'rack-carry': 2,
+  'overhead-carry': 2,
+  'half-getup': 3,
+  'bulgarian-split-squat': 2,
 };

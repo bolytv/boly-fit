@@ -17,6 +17,8 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 - [ ] T4 · Claude Code · Review und Qualitätskontrolle jedes weiteren Bild-PRs (laufend)
   - Geprüft werden Technik, Stil, Ausschnitt, Dateigrößen, Einträge in `images.js` und `sw.js` sowie die Darstellung in App und Trainer.
 
+## In Arbeit
+
 - [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
   - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
   - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.
@@ -28,32 +30,14 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `overhead-carry-1.webp`, `overhead-carry-2.webp`
     - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
     - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
-
-## In Arbeit
-
-- [ ] T13 · Codex · Bilder für den Körpergewicht-Plan
-  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3b. Ohne Kettlebell; Rucksack schlicht dunkelgrau, ohne Logo.
-  - Stufen-Übungen haben eigene Bild-Schlüssel je Stufe (`img` in `data/exercises.js`). In `data/images.js` den Schlüssel eintragen, z. B. `'pushup-wall': 2`, und die Dateien in den Precache von `sw.js` aufnehmen.
-  - Gern in Gruppen einreichen, zuerst die Basis-Bilder (Stufen, die ein Einsteiger zuerst sieht).
-  - 61 Dateien unter `img/exercises/`:
-    - `pushup-1.webp`, `pushup-2.webp`, `pushup-wall-1.webp`, `pushup-wall-2.webp`, `pushup-knee-1.webp`, `pushup-knee-2.webp`, `pushup-raised-1.webp`, `pushup-raised-2.webp`, `pushup-pack-1.webp`, `pushup-pack-2.webp`, `pushup-archer-1.webp`, `pushup-archer-2.webp`
-    - `squat-1.webp`, `squat-2.webp`, `squat-pack-1.webp`, `squat-pack-2.webp`
-    - `split-squat-1.webp`, `split-squat-2.webp`, `split-squat-pack-1.webp`, `split-squat-pack-2.webp`, `split-squat-wall-1.webp`, `split-squat-wall-2.webp`, `split-squat-wall-pack-1.webp`, `split-squat-wall-pack-2.webp`, `split-squat-skater-1.webp`, `split-squat-skater-2.webp`
-    - `backpack-row-1.webp`, `backpack-row-2.webp`, `backpack-row-one-arm-1.webp`, `backpack-row-one-arm-2.webp`
-    - `bridge-1.webp`, `bridge-2.webp`, `bridge-pack-1.webp`, `bridge-pack-2.webp`, `bridge-single-1.webp`, `bridge-single-2.webp`, `bridge-single-pack-1.webp`, `bridge-single-pack-2.webp`
-    - `pike-pushup-1.webp`, `pike-pushup-2.webp`, `pike-pushup-raised-1.webp`, `pike-pushup-raised-2.webp`, `pike-pushup-wall-1.webp`, `pike-pushup-wall-2.webp`
-    - `ytw-1.webp`, `ytw-2.webp`, `ytw-3.webp`
-    - `back-extension-1.webp`, `back-extension-2.webp`, `back-extension-superman-1.webp`, `back-extension-superman-2.webp`
-    - `mountain-climber-1.webp`, `mountain-climber-2.webp`, `squat-thrust-1.webp`, `squat-thrust-2.webp`, `arm-circles-1.webp`, `arm-circles-2.webp`, `chest-stretch-1.webp`, `chest-stretch-2.webp`
-    - `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` (Dead Bug ohne Kettlebell)
-  - `pushup-archer` schräg von vorne (Ausnahme, siehe `AGENTS.md`), alle anderen Seitenansicht bzw. Bodenpositionen leicht von oben.
-  - 61 von 61 Bildern zur Prüfung vorbereitet. [Gruppe 1](https://github.com/bolytv/kettlebell-coach/pull/2) [Gruppe 2](https://github.com/bolytv/kettlebell-coach/pull/3) [Gruppe 3](https://github.com/bolytv/kettlebell-coach/pull/4)
+  - 14 von 14 Bildern in [PR #5](https://github.com/bolytv/kettlebell-coach/pull/5), von Claude Code geprüft, wartet auf Freigabe von @bolytv
 
 ## Erledigt
 
-- [x] Verschlüsselte Sicherung: jede Sicherung mit Passwort (PBKDF2-SHA-256, 600 000 Iterationen, AES-256-GCM, nur Web Crypto), eigener Passwort-Dialog, Passwort wird nicht gespeichert, alte unverschlüsselte Sicherungen weiter importierbar, neues Modul `js/backup.js` – Claude Code, Zweig `claude/sicherung-verschluesselt`, wartet auf Freigabe von @bolytv
-- [x] P6 aus `docs/PROJEKTPLAN.md`: 5 neue Kettlebell-Übungen (Dead-Stop-Swing, Kickstand-Kreuzheben, Rack- und Überkopf-Tragen, Halber Get-up, Bulgarische Kniebeuge) mit Strichfiguren, Einbau in Grundlagen, Aufbau und Kraft über `fromWeek`/`toWeek` – Claude Code, Zweig `claude/p6-uebungen`, wartet auf Freigabe von @bolytv. Bilder folgen mit T15.
-- [x] Phase 1 aus `docs/PROJEKTPLAN.md`: P1 Daten absichern (Sicherung übers Teilen-Menü, Hinweis zur Sicherung, dauerhafter Speicher, Installations-Hinweis), P2 Roter Faden (Bilanz, Empfehlung, Plan „Aufbau“, Texte bei ausgefallenen Tagen), P3 Rekorde & Fortschritt (Bestwerte, Verlaufsgrafik) – Claude Code, Zweig `claude/phase1`, wartet auf Freigabe von @bolytv
+- [x] T13: 61 Bilder für den Körpergewicht-Plan (PR #2–#4) – Codex, geprüft von Claude Code, freigegeben von @bolytv
+- [x] Verschlüsselte Sicherung: jede Sicherung mit Passwort (PBKDF2-SHA-256, 600 000 Iterationen, AES-256-GCM, nur Web Crypto), eigener Passwort-Dialog, Passwort wird nicht gespeichert, alte unverschlüsselte Sicherungen weiter importierbar, neues Modul `js/backup.js` – Claude Code, live
+- [x] P6 aus `docs/PROJEKTPLAN.md`: 5 neue Kettlebell-Übungen (Dead-Stop-Swing, Kickstand-Kreuzheben, Rack- und Überkopf-Tragen, Halber Get-up, Bulgarische Kniebeuge) mit Strichfiguren, Einbau in Grundlagen, Aufbau und Kraft über `fromWeek`/`toWeek` – Claude Code, live. Bilder folgen mit T15.
+- [x] Phase 1 aus `docs/PROJEKTPLAN.md`: P1 Daten absichern (Sicherung übers Teilen-Menü, Hinweis zur Sicherung, dauerhafter Speicher, Installations-Hinweis), P2 Roter Faden (Bilanz, Empfehlung, Plan „Aufbau“, Texte bei ausgefallenen Tagen), P3 Rekorde & Fortschritt (Bestwerte, Verlaufsgrafik) – Claude Code, live
 - [x] T14: Körpergewicht-Plan (4 Einheiten, Stufen, Rucksack, Dead Bug ohne Kettlebell, Kürzung auf hohen Stufen, Trainingstage beim Aktivieren) – Claude Code, freigegeben von @bolytv. Bilder folgen mit T13.
 - [x] R14: Aufwärmsatz der ersten Hauptübung am Ende des Aufwärmens – Claude Code
 - [x] T12: Beidhändige Startposition für den Turkish Get-up (#1) – Codex, geprüft von Claude Code
