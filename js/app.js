@@ -304,7 +304,7 @@ function summaryHtml(program, sum) {
     ${lines}
     ${recP ? `<p class="small rec">${rec === program.id ? 'Empfehlung: noch einmal' : `Empfehlung: <b>${recP.name}</b>`}<br><span class="muted">${REASON[rec] ?? ''}</span></p>` : ''}
     <div class="pl-row">${recP && rec !== program.id ? '<button class="btn primary" id="switch">Plan wechseln</button>' : ''}${again}</div>
-    <p class="muted small">Weitermachen: „${program.short}“ noch einmal von vorne, mit deinen aktuellen Gewichten und Stufen.</p>
+    <p class="muted small">„Weitermachen“ startet „${program.short}“ von vorne, mit deinen aktuellen ${program.bw ? 'Stufen' : 'Gewichten'}.</p>
   </section>`;
 }
 

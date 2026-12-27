@@ -839,4 +839,5 @@ body.in-workout { overflow: hidden; }
 .summary h2 { font-size: 1.45rem; margin: 2px 0 2px; }
 .summary .plain { margin: 10px 0 12px; }
 .summary .rec { margin: 14px 0 4px; line-height: 1.45; }
-.summary .pl-row { margin: 10px 0 8px; }
+.summary .pl-row { margin: 10px 0 8px; flex-wrap: nowrap; }
+.summary .pl-row .btn { flex: 1 1 0; padding-inline: 10px; }
