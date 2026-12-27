@@ -36,6 +36,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 ## In Arbeit
 
+- [ ] Phase 1 aus `docs/PROJEKTPLAN.md` (P1 Daten absichern, P2 Roter Faden + Plan „Aufbau“, P3 Rekorde & Fortschritt) · Claude Code
 
 ## Erledigt
 
