@@ -68,8 +68,9 @@ Dateien aus dem Bereich des anderen Agenten werden nur nach Absprache in `TASKS.
 2. **Eigener Branch, nie direkt auf `main` arbeiten.** Codex nutzt `codex/<thema>` (z. B. `codex/bilder-grundlagen`), Claude Code nutzt `claude/<thema>`.
 3. **Kleine, thematisch abgeschlossene Pull Requests** nach `main`. Bilder werden in Gruppen eingereicht, nicht alle auf einmal.
 4. **Im PR-Text angeben:** was geändert wurde, wie es getestet wurde und was der andere Agent prüfen soll.
-5. **Vor dem Push** `main` holen und rebasen. Kommt es zu Konflikten in `data/images.js` oder `sw.js`, werden beide Stände übernommen, keiner wird überschrieben.
-6. **Nach dem Merge** die Aufgabe in `TASKS.md` auf „Erledigt“ setzen.
+5. **Vor dem Push** `main` holen und rebasen. Kommt es zu Konflikten in `data/images.js` oder `sw.js`, werden beide Stände übernommen, keiner wird überschrieben, und `VERSION` wird über die aktuelle Version auf `main` gehoben.
+6. **Merge nur per Pull Request (Squash):** `main` ist durch ein Ruleset geschützt – direkte Pushes werden abgelehnt, Merge-Commits sind nicht erlaubt (lineare Historie). Claude Code merged nach Freigabe durch @bolytv per Squash.
+7. **Nach dem Merge** die Aufgabe in `TASKS.md` auf „Erledigt“ setzen.
 
 ## Entwicklungsrichtlinien
 

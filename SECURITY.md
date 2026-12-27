@@ -82,8 +82,9 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
   `bolytv.github.io/…` hätte Zugriff auf denselben `localStorage` (also auf Verlauf und Einstellungen) und
   könnte in ihrem Pfad Service Worker registrieren. Deshalb dort nur eigene, geprüfte Seiten veröffentlichen.
   Sauberer wäre auf Dauer eine eigene Domain für die App.
-- **Änderungen über Pull Requests:** Vereinbart ist, dass Änderungen nur über Pull Requests nach `main`
-  kommen, die der Inhaber prüft und freigibt. Technisch erzwungen ist das derzeit nicht: Die Regel für
-  `main` verhindert nur Löschen und Force-Push. Wer Schreibrechte am Repository hat, könnte direkt auf `main`
-  pushen. Erzwingen ließe sich das über die Regel „Require a pull request before merging“ in den
-  Repository-Einstellungen.
+- **Änderungen nur über Pull Requests:** Das Ruleset „main schützen“ verhindert Löschen und Force-Push,
+  verlangt für jede Änderung an `main` einen Pull Request und eine lineare Historie (Squash oder Rebase).
+  Es gibt keine Ausnahmen (Bypass-Liste leer). Direkte Pushes auf `main` werden abgelehnt – auch für Agenten
+  wie Codex und Claude Code. Gemergt wird nur nach Prüfung durch Claude Code und Freigabe durch @bolytv.
+  Grenze: Codex handelt mit dem Konto des Inhabers und könnte einen PR technisch selbst mergen; die Freigabe
+  durch @bolytv bleibt deshalb eine verbindliche Absprache.
