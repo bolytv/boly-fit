@@ -32,4 +32,10 @@ export const IMAGES = {
   'dead-bug': 2,
   'half-kneeling-press': 2,
   'around-the-world': 2,
+  'dead-stop-swing': 3,
+  'kickstand-deadlift': 2,
+  'rack-carry': 2,
+  'overhead-carry': 2,
+  'half-getup': 3,
+  'bulgarian-split-squat': 2,
 };

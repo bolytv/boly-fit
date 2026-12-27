@@ -34,6 +34,8 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `dead-bug-bw-1.webp`, `dead-bug-bw-2.webp` (Dead Bug ohne Kettlebell)
   - `pushup-archer` schräg von vorne (Ausnahme, siehe `AGENTS.md`), alle anderen Seitenansicht bzw. Bodenpositionen leicht von oben.
 
+## In Arbeit
+
 - [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
   - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
   - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.
@@ -45,10 +47,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `overhead-carry-1.webp`, `overhead-carry-2.webp`
     - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
     - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
-
-## In Arbeit
-
-- (nichts)
+  - 14 von 14 Bildern zur Prüfung vorbereitet.
 
 ## Erledigt
 
