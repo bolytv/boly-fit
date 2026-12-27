@@ -18,8 +18,8 @@ Ein persönlicher Kettlebell-Trainer als Web-App (PWA) – läuft im Browser, l�
 - **Automatische Steigerung (Doppel-Progression):** Nach dem Training bewertest du jede Übung mit *leicht / gut / schwer*. Der Trainer erhöht erst die Wiederholungen bis zum oberen Zielbereich – hast du mehr geschafft als geplant, übernimmt er diese Zahl – und schlägt dann die nächstschwerere Kettlebell vor – oder nimmt bei wiederholten Problemen etwas zurück.
 - **Übungsbibliothek:** 48 Übungen mit Ablauf, Trainer-Hinweisen und typischen Fehlern. Solange keine echten Bilder hinterlegt sind, zeigen animierte Strichfiguren die Bewegung.
 - **Verlauf:** absolvierte Trainings mit Sätzen, Gewichten und bewegtem Volumen.
-- **Einstellungen:** Kettlebells, Trainingstage, Sprachausgabe, Sicherung und Import der Daten als JSON-Datei.
-- **Daten absichern:** „Sichern“ öffnet das Teilen-Menü des iPhones: Die Sicherung lässt sich in Dateien oder iCloud Drive speichern oder per AirDrop senden (ohne Teilen-Menü: Download). Die App sendet dabei nichts an einen Server. Gibt es Trainings und ist die letzte Sicherung älter als 30 Tage (oder gab es noch keine), erinnert „Heute“ mit einer Zeile daran. Die App bittet den Browser um dauerhaften Speicher. Läuft sie in Safari und nicht vom Home-Bildschirm, erklärt ein kurzer, wegklickbarer Hinweis, wie man sie installiert – nur installiert bleiben die Daten auf dem iPhone dauerhaft gespeichert.
+- **Einstellungen:** Kettlebells, Trainingstage, Sprachausgabe, verschlüsselte Sicherung und Import der Daten.
+- **Daten absichern:** „Sichern“ öffnet das Teilen-Menü des iPhones: Die Sicherung lässt sich in Dateien oder iCloud Drive speichern oder per AirDrop senden (ohne Teilen-Menü: Download). Die App sendet dabei nichts an einen Server. Die Sicherung ist immer mit einem Passwort verschlüsselt (PBKDF2-SHA-256 mit 600 000 Iterationen, AES-256-GCM, nur Web Crypto des Browsers). Das Passwort wird nicht gespeichert und bei jeder Sicherung und jedem Import neu eingegeben; ohne Passwort lässt sich die Sicherung nicht wiederherstellen. Ältere, unverschlüsselte Sicherungen lassen sich weiter importieren. Details in [`SECURITY.md`](SECURITY.md). Gibt es Trainings und ist die letzte Sicherung älter als 30 Tage (oder gab es noch keine), erinnert „Heute“ mit einer Zeile daran. Die App bittet den Browser um dauerhaften Speicher. Läuft sie in Safari und nicht vom Home-Bildschirm, erklärt ein kurzer, wegklickbarer Hinweis, wie man sie installiert – nur installiert bleiben die Daten auf dem iPhone dauerhaft gespeichert.
 
 ## Ordnerstruktur
 
@@ -36,6 +36,7 @@ js/coach.js            Sprachausgabe, Signaltöne, Vibration, Wake Lock
 js/figure.js           Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons
 js/store.js            Datenspeicherung (localStorage)
+js/backup.js           Verschlüsselte Sicherung (Export, Import, Passwort-Dialog)
 data/exercises.js      Übungen
 data/programs.js       Trainingspläne
 data/poses.js          Posen der Strichfiguren

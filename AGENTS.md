@@ -35,6 +35,7 @@ js/coach.js            Sprache, Töne, Vibration, Wake Lock
 js/workout.js          Plan → Schritte, Steigerungslogik
 js/stats.js            Bilanz, Empfehlung, Bestwerte
 js/store.js            Speicherung (localStorage)
+js/backup.js           Verschlüsselte Sicherung (Export, Import, Passwort-Dialog)
 js/figure.js           Bilder bzw. Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons
 data/exercises.js      Übungen (id, poses, Texte, Aussprache)

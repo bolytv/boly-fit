@@ -1,12 +1,13 @@
 import { EXERCISES, EX, CATEGORIES, PACK_HINT } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
-import { get, update, save, exState, bells, programProgress, replaceAll, resetAll } from './store.js';
+import { get, update, save, exState, bells, programProgress, resetAll } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek } from './workout.js';
 import { planSummary, recommend, REASON, exerciseSeries, bests } from './stats.js';
 import { startWorkout } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
+import { exportBackup, importBackup } from './backup.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = () => $('#view');
@@ -149,7 +150,6 @@ function weekDone() {
 // ---------------- Datensicherung ----------------
 
 const DAY_MS = 864e5;
-const backupFile = () => `kettlebell-coach-${new Date().toISOString().slice(0, 10)}.json`;
 
 /** Tage seit der letzten Sicherung, null = noch nie. */
 function backupAge() {
@@ -163,37 +163,7 @@ function backupAgeTxt() {
   return `Letzte Sicherung ${d === 0 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tagen`}.`;
 }
 
-/**
- * Sicherung exportieren: übers Teilen-Menü (Dateien, iCloud Drive, AirDrop), sonst als Download.
- * Das Teilen-Menü ist eine lokale Funktion des Systems, die App sendet nichts an einen Server.
- * Gibt true zurück, wenn gesichert wurde (Abbruch im Teilen-Menü zählt nicht).
- */
-async function exportBackup() {
-  const json = JSON.stringify(get(), null, 2);
-  const name = backupFile();
-  let file = null;
-  try { file = new File([json], name, { type: 'application/json' }); } catch { /* ältere Browser */ }
-  if (file && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Kettlebell Coach – Sicherung' });
-      markBackup();
-      return true;
-    } catch (e) {
-      if (e?.name === 'AbortError') return false; // im Teilen-Menü abgebrochen
-      // sonst (z. B. nicht erlaubt): weiter mit dem Download
-    }
-  }
-  const a = document.createElement('a');
-  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  markBackup();
-  return true;
-}
-
-const markBackup = () => update((s) => (s.settings.lastBackup = new Date().toISOString()));
+// Export und Import (verschlüsselt) stehen in js/backup.js
 
 // ---------------- Installation ----------------
 
@@ -609,10 +579,10 @@ function renderSettings() {
       <ul class="plain">${Object.entries(st.ex).map(([id, s]) => EX[id] && (EX[id].load !== 'none' || s.reps || (EX[id].levels && Number.isInteger(s.level))) ? `<li><span>${EX[id].name}</span><span>${EX[id].levels ? stufe(levelOf(id)) : kg(s.weight)}${s.reps ? ` · ${s.reps} Wdh.` : ''}${s.emom ? ` · EMOM ${s.emom}` : ''}${s.ladders ? ` · ${s.ladders} Leitern` : ''}</span></li>` : '').join('') || '<li class="muted">Noch keine – wird nach dem ersten Training gefüllt.</li>'}</ul>
     </section>
     <section class="card"><h3>Datensicherung</h3>
-      <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig, zum Beispiel in Dateien oder iCloud Drive oder per AirDrop. ${backupAgeTxt()}</p>
+      <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig, zum Beispiel in Dateien, iCloud Drive oder Google Drive. Die Sicherung wird mit einem Passwort verschlüsselt. ${backupAgeTxt()}</p>
       ${needsInstall() ? `<p class="muted small install">${installTxt()}${st.settings.installHint ? '' : ' <button class="link inline" id="install-hint-on">Auf Heute wieder zeigen</button>'}</p>` : ''}
       <div class="pl-row"><button class="btn" id="export">${ICON.share}Sichern</button>
-      <label class="btn ghost">Importieren<input type="file" id="import" accept="application/json" hidden></label></div>
+      <label class="btn ghost">Importieren<input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>Kettlebell Coach · Version 1.0</p>`;
@@ -627,12 +597,8 @@ function renderSettings() {
   $('#install-hint-on') && ($('#install-hint-on').onclick = () => { update((s) => (s.settings.installHint = true)); route(); });
   $('#import').onchange = async (e) => {
     const f = e.target.files[0];
-    if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      if (!data.profile || !Array.isArray(data.history)) throw new Error();
-      if (confirm('Aktuelle Daten durch die Sicherung ersetzen?')) { replaceAll(data); route(); }
-    } catch { alert('Die Datei ist keine gültige Sicherung.'); }
+    e.target.value = ''; // dieselbe Datei lässt sich erneut wählen
+    if (f && (await importBackup(f))) route();
   };
   $('#reset').onclick = () => {
     if (confirm('Wirklich alle Daten (Verlauf, Gewichte, Einstellungen) löschen?')) { resetAll(); location.hash = '#/start'; route(); }

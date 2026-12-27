@@ -16,13 +16,32 @@ Beschreibe kurz, was passiert und wie man es nachstellen kann. Du bekommst eine 
   keine Cookies** und keine Schriften oder Skripte von fremden Servern.
 - Die App lädt nur ihre eigenen Dateien von GitHub Pages. GitHub kann dabei wie jeder Webserver
   technische Zugriffsdaten (z. B. IP-Adresse) protokollieren. Trainingsdaten werden nie übertragen.
-- **Datensicherung:** „Exportieren“ erzeugt eine JSON-Datei direkt auf dem Gerät. Wohin du sie
-  danach kopierst, entscheidest du. Beim Import wird die Datei nur lokal gelesen und geprüft.
+- **Datensicherung:** „Sichern“ erzeugt eine verschlüsselte Datei direkt auf dem Gerät (siehe unten).
+  Wohin du sie danach kopierst, entscheidest du. Beim Import wird die Datei nur lokal gelesen und geprüft.
 - **Sprachansagen** nutzen die Stimmen des Betriebssystems. Auf dem iPhone arbeiten diese lokal.
   Manche Browser (z. B. Chrome oder Edge am Computer) bieten zusätzlich Online-Stimmen an, die den
   Ansagetext an den Anbieter schicken. Die App wählt solche Stimmen nie automatisch; sie sind in der
   Auswahl als „Online“ gekennzeichnet.
 - „Alle Daten löschen“ in den Einstellungen entfernt die Daten aus dem Browser.
+
+## Verschlüsselte Sicherung
+
+- Jede Sicherung wird mit einem Passwort verschlüsselt, das du beim Sichern zweimal eingibst
+  (mindestens 8 Zeichen). Einen unverschlüsselten Export gibt es nicht mehr.
+- Verfahren (nur Web Crypto des Browsers, keine Bibliotheken): Schlüssel per **PBKDF2-SHA-256** mit
+  600 000 Iterationen und zufälligem 16-Byte-Salt, Verschlüsselung mit **AES-256-GCM** und zufälliger
+  12-Byte-IV. GCM prüft die Integrität: Ein falsches Passwort oder eine veränderte Datei wird abgelehnt.
+- Dateiformat (JSON, Endung `.json`):
+  `{"format":"kettlebell-coach-backup","v":2,"kdf":"PBKDF2-SHA256","iter":600000,"salt":"…","iv":"…","data":"…"}`.
+  Beim Import werden nur Iterationen zwischen 100 000 und 2 000 000 sowie die richtigen Salt- und
+  IV-Längen akzeptiert. Der entschlüsselte Inhalt wird wie bisher geprüft und bereinigt.
+- **Das Passwort wird nicht gespeichert**, weder im `localStorage` noch anderswo. Es wird nach dem
+  Ver- bzw. Entschlüsseln aus dem Eingabefeld entfernt. Bewahre es z. B. im Schlüsselbund oder
+  Passwort-Manager auf. **Ohne das Passwort lässt sich die Sicherung nicht wiederherstellen**, ein
+  verlorenes Passwort bedeutet verlorene Daten.
+- Die Verschlüsselung braucht eine sichere Verbindung (https). Fehlt sie, meldet die App das und
+  sichert nicht unverschlüsselt.
+- Ältere, unverschlüsselte Sicherungen lassen sich weiterhin importieren.
 
 ## Schutzmaßnahmen
 
