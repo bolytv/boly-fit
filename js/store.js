@@ -10,6 +10,7 @@ const DEFAULT = {
     onboarded: false,
     bells: [12, 16],
     days: [1, 3, 5], // 0 = So … 6 = Sa
+    // kbDays: [..] – optional, bisherige Tage, solange ein Plan mit eigenen Tagen (Körpergewicht) aktiv ist
     goals: ['technik'],
   },
   settings: {
@@ -80,7 +81,13 @@ function normalize(input) {
   profile.onboarded = profile.onboarded === true;
   profile.bells = [...new Set(arr(profile.bells).filter(isWeight))];
   if (!profile.bells.length) profile.bells = [...DEFAULT.profile.bells];
-  profile.days = [...new Set(arr(profile.days).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+  const toDays = (v) => [...new Set(arr(v).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+  profile.days = toDays(profile.days);
+  // Trainingstage vor dem Körpergewicht-Plan (kommen beim Wechsel zurück zu einem Kettlebell-Plan); optional
+  if ('kbDays' in profile) {
+    profile.kbDays = toDays(profile.kbDays);
+    if (!profile.kbDays.length) delete profile.kbDays;
+  }
   profile.goals = arr(profile.goals).filter((g) => typeof g === 'string');
 
   const settings = migrateSettings({ ...DEFAULT.settings, ...storedSettings }, storedSettings);

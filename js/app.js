@@ -2,7 +2,7 @@ import { EXERCISES, EX, CATEGORIES, PACK_HINT } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals } from './figure.js';
 import { get, update, save, exState, bells, programProgress, replaceAll, resetAll } from './store.js';
-import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf } from './workout.js';
+import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout } from './workout.js';
 import { startWorkout } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -86,6 +86,9 @@ function extraBlock(b, workout) {
     <ul class="blocks sub">${items}</ul></details></li>`;
 }
 
+// Hinweis, wenn fitWorkout einen Block gekürzt hat
+const shortTxt = (b, unit) => (b.less ? ` · gekürzt um ${b.less === 1 ? `eine ${unit}` : `${b.less} ${unit}n`}, damit das Training kurz bleibt` : '');
+
 function blockSummary(b) {
   if (b.type === 'rest') return { title: 'Pause', sub: `${b.seconds} s` };
   if (b.type === 'interval') return { title: b.name, sub: `${b.rounds} × ${b.work} s Arbeit / ${b.rest} s Pause · ${b.exercises.map((e) => exAt(e).name).join(' ↔ ')}`, ex: b.exercises[0] };
@@ -97,15 +100,15 @@ function blockSummary(b) {
       const reps = targetFor({ type: 'sets', ex: it.ex, reps: it.reps });
       return `${reps}${e.unilateral ? ' je Seite' : ''} ${e.name}${e.levels ? ` (${stufe(e.level)})` : ''}`;
     });
-    return { title: `${b.name} · ${b.rounds} Runden${b.intervall ? ', kurze Pausen' : ''}`, sub: parts.join(' ↔ '),
-      hint: `Ziel ${b.items.map((it) => `${it.reps[0]}–${it.reps[1]}`).join(' / ')} Wdh.`, ex: b.items[0].ex };
+    return { title: `${b.name} · ${b.rounds - (b.less ?? 0)} Runden${b.intervall ? ', kurze Pausen' : ''}`, sub: parts.join(' ↔ '),
+      hint: `Ziel ${b.items.map((it) => `${it.reps[0]}–${it.reps[1]}`).join(' / ')} Wdh.${shortTxt(b, 'Runde')}`, ex: b.items[0].ex };
   }
   const ex = exAt(b.ex, b.level ?? levelOf(b.ex));
   const w = weightFor(b);
   const wTxt = w ? ` · ${kg(w)}` : ex.levels ? ` · ${stufe(ex.level)}` : ex.bodyweightStart ? ' · ohne Kettlebell' : '';
   const side = ex.unilateral ? ' pro Seite' : '';
   if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}`, ex: b.ex };
-  if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b)} Leitern (${b.rungs.join('-')})${side}${wTxt}`, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern`, ex: b.ex };
+  if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wTxt}`, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}`, ex: b.ex };
   if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wTxt}`, hint: `Ziel ${b.reps[0]}–${b.reps[1]}`, ex: b.ex };
   if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${b.seconds} s${b.sides ? ' pro Seite' : ''}${wTxt}`, ex: b.ex };
   return { title: b.type, sub: '' };
@@ -113,6 +116,7 @@ function blockSummary(b) {
 
 function workoutList(workout, showHints = false) {
   const warm = get().settings.warmup;
+  workout = fitWorkout(workout); // auf hohen Stufen ggf. gekürzt (maxTraining)
   return `<ul class="blocks">${workout.blocks.map((b) => {
     if (b.type === 'warmup' && !warm) return ''; // Aufwärmen in den Einstellungen ausgeschaltet
     if (EXTRA[b.type]) return extraBlock(b, workout);
@@ -196,6 +200,30 @@ function renderPrograms() {
     }).join('')}`;
 }
 
+const DEFAULT_DAYS = [1, 3, 5];
+const daysTxt = (days) => [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DAYS[d]).join(', ');
+let dayNote = ''; // kurzer Hinweis nach dem Aktivieren, einmal auf der Planseite
+
+/**
+ * Plan aktivieren. Pläne mit eigenen Trainingstagen (days, z. B. Körpergewicht: Mo, Di, Do, Fr)
+ * stellen die Tage um und merken sich die bisherigen in profile.kbDays. Beim Wechsel zurück zu einem
+ * Kettlebell-Plan kommen diese Tage zurück, sonst die üblichen 3 Tage (Mo, Mi, Fr).
+ */
+function activateProgram(s, pid) {
+  const from = PROGRAM[s.activeProgram];
+  const to = PROGRAM[pid];
+  s.activeProgram = pid;
+  dayNote = '';
+  if (to.days) {
+    if (!from?.days) s.profile.kbDays = [...s.profile.days];
+    s.profile.days = [...to.days];
+  } else if (from?.days) {
+    s.profile.days = s.profile.kbDays?.length ? [...s.profile.kbDays] : [...DEFAULT_DAYS];
+    delete s.profile.kbDays;
+  } else return;
+  dayNote = `Trainingstage auf ${daysTxt(s.profile.days)} gestellt. Ändern kannst du sie in den <a href="#/einstellungen">Einstellungen</a>.`;
+}
+
 function renderProgram(pid) {
   const p = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
   if (!p) return (location.hash = '#/plaene');
@@ -206,6 +234,7 @@ function renderProgram(pid) {
     <p class="muted small">${p.level} · ${p.weeks ? `${p.weeks} Wochen · ` : ''}${p.perWeek}× pro Woche</p></header>
     <p>${p.description}</p>
     ${st.activeProgram === pid ? '<p class="badge">Das ist dein aktiver Plan</p>' : `<button class="btn primary" id="activate">Als aktiven Plan wählen</button>`}
+    ${dayNote && st.activeProgram === pid ? `<p class="note muted small" id="daynote">${dayNote}</p>` : ''}
     ${p.workouts.map((w, i) => `
       <section class="card">
         <div class="row-between"><h2>${w.name}</h2><small class="muted">ca. ${estimateMinutes(w)} min</small></div>
@@ -214,7 +243,12 @@ function renderProgram(pid) {
       </section>`).join('')}
     ${pr.done ? `<button class="link" id="reset">Fortschritt in diesem Plan zurücksetzen (${pr.done} Einheiten)</button>` : ''}
   `;
-  $('#activate') && ($('#activate').onclick = () => { update((s) => (s.activeProgram = pid)); route(); });
+  dayNote = ''; // nur einmal zeigen
+  $('#activate') && ($('#activate').onclick = () => {
+    update((s) => activateProgram(s, pid));
+    route();
+    $('#daynote')?.scrollIntoView({ block: 'center' }); // Hinweis zu den Trainingstagen sichtbar machen
+  });
   view().querySelectorAll('[data-start]').forEach((b) => (b.onclick = () => begin(pid, Number(b.dataset.start))));
   $('#reset') && ($('#reset').onclick = () => {
     if (confirm('Zähler für diesen Plan auf 0 setzen? (Verlauf und Gewichte bleiben erhalten)')) {

@@ -15,6 +15,9 @@
 // Die Pausen zwischen Sätzen (einseitig 30 s, beidseitig 60 s), beim Übungswechsel (90 s) und
 // in Supersätzen setzt js/workout.js zentral (REST).
 // Eine Einheit kann die Wechselpause mit changeRest überschreiben.
+// maxTraining (Minuten) an einer Einheit: Obergrenze fürs Haupttraining. Liegt die Schätzung wegen hoher
+// Stufen darüber, fällt eine Runde bzw. Leiter weg (fitWorkout in js/workout.js).
+// days an einem Plan: Trainingstage, die beim Aktivieren eingestellt werden (0 = So … 6 = Sa).
 // Weitere Block-Felder: bw (ohne Kettlebell, auch bei Kettlebell-Übungen), level (feste Stufe
 // einer Stufen-Übung, z. B. im Aufwärmen; sonst gilt die aktuelle Stufe des Nutzers).
 
@@ -199,35 +202,39 @@ export const PROGRAMS = [
     weeks: 6,
     perWeek: 4,
     bw: true,
+    days: [1, 2, 4, 5], // Mo, Di, Do, Fr – werden beim Aktivieren als Trainingstage eingestellt
     description:
-      'Ganzkörpertraining mit dem eigenen Körpergewicht – nur Boden, Wand und ein beladbarer Rucksack. Du steigerst dich vor allem über schwerere Stufen einer Übung, nicht nur über mehr Wiederholungen: Hast du das obere Ziel geschafft, schlägt der Trainer die nächste Stufe vor. Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche, zum Beispiel Montag, Dienstag, Donnerstag und Freitag.',
+      'Ganzkörpertraining mit dem eigenen Körpergewicht – nur Boden, Wand und ein beladbarer Rucksack. Du steigerst dich vor allem über schwerere Stufen einer Übung, nicht nur über mehr Wiederholungen: Hast du das obere Ziel geschafft, schlägt der Trainer die nächste Stufe vor. Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche: Montag, Dienstag, Donnerstag und Freitag. Auf hohen, vor allem einseitigen Stufen fällt eine Runde oder Leiter weg, damit das Haupttraining bei höchstens 20 Minuten bleibt.',
     workouts: [
       {
         id: 'a',
         name: 'A – Supersätze: Drücken, Ziehen, Beine',
+        maxTraining: 20, // Minuten Haupttraining, sonst wird gekürzt (fitWorkout in js/workout.js)
         blocks: [
           WARM_BW,
           { type: 'pair', name: 'Supersatz 1', rounds: 3, bw: true, items: [{ ex: 'pushup', reps: [5, 12] }, { ex: 'backpack-row', reps: [8, 15] }] },
           { type: 'pair', name: 'Supersatz 2', rounds: 3, bw: true, items: [{ ex: 'squat', reps: [10, 20] }, { ex: 'back-extension', reps: [8, 15] }] },
-          { type: 'timed', ex: 'dead-bug', seconds: 30, rounds: 2, bw: true, note: 'Ohne Kettlebell: Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
+          { type: 'timed', ex: 'dead-bug-bw', seconds: 30, rounds: 2, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
           COOL_BW,
         ],
       },
       {
         id: 'b',
         name: 'B – Intervall-Paare',
+        maxTraining: 20, // Minuten Haupttraining, sonst wird gekürzt (fitWorkout in js/workout.js)
         changeRest: 60, // dichte Einheit: kürzere Pause zwischen den Intervallen
         blocks: [
           WARM_BW,
           { type: 'pair', name: 'Intervall 1', rounds: 4, intervall: true, bw: true, note: 'Im Wechsel, nur kurze Übergänge. Geht es nicht mehr sauber, lieber eine Wiederholung weniger.', items: [{ ex: 'split-squat', reps: [6, 10] }, { ex: 'pike-pushup', reps: [4, 8] }] },
           { type: 'pair', name: 'Intervall 2', rounds: 4, intervall: true, bw: true, items: [{ ex: 'bridge', reps: [10, 15] }, { ex: 'ytw', reps: [4, 8] }] },
-          { type: 'timed', ex: 'dead-bug', seconds: 30, rounds: 2, rest: 20, bw: true, note: 'Ohne Kettlebell: Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
+          { type: 'timed', ex: 'dead-bug-bw', seconds: 30, rounds: 2, rest: 20, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
           COOL_BW,
         ],
       },
       {
         id: 'c',
         name: 'C – Leitern & Tabata',
+        maxTraining: 20, // Minuten Haupttraining, sonst wird gekürzt (fitWorkout in js/workout.js)
         blocks: [
           WARM_BW,
           { type: 'ladder', ex: 'pushup', rungs: [1, 2, 3], ladders: [3, 4], restRung: 15, bw: true, note: 'Leiter: 1, 2, 3 Wiederholungen, dann von vorne.' },
@@ -239,6 +246,7 @@ export const PROGRAMS = [
       {
         id: 'd',
         name: 'D – Einbeinig, Schultern & Tabata',
+        maxTraining: 20, // Minuten Haupttraining, sonst wird gekürzt (fitWorkout in js/workout.js)
         blocks: [
           WARM_BW,
           { type: 'pair', name: 'Supersatz 1', rounds: 3, bw: true, items: [{ ex: 'split-squat', reps: [6, 10] }, { ex: 'backpack-row', reps: [8, 15] }] },
