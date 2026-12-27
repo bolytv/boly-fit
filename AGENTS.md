@@ -30,6 +30,8 @@ Alle Daten liegen nur im `localStorage` des Geräts. Es gibt kein Backend.
 index.html             App-Gerüst und Tab-Leiste
 datenschutz.html       Datenschutzerklärung (statisch, ohne Script; bei Änderungen an Datenflüssen anpassen)
 css/style.css          Design (hell/dunkel nach iPhone, minimalistisch)
+js/gate.js             Passwort-Sperre (Einstieg, lädt danach js/app.js)
+js/gate-config.js      Prüfwert der Sperre, erzeugt mit tools/make-gate.mjs
 js/app.js              Router und Ansichten
 js/player.js           Trainer-Modus mit Sprachansagen
 js/coach.js            Sprache, Töne, Vibration, Wake Lock
@@ -51,6 +53,7 @@ docs/BILD-PROMPTS.md   Bild-Prompts und Checkliste
 sw.js                  Service Worker (Offline-Cache)
 SECURITY.md            Sicherheit, Datenschutz, Meldeweg
 tools/check-codex-pr.mjs  Prüfskript für Bild-PRs (nur lokal, nicht Teil der App)
+tools/make-gate.mjs    erzeugt js/gate-config.js (Passwort per Eingabe oder stdin, nie als Argument)
 ```
 
 ## Zuständigkeiten
@@ -100,6 +103,7 @@ Ziel: Keine Trainingsdaten verlassen das Gerät, und es kann kein fremder Code i
 
 - **Keine externen Ressourcen:** keine CDNs, Web-Fonts von fremden Servern (Schriften liegen lokal unter `fonts/`), Analyse-Tools, Tracker, eingebetteten Inhalte oder Bilder von fremden Servern. Alles liegt im Repo.
 - **Keine Netzwerkzugriffe außer auf den eigenen Ursprung.** Kein `fetch`/`XMLHttpRequest`/`sendBeacon`/WebSocket zu fremden Hosts. Nutzerdaten werden nie gesendet.
+- **App-Passwort nie ins Repo:** weder in Code, Kommentaren, Tests noch Commit-Nachrichten. Ins Repo kommt nur der Prüfwert in `js/gate-config.js` (siehe `SECURITY.md`, „Passwort-Sperre“).
 - **Keine Nutzerdaten committen:** keine Sicherungsdateien (JSON-Export), `localStorage`-Auszüge, Screenshots oder Testartefakte mit echten Trainingsdaten, keine Schlüssel oder Tokens.
 - **HTML nur mit sicheren Werten:** In `innerHTML`/Template-Strings nur feste App-Texte oder escapte Werte einsetzen. Daten aus `localStorage`, Sicherungsdateien, der URL oder dem Browser (z. B. Stimmennamen) nie ungeprüft. Neue Felder im gespeicherten Zustand in `normalize()` in `js/store.js` mitprüfen.
 - **Kein Inline-Script, keine Inline-Event-Handler** (`onclick="…"`), kein `javascript:`-Link, kein `eval`/`new Function`. Handler per JavaScript setzen.

@@ -13,6 +13,8 @@ Die App läuft unter **<https://boly-fit.de/>**. Die Domain ist bei IONOS regist
 3. Die neue App öffnen, Mehr › Datensicherung › **Importieren** und die Sicherung einlesen.
 4. Erst danach die alte App vom Home-Bildschirm löschen.
 
+**Passwort:** Die App ist privat und fragt beim ersten Öffnen auf jedem Gerät nach einem Passwort. Das hält nur den Personenkreis klein und ist kein echter Zugriffsschutz (der Code ist öffentlich). Das Passwort ändern: `node tools/make-gate.mjs > js/gate-config.js`, dann `VERSION` in `sw.js` erhöhen. Details in [`SECURITY.md`](SECURITY.md#passwort-sperre).
+
 ## Was die App kann
 
 - **Einrichtung in vier Schritten:** vorhandene Kettlebells, Trainingstage, Ziele, Trainingsmodell. Mit „Ich starte ohne Kettlebell“ entfällt die Kettlebell-Auswahl; dann „Körpergewicht“ (Mo, Di, Do, Fr) oder „Pilates“ (mit Auswahl der Hilfsmittel). Die sieben Tage stehen gleich breit in einer Reihe.
@@ -56,6 +58,8 @@ index.html             Einstiegsseite (Tab-Leiste, Container für Ansichten und 
 datenschutz.html       Datenschutzerklärung (statisch, ohne Script, in der App unter Mehr verlinkt)
 manifest.webmanifest   PWA-Manifest (Name, Icons, Farben)
 sw.js                  Service Worker (Offline-Cache)
+js/gate.js             Passwort-Sperre, Einstieg vor js/app.js
+js/gate-config.js      Prüfwert der Passwort-Sperre (erzeugt mit tools/make-gate.mjs)
 css/style.css          Gestaltung
 js/app.js              Router und Ansichten (Heute, Pläne, Übungen, Verlauf, Einstellungen)
 js/player.js           Trainer-Modus (geführtes Training, Abschluss, Bewertung)

@@ -88,7 +88,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-/* Unsichtbar, bis js/app.js geprüft hat, dass die App nicht in einem fremden Rahmen läuft
+/* Unsichtbar, bis js/gate.js bzw. js/app.js geprüft hat, dass die App nicht in einem fremden Rahmen läuft
    (gilt nicht für statische Textseiten wie datenschutz.html, Klasse .doc) */
 html:not(.app-ok):not(.doc) body { visibility: hidden; }
 .framed { margin: 40px 20px; color: var(--muted); text-align: center; }
@@ -724,6 +724,58 @@ body.no-tabs .tabbar, body.in-workout .tabbar { display: none; }
 .pw-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .sheet-card .pw-actions .btn { width: 100%; }
 .pw-card button:disabled { opacity: .55; cursor: default; }
+
+/* ---------- Passwort-Sperre (js/gate.js) ---------- */
+/* Gesperrt: nur der Sperrbildschirm, keine Navigation, keine Ansicht */
+html.gated #view, html.gated .tabbar, html.gated #player { display: none !important; }
+.gate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(24px + var(--sat)) calc(20px + var(--sar)) calc(16px + var(--sab)) calc(20px + var(--sal));
+}
+.gate-card { padding: 28px 22px 22px; border-radius: 28px; background: var(--card); }
+.gate-card h1 { font-size: min(2.6rem, 12vw); margin-bottom: .3em; }
+.gate-card label { display: block; margin: 18px 0 6px; font-size: .92rem; color: var(--muted); }
+.gate-row { position: relative; }
+.gate-row input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 56px 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1rem; /* ab 16 px zoomt iOS beim Tippen nicht */
+  outline: none;
+}
+.gate-row input:focus { border-color: var(--accent); }
+.gate-eye {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.gate-eye svg { width: 22px; height: 22px; }
+.gate-eye:not([aria-pressed="true"]) .gate-slash { display: none; }
+.gate-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.gate-card .btn.xl { margin-top: 6px; }
+.gate-card .btn:disabled { opacity: .55; cursor: default; }
+.gate-foot { margin: 14px 0 0; text-align: center; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes slideup { from { transform: translateY(40px); } }
 

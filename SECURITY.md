@@ -36,7 +36,12 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   (nur Signaltöne), und die Einstellungen zeigen einen Hinweis – die App überlässt die Wahl nie dem
   Browser, der sonst eine Online- oder Standardstimme nehmen könnte. Online-Stimmen sind in der Auswahl
   als „Online“ gekennzeichnet und werden nur genutzt, wenn du sie ausdrücklich wählst.
-- „Alle Daten löschen“ in den Einstellungen entfernt die Daten aus dem Browser.
+- „Alle Daten löschen“ in den Einstellungen entfernt die Daten aus dem Browser, auch die Freischaltung der
+  Passwort-Sperre (siehe unten).
+- **Freischaltung:** Nach dem richtigen App-Passwort speichert die App unter `kettlebell-coach-gate` nur die
+  `id` des aktuellen Prüfwerts – nie das Passwort und nie den Prüfwert. Der Schlüssel ist nicht Teil des
+  App-Zustands und damit weder in der Sicherung noch beim Import dabei; `normalize()` verwirft zusätzlich
+  gleichnamige Felder (`gate`, `kettlebell-coach-gate`) aus einer Sicherung.
 
 ## Verschlüsselte Sicherung
 
@@ -64,6 +69,34 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   gespeicherter Stand und Anzeige bleiben gleich; ein gerade beendetes Training bleibt offen, bis das
   Speichern gelingt.
 
+## Passwort-Sperre
+
+- **Zweck:** Die App soll nur ein kleiner Personenkreis nutzen. Die Sperre ist **kein Zugriffsschutz**: Der Code
+  liegt öffentlich auf GitHub, jede Datei ist ohne Passwort abrufbar, und wer will, kann die Prüfung im Browser
+  umgehen. Es gibt keine geheimen Inhalte hinter der Sperre; Trainingsdaten liegen ohnehin nur auf dem Gerät.
+- **Ablauf:** `index.html` lädt `js/gate.js`. Ist das Gerät nicht freigeschaltet, zeigt es nur den Sperrbildschirm
+  (Passwortfeld, „Öffnen“, Link „Datenschutz“); `js/app.js` wird erst nach dem richtigen Passwort geladen, vorher
+  rendert die App weder Ansichten noch Navigation – auch wenn schon Trainingsdaten auf dem Gerät liegen.
+  Ein falsches Passwort meldet „Falsches Passwort“ nach etwa 1 s. Es gibt keinen Zähler und keine Übertragung.
+- **Prüfwert:** `js/gate-config.js` enthält `{ id, salt, iter, hash }`: PBKDF2-SHA-256 mit zufälligem
+  16-Byte-Salt und 600 000 Iterationen (wie bei der Sicherung), 32 Byte, Base64. `id` sind die ersten 12 Zeichen
+  des Hashs. Die Prüfung läuft lokal per Web Crypto und funktioniert daher auch offline (`gate-config.js` ist im
+  Precache). Das Passwort selbst steht nirgends im Repo, auch nicht in Tests oder Commit-Nachrichten. Gegen
+  Durchprobieren schützt nur die Länge des Passworts: Der Prüfwert ist öffentlich und lässt sich offline angreifen.
+- **Ausnahmen:** `datenschutz.html` ist ohne Passwort erreichbar. Unter der alten Adresse `bolytv.github.io`
+  greift die Sperre nicht, damit dort jeder an den Umzugshinweis und seine Sicherung kommt, auch ohne Passwort.
+  (Nach dem Umzug leitet GitHub die alte Adresse ohnehin weiter; dort laufen nur noch installierte Apps aus dem
+  Cache.) In einem fremden Rahmen (iframe) zeigt die App wie bisher nur den Hinweis und rendert nichts.
+- **„Alle Daten löschen“** entfernt auch die Freischaltung. Die laufende Sitzung bleibt offen, beim nächsten Start
+  fragt die App wieder nach dem Passwort.
+- **Passwort ändern:**
+  1. Im Repo `node tools/make-gate.mjs > js/gate-config.js` ausführen. Das Skript fragt das neue Passwort zweimal
+     verdeckt ab (oder liest es von stdin, z. B. aus einem Passwort-Manager per Pipe). Als Argument nimmt es kein
+     Passwort an, damit es nicht im Shell-Verlauf landet. Es schreibt einen neuen Salt und Prüfwert.
+  2. `VERSION` in `sw.js` erhöhen, committen, per Pull Request nach `main`.
+  3. Sobald die neue Version auf einem Gerät ankommt, ändert sich die `id`, und die App fragt einmal nach dem
+     neuen Passwort. Trainingsdaten, Verlauf und Einstellungen bleiben unverändert.
+
 ## Schutzmaßnahmen
 
 - Strenge Content-Security-Policy in `index.html` (gleich in `datenschutz.html`): nur Dateien vom eigenen
@@ -71,7 +104,7 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   Script; ihr Link zur Datenschutzerklärung von GitHub ist ein normaler Link (`rel="noopener noreferrer"`),
   keine eingebundene Ressource.
 - Schutz vor Einbetten: Läuft die App in einem Rahmen (iframe) einer anderen Seite, zeigt sie ihren Inhalt
-  nicht an (`js/app.js`; bis zur Prüfung ist die Seite per CSS unsichtbar). Eine Meta-CSP kann
+  nicht an (`js/gate.js` und `js/app.js`; bis zur Prüfung ist die Seite per CSS unsichtbar). Eine Meta-CSP kann
   `frame-ancestors` nicht setzen, und GitHub Pages erlaubt keine eigenen Header.
 - Gespeicherte und importierte Daten werden vor der Anzeige geprüft und bereinigt (`js/store.js`),
   Werte aus dem Browser (z. B. Stimmennamen und -IDs) werden escapt, auch in Attributen.

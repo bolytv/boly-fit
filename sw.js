@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v31';
+const VERSION = 'kb-coach-v32';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -9,6 +9,8 @@ const APP_FILES = [
   './datenschutz.html',
   './manifest.webmanifest',
   './css/style.css',
+  './js/gate.js',
+  './js/gate-config.js',
   './js/app.js',
   './js/backup.js',
   './js/calendar.js',

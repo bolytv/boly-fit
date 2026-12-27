@@ -3,6 +3,8 @@ import { EX, GEAR } from '../data/exercises.js';
 import { PROGRAM } from '../data/programs.js';
 
 const KEY = 'kettlebell-coach-v1';
+// Freischaltung der Passwort-Sperre (js/gate.js). Eigener Schlüssel, nie Teil des Zustands oder der Sicherung.
+const GATE_KEY = 'kettlebell-coach-gate';
 
 const DEFAULT = {
   version: 1,
@@ -104,9 +106,12 @@ const MAX_HISTORY = 5000;
 const MAX_ENTRIES = 100;
 const isIsoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) && Number.isFinite(Date.parse(v));
 
-/** Bringt beliebige (auch fremde) Daten in die erwartete Form. Unbekannte Felder bleiben erhalten. */
+/** Bringt beliebige (auch fremde) Daten in die erwartete Form. Unbekannte Felder bleiben erhalten (außer zur Sperre). */
 function normalize(input) {
   const s = clean(obj(input));
+  // Ausnahme: Nichts zur Passwort-Sperre gehört in den Zustand (weder aus einer Sicherung noch in eine)
+  delete s.gate;
+  delete s[GATE_KEY];
   const storedSettings = obj(s.settings);
 
   const profile = { ...DEFAULT.profile, ...obj(s.profile) };
@@ -260,9 +265,11 @@ export function replaceAll(newState) {
   return save();
 }
 
+/** „Alle Daten löschen“: Zustand zurücksetzen. Die Freischaltung geht mit; beim nächsten Start fragt die App neu. */
 export function resetAll() {
   state = structuredClone(DEFAULT);
   save();
+  try { localStorage.removeItem(GATE_KEY); } catch { /* nicht verfügbar */ }
 }
 
 // ---------- Kettlebells & Gewichte ----------
