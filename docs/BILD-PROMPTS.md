@@ -1213,18 +1213,18 @@ Status: ✅ = in der App eingebaut, ☐ = fehlt noch.
 | Übung / Stufe | Dateien | Status |
 |---|---|---|
 | Liegestütz (`pushup`) | `pushup-1.webp`, `pushup-2.webp` | ✅ |
-| Liegestütz an der Wand | `pushup-wall-1.webp`, `pushup-wall-2.webp` | ☐ |
-| Knie-Liegestütz | `pushup-knee-1.webp`, `pushup-knee-2.webp` | ☐ |
-| Liegestütz mit erhöhten Füßen | `pushup-raised-1.webp`, `pushup-raised-2.webp` | ☐ |
-| Liegestütz mit Rucksack | `pushup-pack-1.webp`, `pushup-pack-2.webp` | ☐ |
-| Archer-Liegestütz | `pushup-archer-1.webp`, `pushup-archer-2.webp` | ☐ |
+| Liegestütz an der Wand | `pushup-wall-1.webp`, `pushup-wall-2.webp` | ✅ |
+| Knie-Liegestütz | `pushup-knee-1.webp`, `pushup-knee-2.webp` | ✅ |
+| Liegestütz mit erhöhten Füßen | `pushup-raised-1.webp`, `pushup-raised-2.webp` | ✅ |
+| Liegestütz mit Rucksack | `pushup-pack-1.webp`, `pushup-pack-2.webp` | ✅ |
+| Archer-Liegestütz | `pushup-archer-1.webp`, `pushup-archer-2.webp` | ✅ |
 | Kniebeuge (`squat`) | `squat-1.webp`, `squat-2.webp` | ✅ |
-| Kniebeuge mit Rucksack | `squat-pack-1.webp`, `squat-pack-2.webp` | ☐ |
+| Kniebeuge mit Rucksack | `squat-pack-1.webp`, `squat-pack-2.webp` | ✅ |
 | Split Squat (`split-squat`) | `split-squat-1.webp`, `split-squat-2.webp` | ✅ |
-| Split Squat mit Rucksack | `split-squat-pack-1.webp`, `split-squat-pack-2.webp` | ☐ |
-| Bulgarische Kniebeuge | `split-squat-wall-1.webp`, `split-squat-wall-2.webp` | ☐ |
-| Bulgarische Kniebeuge mit Rucksack | `split-squat-wall-pack-1.webp`, `split-squat-wall-pack-2.webp` | ☐ |
-| Skater Squat | `split-squat-skater-1.webp`, `split-squat-skater-2.webp` | ☐ |
+| Split Squat mit Rucksack | `split-squat-pack-1.webp`, `split-squat-pack-2.webp` | ✅ |
+| Bulgarische Kniebeuge | `split-squat-wall-1.webp`, `split-squat-wall-2.webp` | ✅ |
+| Bulgarische Kniebeuge mit Rucksack | `split-squat-wall-pack-1.webp`, `split-squat-wall-pack-2.webp` | ✅ |
+| Skater Squat | `split-squat-skater-1.webp`, `split-squat-skater-2.webp` | ✅ |
 | Rudern mit Rucksack (`backpack-row`) | `backpack-row-1.webp`, `backpack-row-2.webp` | ✅ |
 | Einarmiges Rudern mit Rucksack | `backpack-row-one-arm-1.webp`, `backpack-row-one-arm-2.webp` | ☐ |
 | Beckenheben (`bridge`) | `bridge-1.webp`, `bridge-2.webp` | ☐ |

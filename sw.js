@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v21';
+const VERSION = 'kb-coach-v22';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -113,6 +113,26 @@ const APP_FILES = [
   './img/exercises/ytw-3.webp',
   './img/exercises/dead-bug-bw-1.webp',
   './img/exercises/dead-bug-bw-2.webp',
+  './img/exercises/pushup-wall-1.webp',
+  './img/exercises/pushup-wall-2.webp',
+  './img/exercises/pushup-knee-1.webp',
+  './img/exercises/pushup-knee-2.webp',
+  './img/exercises/pushup-raised-1.webp',
+  './img/exercises/pushup-raised-2.webp',
+  './img/exercises/pushup-pack-1.webp',
+  './img/exercises/pushup-pack-2.webp',
+  './img/exercises/pushup-archer-1.webp',
+  './img/exercises/pushup-archer-2.webp',
+  './img/exercises/squat-pack-1.webp',
+  './img/exercises/squat-pack-2.webp',
+  './img/exercises/split-squat-pack-1.webp',
+  './img/exercises/split-squat-pack-2.webp',
+  './img/exercises/split-squat-wall-1.webp',
+  './img/exercises/split-squat-wall-2.webp',
+  './img/exercises/split-squat-wall-pack-1.webp',
+  './img/exercises/split-squat-wall-pack-2.webp',
+  './img/exercises/split-squat-skater-1.webp',
+  './img/exercises/split-squat-skater-2.webp',
 ];
 
 self.addEventListener('install', (event) => {
