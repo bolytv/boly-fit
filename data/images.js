@@ -96,6 +96,9 @@ export const IMAGES = {
   'pi-clam': 2,
   'pi-clam-lift': 2,
   'pi-band-clam': 2,
+  'pi-side-kick': 2,
+  'pi-side-kick-front': 2,
+  'pi-ring-sidelift': 2,
 };
 
 // Frau: gleiche Schlüssel und Anzahlen wie oben, Dateien unter img/exercises/w/
@@ -125,4 +128,7 @@ export const IMAGES_W = {
   'pi-clam': 2,
   'pi-clam-lift': 2,
   'pi-band-clam': 2,
+  'pi-side-kick': 2,
+  'pi-side-kick-front': 2,
+  'pi-ring-sidelift': 2,
 };

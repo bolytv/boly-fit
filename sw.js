@@ -2,6 +2,7 @@
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
 const VERSION = 'kb-coach-v42';
 const VERSION = 'kb-coach-v43';
+const VERSION = 'kb-coach-v44';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -232,6 +233,12 @@ const APP_FILES = [
   './img/exercises/pi-clam-lift-2.webp',
   './img/exercises/pi-band-clam-1.webp',
   './img/exercises/pi-band-clam-2.webp',
+  './img/exercises/pi-side-kick-1.webp',
+  './img/exercises/pi-side-kick-2.webp',
+  './img/exercises/pi-side-kick-front-1.webp',
+  './img/exercises/pi-side-kick-front-2.webp',
+  './img/exercises/pi-ring-sidelift-1.webp',
+  './img/exercises/pi-ring-sidelift-2.webp',
 ];
 
 self.addEventListener('install', (event) => {
