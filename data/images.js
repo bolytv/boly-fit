@@ -113,4 +113,9 @@ export const IMAGES_W = {
   'pi-rest': 1,
   'pi-side-plank': 1,
   'pi-side-plank-knee': 1,
+  'cat-cow': 2,
+  'worlds-greatest-stretch': 2,
+  'halo': 2,
+  'hip-flexor-stretch': 2,
+  'push-press': 3,
 };
