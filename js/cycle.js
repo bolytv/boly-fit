@@ -80,10 +80,10 @@ export function deloadOffer(st = get(), now = Date.now()) {
   const since = Date.parse(st.deload?.since) || 0;
   const hist = st.history.filter((h) => h.programId !== 'mobilitaet' && !h.deload && trained(h) && Number.isFinite(time(h)) && time(h) > since && time(h) <= now);
   const cur = weekStart(now);
-  const trained = new Set(hist.map((h) => weekStart(time(h))).filter((w) => w < cur));
+  const weeksWith = new Set(hist.map((h) => weekStart(time(h))).filter((w) => w < cur));
   // Wochen am Stück: von der Vorwoche rückwärts, bis eine Woche ohne Training kommt
   let weeks = 0;
-  for (let w = prevWeek(cur); trained.has(w) && weeks < 1000; w = prevWeek(w)) weeks++;
+  for (let w = prevWeek(cur); weeksWith.has(w) && weeks < 1000; w = prevWeek(w)) weeks++;
   if (weeks >= DELOAD.weeks) return { reason: 'weeks', weeks };
   const regular = hist.filter((h) => !h.short && !h.early).sort((a, b) => time(b) - time(a)).slice(0, DELOAD.hardRow);
   if (regular.length >= DELOAD.hardRow && regular.every((h) => h.entries.some((e) => e.rating === 'schwer'))) return { reason: 'hard', weeks };

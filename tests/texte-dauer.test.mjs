@@ -201,8 +201,9 @@ test('Entlastungswoche und Kurzfassung sind kürzer als die volle Einheit', () =
 const DAY = 864e5;
 const NOW = Date.parse('2026-12-23T12:00:00'); // Mittwoch
 const monday = (weeksAgo) => { const d = new Date(NOW); d.setHours(10, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * weeksAgo); return d; };
-const hist = (weeks) => weeks.map((k) => ({ date: monday(k).toISOString(), programId: 'grundlagen', entries: [{ ex: 'swing', rating: 'gut' }] }));
-const state = (weeks) => ({ activeProgram: 'grundlagen', history: hist(weeks), deload: { since: '', until: '', snooze: '' } });
+// Einträge mit erbrachter Leistung (Zählregel trained() in js/stats.js); sets: [] = alles übersprungen
+const hist = (weeks, sets = [10]) => weeks.map((k) => ({ date: monday(k).toISOString(), programId: 'grundlagen', entries: [{ ex: 'swing', rating: 'gut', sets }] }));
+const state = (weeks, sets) => ({ activeProgram: 'grundlagen', history: hist(weeks, sets), deload: { since: '', until: '', snooze: '' } });
 
 test('Entlastungswoche: 5 über 10 Wochen verteilte Trainingswochen sind nicht „am Stück“', () => {
   assert.equal(deloadOffer(state([1, 3, 5, 7, 9]), NOW), null);
@@ -217,4 +218,13 @@ test('Entlastungswoche: eine Woche ohne Training beginnt die Zählung neu', () =
   assert.equal(deloadOffer(state([1, 2, 3, 4, 6, 7, 8]), NOW), null);
   assert.equal(deloadOffer(state([2, 3, 4, 5, 6]), NOW), null); // Vorwoche ohne Training
   assert.equal(deloadOffer(state([1, 2, 3, 4, 5]), NOW + 7 * DAY), null); // eine Woche Pause danach
+});
+
+test('Entlastungswoche: Wochen nur mit übersprungenen Trainings (ohne Leistung) zählen nicht als Trainingswoche', () => {
+  assert.equal(deloadOffer(state([1, 2, 3, 4, 5], []), NOW), null);
+  assert.equal(deloadOffer(state([1, 2, 3, 4, 5], [0, 0]), NOW), null);
+  // eine Woche ohne Leistung mitten drin unterbricht die Serie
+  const st = state([1, 2, 4, 5]);
+  st.history.push(...hist([3], [0]));
+  assert.equal(deloadOffer(st, NOW), null);
 });
