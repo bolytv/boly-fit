@@ -173,11 +173,8 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `w/pi-side-plank-1.webp`
     - `w/pi-spine-twist-1.webp`, `w/pi-spine-twist-2.webp`
   - Gesamt: 261 Bilder (137 + 62 + 62).
-  - [Gruppe 1](https://github.com/bolytv/kettlebell-coach/pull/19) – 10 von 261 Dateien zur Prüfung. Atmung, Beckenkippung und Schulterbrücke für beide Modelle.
-  - [Gruppe 2](https://github.com/bolytv/kettlebell-coach/pull/21) – 12 Dateien zur Prüfung. Zehentippen in drei Stufen für beide Modelle.
-  - [Gruppe 3](https://github.com/bolytv/kettlebell-coach/pull/22) – 10 Dateien zur Prüfung. Hundert in drei Stufen und Schulterbrücke mit Beinstrecken für beide Modelle.
-  - [Gruppe 4](https://github.com/bolytv/kettlebell-coach/pull/23) – 12 Dateien zur Prüfung. Beinkreise mit gebeugtem und gestrecktem Standbein sowie Schulterbrücke mit Pilates-Ring für beide Modelle.
-  - [Gruppe 5](https://github.com/bolytv/kettlebell-coach/pull/24) – 12 Dateien zur Prüfung. Unterarmstütz, Seitstütz und Päckchen für beide Modelle.
+  - Gruppe 1–5 (56 Dateien: Atmung, Beckenkippung, Schulterbrücken, Zehentippen, Hundert, Beinkreise, Ring-Brücke, Stütze, Päckchen) geprüft und live.
+  - Gruppe 6 (Schwimmen, 12 Dateien) muss neu: `pi-swim-arms` seitlich mit sichtbar angehobenem Arm; `pi-swim-full` und `pi-swimming` gegengleich Arm **und** Bein angehoben. Bitte im neuen Repo `bolytv/boly-fit` von `main` aus neu einreichen.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
   - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
@@ -192,7 +189,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `overhead-carry-1.webp`, `overhead-carry-2.webp`
     - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
     - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
-  - 14 von 14 Bildern in [PR #5](https://github.com/bolytv/kettlebell-coach/pull/5), von Claude Code geprüft, wartet auf Freigabe von @bolytv
+  - 14 von 14 Bildern in PR #5 (altes Repo), von Claude Code geprüft, wartet auf Freigabe von @bolytv
 
 ## Erledigt
 

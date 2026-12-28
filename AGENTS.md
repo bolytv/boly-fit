@@ -17,14 +17,14 @@ Funktionen:
 
 Alle Daten liegen nur im `localStorage` des Geräts. Es gibt kein Backend.
 
-- Live: https://boly-fit.de/ (bis zum Umzug: https://bolytv.github.io/kettlebell-coach/, leitet danach weiter)
+- Live: https://boly-fit.de/ · Repo: https://github.com/bolytv/boly-fit (bis 12/2026: `bolytv/kettlebell-coach`)
 - Lokal testen: im Repo-Root `python3 -m http.server 8000` starten, dann http://localhost:8000 öffnen.
 
 ## Technik und Struktur
 
 - Vanilla JavaScript (ES-Module), HTML und CSS.
 - **Kein Build-Schritt, keine Abhängigkeiten, kein Framework.** Alles muss direkt aus dem Repo-Root laufen.
-- Nur relative Pfade (z. B. `img/…`, nicht `/img/…`): Die App muss unter `/` (boly-fit.de) wie unter `/kettlebell-coach/` laufen.
+- Nur relative Pfade (z. B. `img/…`, nicht `/img/…`): Die App muss unter `/` (boly-fit.de) wie unter einem Unterpfad (z. B. `bolytv.github.io/boly-fit/`) laufen.
 
 ```
 .nojekyll              schaltet Jekyll bei GitHub Pages ab (.md nicht als HTML ausliefern), nicht löschen
@@ -130,7 +130,7 @@ Nach Prüfung und Freigabe durch @bolytv per REST mit genau diesem SHA mergen (S
 einen anderen Head, lehnt GitHub den Merge ab; dann neu prüfen:
 
 ```bash
-gh api -X PUT repos/bolytv/kettlebell-coach/pulls/N/merge -f merge_method=squash -f sha="$sha"
+gh api -X PUT repos/bolytv/boly-fit/pulls/N/merge -f merge_method=squash -f sha="$sha"
 ```
 
 Das Skript (Node, ohne Abhängigkeiten) vergleicht den PR-Zweig mit dem gemeinsamen Stand von `main` und lässt nur zu:
