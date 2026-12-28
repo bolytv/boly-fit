@@ -382,7 +382,7 @@ export const PROGRAMS = [
     description:
       'Ruhiges Training auf der Matte für Körpermitte, Rücken und Haltung. Du startest einfach, Stufen und Haltezeiten steigen über die Wochen.',
     more:
-      'Langsam und kontrolliert, im Rhythmus der Atmung: meist mit dem Ausatmen bewegen, die Wirbelsäule bleibt neutral, der Bauch sanft angespannt. Pilates-Ring, Mini-Band und kleiner Ball sind optional – fehlt eins, nimmt der Trainer eine Variante auf der Matte (Mehr › Pilates-Hilfsmittel). Haltezeiten und Stufen von Hundert und Unterarmstütz steigen in Woche 3 und 5, ab Woche 3 gibt es einen Satz mehr.',
+      'Langsam und kontrolliert, im Rhythmus der Atmung: meist mit dem Ausatmen bewegen, die Wirbelsäule bleibt neutral, der Bauch sanft angespannt. Pilates-Ring, Mini-Band und kleiner Ball sind optional – fehlt eins, nimmt der Trainer eine Variante auf der Matte (Mehr › Mein Equipment). Haltezeiten und Stufen von Hundert und Unterarmstütz steigen in Woche 3 und 5, ab Woche 3 gibt es einen Satz mehr.',
     safety:
       'Nacken entlasten: Zieht es bei Übungen mit gehobenem Kopf, den Kopf ablegen. Bei Schmerz abbrechen. Bei Schwangerschaft, Bandscheiben- oder Rückenbeschwerden vorher ärztlich abklären.',
     workouts: [

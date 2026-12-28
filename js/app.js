@@ -1,4 +1,4 @@
-import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, MUSCLES, MUSCLE } from '../data/exercises.js';
+import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady } from './figure.js';
 import { get, update, save, exState, bells, programProgress, resetAll, loadLive, clearLive } from './store.js';
@@ -43,7 +43,7 @@ const stufe = (lv) => `Stufe ${lv + 1}`;
 const gearName = (id) => GEAR.find((g) => g.id === id)?.name ?? '';
 const MODEL_OPTS = [['m', 'Mann'], ['w', 'Frau']];
 
-/** Auswahl „Trainingsmodell: Mann · Frau“ (Einrichtung, Einstellungen, Planseite). Erst sichtbar, wenn alle Frauenbilder da sind. */
+/** Auswahl „Trainingsmodell: Mann · Frau“ (nur unter Mehr). Erst sichtbar, wenn alle Frauenbilder da sind. */
 function modelHtml() {
   if (!womanReady()) return '';
   const cur = get().settings.model;
@@ -62,19 +62,24 @@ function bindModel(root = document, onChange = null) {
   };
 }
 
-/** Pilates-Hilfsmittel als Chips (die Matte ist immer dabei). */
-function gearHtml() {
-  const g = get().profile.gear;
-  return `<div class="chips" id="gear" role="group" aria-label="Pilates-Hilfsmittel"><span class="chip on fixed">Matte</span>${GEAR.map((x) => `<button class="chip ${g.includes(x.id) ? 'on' : ''}" data-gear="${x.id}" aria-pressed="${g.includes(x.id)}">${x.name}</button>`).join('')}</div>`;
+/**
+ * Equipment als Chips (an/aus). all: Karte „Mein Equipment“ unter Mehr mit allem aus EQUIP und GEAR;
+ * sonst nur die Pilates-Hilfsmittel (Einrichtung). Nur GEAR wirkt auf die Pläne (gearEx), EQUIP ist Übersicht.
+ */
+function gearHtml(all = false) {
+  const { gear, equip } = get().profile;
+  const chip = (kind, id, name, on) => `<button class="chip ${on ? 'on' : ''}" data-${kind}="${id}" aria-pressed="${on}">${name}</button>`;
+  return `<div class="chips" id="gear" role="group" aria-label="${all ? 'Mein Equipment' : 'Pilates-Hilfsmittel'}">${all ? EQUIP.map((x) => chip('equip', x.id, x.name, equip.includes(x.id))).join('') : ''}${GEAR.map((x) => chip('gear', x.id, x.name, gear.includes(x.id))).join('')}</div>`;
 }
 
 function bindGear(root = document) {
   $('#gear', root).onclick = (e) => {
-    const b = e.target.closest('[data-gear]');
+    const b = e.target.closest('[data-gear], [data-equip]');
     if (!b) return;
-    const id = b.dataset.gear;
-    update((s) => (s.profile.gear = s.profile.gear.includes(id) ? s.profile.gear.filter((x) => x !== id) : [...s.profile.gear, id]));
-    const on = get().profile.gear.includes(id);
+    const key = b.dataset.gear ? 'gear' : 'equip';
+    const id = b.dataset[key];
+    update((s) => (s.profile[key] = s.profile[key].includes(id) ? s.profile[key].filter((x) => x !== id) : [...s.profile[key], id]));
+    const on = get().profile[key].includes(id);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
   };
@@ -605,7 +610,6 @@ function renderProgram(pid) {
     <p>${p.description}</p>
     ${p.more ? `<details class="more"><summary>Mehr dazu</summary><p>${p.more}</p></details>` : ''}
     ${p.safety ? `<p class="muted small">${p.safety}</p>` : ''}
-    ${womanReady() ? `<div class="plan-model"><span class="muted small">Modell</span>${modelHtml()}</div>` : ''}
     ${st.activeProgram === pid ? '<p class="badge">Das ist dein aktiver Plan</p>' : `<button class="btn primary" id="activate">Als aktiven Plan wählen</button>`}
     ${dayNote && st.activeProgram === pid ? `<p class="note muted small" id="daynote">${dayNote}</p>` : ''}
     ${p.workouts.map((w, i) => `
@@ -618,7 +622,6 @@ function renderProgram(pid) {
     ${pr.done ? `<button class="link" id="reset">Fortschritt in diesem Plan zurücksetzen (${pr.done} Einheiten)</button>` : ''}
   `;
   dayNote = ''; // nur einmal zeigen
-  bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // Bilder der Seite sofort im neuen Modell
   $('#activate') && ($('#activate').onclick = () => {
     update((s) => activateProgram(s, pid));
     route();
@@ -895,13 +898,11 @@ function renderSetup() {
     </section>
     <section class="card"><h3>2. An welchen Tagen willst du trainieren?</h3><p class="muted small">2–3 Tage mit Pause dazwischen sind für den Anfang ideal.</p><div id="days"></div></section>
     <section class="card"><h3>3. Was sind deine Ziele?</h3><div class="chips" id="goals">${GOALS.map(([id, n]) => `<button class="chip ${get().profile.goals.includes(id) ? 'on' : ''}" data-g="${id}">${n}</button>`).join('')}</div></section>
-    ${womanReady() ? `<section class="card"><h3>4. Wer soll die Übungen zeigen?</h3>${modelHtml()}<p class="muted small">Gilt für alle Übungsbilder. Ändern kannst du das jederzeit unter Mehr oder auf jeder Planseite.</p></section>` : ''}
     <section class="card note" id="reco"><b>Empfehlung:</b> Starte mit <b>„Grundlagen: Technik & Basis“</b> (4 Wochen). Danach Kraft oder Kondition – Mobilität passt jederzeit dazu.</section>
     <button class="btn primary xl" id="done">Los geht's</button>
     <p class="disclaimer">Training auf eigene Verantwortung. Bei Bluthochdruck, Herz-Kreislauf-Erkrankungen, Schwangerschaft, akuten Rücken- oder Schulterbeschwerden vorher ärztlich abklären lassen. Wenn möglich, die Grundübungen einmal von einer Trainerin oder einem Trainer prüfen lassen.</p>`;
   bellEditor($('#bells'));
   bindGear();
-  bindModel();
   let noKb = false;
   let plan = 'koerpergewicht'; // Plan ohne Kettlebell: Körpergewicht oder Pilates
   let daysTouched = false;
@@ -961,9 +962,9 @@ function renderSettings() {
       <p class="muted small" id="cal-msg" aria-live="polite"></p>
     </section>
     ${womanReady() ? `<section class="card"><h3>Trainingsmodell</h3>${modelHtml()}
-      <p class="muted small">Für alle Übungsbilder, auch auf jeder Planseite umschaltbar.</p></section>` : ''}
-    <section class="card"><h3>Pilates-Hilfsmittel</h3>${gearHtml()}
-      <p class="muted small">Fehlt ein Hilfsmittel, nimmt der Trainer eine Variante auf der Matte.</p></section>
+      <p class="muted small">Wer zeigt die Übungen? Gilt für alle Übungsbilder.</p></section>` : ''}
+    <section class="card"><h3>Mein Equipment</h3><p class="muted small">Was hast du zu Hause?</p>${gearHtml(true)}
+      <p class="muted small">Fehlen Ring, Band oder Ball, nimmt der Trainer eine Variante auf der Matte.</p></section>
     <section class="card"><h3>Trainer</h3>
       ${toggle('voice', 'Sprachansagen', st.settings.voice)}
       <div class="field">Ansagen
@@ -992,7 +993,7 @@ function renderSettings() {
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
   bellEditor($('#bells'));
   dayEditor($('#days'));
-  bindModel();
+  bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // sofort neu zeichnen, Position bleibt
   bindGear();
   $('#cal-time').onchange = (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((s) => (s.settings.calTime = e.target.value)); };
   $('#cal').onclick = async () => {

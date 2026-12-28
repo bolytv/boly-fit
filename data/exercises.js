@@ -1462,7 +1462,7 @@ export const EXERCISES = [
   },
   // ---------- Pilates-Plan (Matte; Ring, Mini-Band und kleiner Ball optional) ----------
   // gear: benötigtes Hilfsmittel ('ring' | 'band' | 'ball'); mat: Übung auf der Matte, die der Trainer
-  //       nimmt, wenn das Hilfsmittel fehlt (Einstellungen › Pilates-Hilfsmittel, siehe forWeek in js/workout.js).
+  //       nimmt, wenn das Hilfsmittel fehlt (Mehr › Mein Equipment, siehe forWeek in js/workout.js).
   {
     id: 'pi-breathing',
     name: 'Atmung in Rückenlage',
@@ -1995,9 +1995,24 @@ export const EASIER = {
   'pi-side-plank': 'pi-clam', // Seitlage ohne Stütz
 };
 
-/** Pilates-Hilfsmittel (die Matte ist immer dabei). */
+/**
+ * Pilates-Hilfsmittel mit Wirkung: Fehlt eins, nimmt der Trainer die Matten-Variante (gear/mat oben).
+ * Standard: nicht vorhanden (profile.gear in js/store.js).
+ */
 export const GEAR = [
   { id: 'ring', name: 'Pilates-Ring' },
   { id: 'band', name: 'Mini-Band' },
   { id: 'ball', name: 'Kleiner Ball' },
+];
+
+/**
+ * Weiteres Equipment aus den Übungen und Plänen, nur als Übersicht unter Mehr › Mein Equipment.
+ * Ändert keinen Plan. Standard: vorhanden (profile.equip in js/store.js). Kettlebells stehen extra unter „Meine Kettlebells“.
+ */
+export const EQUIP = [
+  { id: 'mat', name: 'Matte' }, // Pilates-Plan, Übungen am Boden
+  { id: 'pack', name: 'Rucksack' }, // Körpergewicht-Plan: Rudern, Rucksack-Stufen (PACK_HINT)
+  { id: 'wall', name: 'Wand' }, // Liegestütz und Pike an der Wand, Bulgarische Kniebeuge (Fuß an der Wand), Brustdehnung
+  { id: 'bench', name: 'Bank oder Stuhl' }, // Bulgarische Kniebeuge (hinterer Fuß erhöht)
+  { id: 'towel', name: 'Handtuch' }, // Skater Squat (Knie tippt auf ein gefaltetes Handtuch)
 ];
