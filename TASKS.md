@@ -174,7 +174,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `w/pi-spine-twist-1.webp`, `w/pi-spine-twist-2.webp`
   - Gesamt: 261 Bilder (137 + 62 + 62).
   - Gruppe 1–5 (56 Dateien: Atmung, Beckenkippung, Schulterbrücken, Zehentippen, Hundert, Beinkreise, Ring-Brücke, Stütze, Päckchen) geprüft und live.
-  - Gruppe 6 (Schwimmen, 12 Dateien) muss neu: `pi-swim-arms` seitlich mit sichtbar angehobenem Arm; `pi-swim-full` und `pi-swimming` gegengleich Arm **und** Bein angehoben. Bitte im neuen Repo `bolytv/boly-fit` von `main` aus neu einreichen.
+  - Gruppe 6 · Codex · 12 Dateien zur Prüfung. Schwimmen in drei Stufen für beide Modelle.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
   - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
