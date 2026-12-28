@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v36';
+const VERSION = 'kb-coach-v37';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -191,6 +191,34 @@ const APP_FILES = [
   './img/exercises/half-getup-3.webp',
   './img/exercises/bulgarian-split-squat-1.webp',
   './img/exercises/bulgarian-split-squat-2.webp',
+  './img/exercises/pi-breathing-1.webp',
+  './img/exercises/pi-bridge-tilt-1.webp',
+  './img/exercises/pi-bridge-tilt-2.webp',
+  './img/exercises/pi-bridge-1.webp',
+  './img/exercises/pi-bridge-2.webp',
+  './img/exercises/pi-toe-tap-1.webp',
+  './img/exercises/pi-toe-tap-2.webp',
+  './img/exercises/pi-toe-tap-reach-1.webp',
+  './img/exercises/pi-toe-tap-reach-2.webp',
+  './img/exercises/pi-toe-tap-double-1.webp',
+  './img/exercises/pi-toe-tap-double-2.webp',
+  './img/exercises/pi-hundred-feet-1.webp',
+  './img/exercises/pi-hundred-1.webp',
+  './img/exercises/pi-hundred-long-1.webp',
+  './img/exercises/pi-bridge-leg-1.webp',
+  './img/exercises/pi-bridge-leg-2.webp',
+  './img/exercises/pi-leg-circles-1.webp',
+  './img/exercises/pi-leg-circles-2.webp',
+  './img/exercises/pi-leg-circles-long-1.webp',
+  './img/exercises/pi-leg-circles-long-2.webp',
+  './img/exercises/pi-ring-bridge-1.webp',
+  './img/exercises/pi-ring-bridge-2.webp',
+  './img/exercises/pi-plank-1.webp',
+  './img/exercises/pi-plank-knee-1.webp',
+  './img/exercises/pi-plank-leg-1.webp',
+  './img/exercises/pi-rest-1.webp',
+  './img/exercises/pi-side-plank-1.webp',
+  './img/exercises/pi-side-plank-knee-1.webp',
 ];
 
 self.addEventListener('install', (event) => {

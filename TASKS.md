@@ -17,6 +17,8 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 - [ ] T4 · Claude Code · Review und Qualitätskontrolle jedes weiteren Bild-PRs (laufend)
   - Geprüft werden Technik, Stil, Ausschnitt, Dateigrößen, Einträge in `images.js` und `sw.js` sowie die Darstellung in App und Trainer.
 
+## In Arbeit
+
 - [ ] T16 · Codex · Bilder: Trainingsmodell Frau für alle Übungen und Pilates-Plan (Mann und Frau)
   - Hintergrund: Die App hat jetzt den Plan „Pilates“ und die Einstellung „Trainingsmodell: Mann / Frau“ (Zweig `claude/pilates`). Die Auswahl Mann/Frau (Einrichtung, Mehr, Planseite) erscheint erst, wenn alle Bilder gemergt sind (`womanReady()` in `js/figure.js` prüft `data/images.js`); bis dahin zeigt die App den Mann. Es eilt nicht, gern in Gruppen.
   - Ablauf wie bei T13 und T15 (Bilder mit ChatGPT erstellen); keine kostenpflichtigen APIs ohne Freigabe (siehe `AGENTS.md`).
@@ -171,8 +173,11 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `w/pi-side-plank-1.webp`
     - `w/pi-spine-twist-1.webp`, `w/pi-spine-twist-2.webp`
   - Gesamt: 261 Bilder (137 + 62 + 62).
-
-## In Arbeit
+  - [Gruppe 1](https://github.com/bolytv/kettlebell-coach/pull/19) – 10 von 261 Dateien zur Prüfung. Atmung, Beckenkippung und Schulterbrücke für beide Modelle.
+  - [Gruppe 2](https://github.com/bolytv/kettlebell-coach/pull/21) – 12 Dateien zur Prüfung. Zehentippen in drei Stufen für beide Modelle.
+  - [Gruppe 3](https://github.com/bolytv/kettlebell-coach/pull/22) – 10 Dateien zur Prüfung. Hundert in drei Stufen und Schulterbrücke mit Beinstrecken für beide Modelle.
+  - [Gruppe 4](https://github.com/bolytv/kettlebell-coach/pull/23) – 12 Dateien zur Prüfung. Beinkreise mit gebeugtem und gestrecktem Standbein sowie Schulterbrücke mit Pilates-Ring für beide Modelle.
+  - [Gruppe 5](https://github.com/bolytv/kettlebell-coach/pull/24) – 12 Dateien zur Prüfung. Unterarmstütz, Seitstütz und Päckchen für beide Modelle.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
   - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
