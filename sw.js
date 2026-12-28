@@ -3,6 +3,7 @@
 const VERSION = 'kb-coach-v42';
 const VERSION = 'kb-coach-v43';
 const VERSION = 'kb-coach-v44';
+const VERSION = 'kb-coach-v45';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -239,6 +240,12 @@ const APP_FILES = [
   './img/exercises/pi-side-kick-front-2.webp',
   './img/exercises/pi-ring-sidelift-1.webp',
   './img/exercises/pi-ring-sidelift-2.webp',
+  './img/exercises/pi-rollback-1.webp',
+  './img/exercises/pi-rollback-2.webp',
+  './img/exercises/pi-ball-rollback-1.webp',
+  './img/exercises/pi-ball-rollback-2.webp',
+  './img/exercises/pi-roll-up-bent-1.webp',
+  './img/exercises/pi-roll-up-bent-2.webp',
 ];
 
 self.addEventListener('install', (event) => {
