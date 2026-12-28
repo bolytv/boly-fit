@@ -90,6 +90,9 @@ export const IMAGES = {
   'pi-rest': 1,
   'pi-side-plank': 1,
   'pi-side-plank-knee': 1,
+  'pi-rollback': 2,
+  'pi-ball-rollback': 2,
+  'pi-roll-up-bent': 2,
 };
 
 // Frau: gleiche Schlüssel und Anzahlen wie oben, Dateien unter img/exercises/w/
@@ -113,4 +116,7 @@ export const IMAGES_W = {
   'pi-rest': 1,
   'pi-side-plank': 1,
   'pi-side-plank-knee': 1,
+  'pi-rollback': 2,
+  'pi-ball-rollback': 2,
+  'pi-roll-up-bent': 2,
 };
