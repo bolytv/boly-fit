@@ -103,6 +103,8 @@ const PARTS = ['warm', 'cool'];
 const MODELS = ['m', 'w'];
 const GEAR_IDS = GEAR.map((g) => g.id);
 const EQUIP_IDS = EQUIP.map((e) => e.id);
+// Ziele der Einrichtung (Namen in GOALS in js/app.js). Unbekannte Einträge werden verworfen.
+const GOAL_IDS = ['technik', 'kraft', 'kondition', 'mobil'];
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 /** Liste bekannter Übungs-IDs (ohne Doppelte, höchstens n). */
 const exIds = (v, n = 50) => [...new Set(arr(v).filter((id) => typeof id === 'string' && Object.hasOwn(EX, id)))].slice(0, n);
@@ -130,7 +132,7 @@ function normalize(input) {
     profile.kbDays = toDays(profile.kbDays);
     if (!profile.kbDays.length) delete profile.kbDays;
   }
-  profile.goals = arr(profile.goals).filter((g) => typeof g === 'string');
+  profile.goals = [...new Set(arr(profile.goals).filter((g) => GOAL_IDS.includes(g)))];
   // Pilates-Hilfsmittel: nur bekannte, ohne Doppelte (ältere Stände ohne Feld: keins)
   profile.gear = [...new Set(arr(profile.gear).filter((g) => GEAR_IDS.includes(g)))];
   // Weiteres Equipment: nur bekannte, ohne Doppelte; kein Array (ältere Stände, fremde Daten): alles vorhanden
@@ -272,11 +274,17 @@ export function replaceAll(newState) {
   return save();
 }
 
-/** „Alle Daten löschen“: Zustand zurücksetzen. Die Freischaltung geht mit; beim nächsten Start fragt die App neu. */
+/**
+ * „Alle Daten löschen“: Zustand zurücksetzen, dazu den Zwischenstand eines laufenden Trainings und den
+ * Sitzungsspeicher (Übungsfilter, technischer Zeitstempel). Die Freischaltung geht mit; beim nächsten Start
+ * fragt die App neu.
+ */
 export function resetAll() {
   state = structuredClone(DEFAULT);
   save();
+  clearLive();
   try { localStorage.removeItem(GATE_KEY); } catch { /* nicht verfügbar */ }
+  try { sessionStorage.clear(); } catch { /* nicht verfügbar */ }
 }
 
 // ---------- Kettlebells & Gewichte ----------
