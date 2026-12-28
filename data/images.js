@@ -153,4 +153,8 @@ export const IMAGES_W = {
   'one-arm-swing': 2,
   'clean': 2,
   'press': 2,
+  'row': 2,
+  'getup': 5,
+  'floor-press': 2,
+  'suitcase-carry': 2,
 };
