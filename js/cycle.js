@@ -1,6 +1,7 @@
 // Wochenrhythmus: Wochenziel mit Serie und Entlastungswoche.
 // Alles wird aus dem geprüften Verlauf (normalize() in store.js) berechnet, nur Zahlen werden ausgegeben.
 import { get, update } from './store.js';
+import { trained } from './stats.js';
 
 const DAY = 864e5;
 
@@ -15,8 +16,9 @@ export function weekStart(t) {
 const prevWeek = (w) => weekStart(w - 1);
 
 const time = (h) => Date.parse(h.date);
-// Lockere Mobilitäts-Einheiten zählen nur, wenn Mobilität der aktive Plan ist
-const counts = (h, st) => Number.isFinite(time(h)) && (h.programId !== 'mobilitaet' || st.activeProgram === 'mobilitaet');
+// Nur Trainings mit erbrachter Leistung (trained in stats.js). Lockere Mobilitäts-Einheiten zählen nur,
+// wenn Mobilität der aktive Plan ist.
+const counts = (h, st) => Number.isFinite(time(h)) && trained(h) && (h.programId !== 'mobilitaet' || st.activeProgram === 'mobilitaet');
 
 // ---------- Wochenziel ----------
 
@@ -75,7 +77,7 @@ export function deloadOffer(st = get(), now = Date.now()) {
   const snooze = Date.parse(st.deload?.snooze);
   if (Number.isFinite(snooze) && now < snooze) return null;
   const since = Date.parse(st.deload?.since) || 0;
-  const hist = st.history.filter((h) => h.programId !== 'mobilitaet' && !h.deload && Number.isFinite(time(h)) && time(h) > since && time(h) <= now);
+  const hist = st.history.filter((h) => h.programId !== 'mobilitaet' && !h.deload && trained(h) && Number.isFinite(time(h)) && time(h) > since && time(h) <= now);
   const cur = weekStart(now);
   const weeks = new Set(hist.map((h) => weekStart(time(h))).filter((w) => w < cur));
   if (weeks.size >= DELOAD.weeks) return { reason: 'weeks', weeks: weeks.size };

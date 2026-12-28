@@ -46,7 +46,9 @@ const DEFAULT = {
   deload: { since: '', until: '', snooze: '' },
   history: [], // je Training u. a. short (Kurzfassung), deload (Entlastungswoche), feel ('fit' | 'normal' | 'muede'),
   //             pain: [exId…] (Beschwerden, „Tut weh“); je Eintrag u. a. rating ('leicht' | 'gut' | 'schwer' | 'weh'),
-  //             pain: true (Beschwerden bzw. leichtere Variante), part: 'warm' | 'cool' (Aufwärmen, Cool-down)
+  //             pain: true (Beschwerden bzw. leichtere Variante), part: 'warm' | 'cool' (Aufwärmen, Cool-down),
+  //             optional setWeights / setLevels / setSides: je Satz, wenn sich das innerhalb der Übung geändert hat.
+  //             Ob ein Eintrag als Training zählt, berechnet trained() in stats.js (nicht gespeichert).
 };
 
 // Zuletzt erfolgreich geschriebener Stand (JSON). Schlägt das Speichern fehl, kehrt der Zustand im
@@ -199,6 +201,12 @@ function normalize(input) {
       if ('pain' in o && o.pain !== true) delete o.pain;
       if ('part' in o && !PARTS.includes(o.part)) delete o.part;
       if ('level' in o && !isLevel(o.level, EX[o.ex]?.levels?.length ?? 0)) delete o.level;
+      // Optional je Satz (neuere Einträge, nur bei Wechsel innerhalb der Übung): Gewicht, Stufe, Seitigkeit.
+      // Nur gültig mit genau so vielen Werten wie Sätzen, sonst gelten weight, level und perSide (wie bei älteren Einträgen).
+      const perSet = (f, ok) => { if (f in o && !(Array.isArray(o[f]) && Array.isArray(o.sets) && o[f].length === o.sets.length && o[f].every(ok))) delete o[f]; };
+      perSet('setWeights', (w) => isWeight(w) || w === 0);
+      perSet('setLevels', (lv) => lv === null || isLevel(lv, EX[o.ex]?.levels?.length ?? 0));
+      perSet('setSides', (p) => typeof p === 'boolean');
       return o;
     }),
   }));
@@ -359,6 +367,7 @@ export function normalizeLive(input, now = Date.now()) {
     i: o.i,
     n: o.n,
     done: {},
+    sets: {},
     weights: {},
     levels: {},
     rampWeights: {},
@@ -368,6 +377,13 @@ export function normalizeLive(input, now = Date.now()) {
   };
   if (o.end === 'early' || o.end === 'done') live.end = o.end;
   for (const [k, v] of Object.entries(obj(o.done))) if (int(Number(k), 0, MAX_STEPS) && int(v, 0, 999)) live.done[Number(k)] = v;
+  // Je erledigtem Satz: Gewicht (w), Stufe (lv, null = keine), pro Seite (ps), gelaufene Sekunden (sec, optional).
+  // Ältere Zwischenstände ohne sets: Der Trainer nimmt wie bisher das Gewicht aus dem Training.
+  for (const [k, x] of Object.entries(obj(o.sets))) {
+    const e = obj(x);
+    if (!(Number(k) in live.done) || !(isWeight(e.w) || e.w === 0) || !(e.lv === null || isLevel(e.lv)) || typeof e.ps !== 'boolean') continue;
+    live.sets[Number(k)] = { w: e.w, lv: e.lv, ps: e.ps, ...(int(e.sec, 0, 24 * 3600) ? { sec: e.sec } : {}) };
+  }
   for (const f of ['weights', 'rampWeights']) {
     for (const [id, w] of Object.entries(obj(o[f]))) if (Object.hasOwn(EX, id) && (isWeight(w) || w === 0)) live[f][id] = w;
   }
