@@ -147,4 +147,10 @@ export const IMAGES_W = {
   'pi-spine-twist': 2,
   'pi-roll-down': 2,
   'pi-roll-up': 2,
+  'deadlift': 2,
+  'goblet-squat': 2,
+  'swing': 2,
+  'one-arm-swing': 2,
+  'clean': 2,
+  'press': 2,
 };
