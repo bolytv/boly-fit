@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v41';
+const VERSION = 'kb-coach-v44';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -219,6 +219,12 @@ const APP_FILES = [
   './img/exercises/pi-rest-1.webp',
   './img/exercises/pi-side-plank-1.webp',
   './img/exercises/pi-side-plank-knee-1.webp',
+  './img/exercises/pi-side-kick-1.webp',
+  './img/exercises/pi-side-kick-2.webp',
+  './img/exercises/pi-side-kick-front-1.webp',
+  './img/exercises/pi-side-kick-front-2.webp',
+  './img/exercises/pi-ring-sidelift-1.webp',
+  './img/exercises/pi-ring-sidelift-2.webp',
 ];
 
 self.addEventListener('install', (event) => {
