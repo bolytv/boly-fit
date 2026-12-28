@@ -168,4 +168,10 @@ export const IMAGES_W = {
   'single-leg-deadlift': 2,
   'windmill': 2,
   'high-pull': 2,
+  'thruster': 2,
+  'armbar': 2,
+  'glute-bridge': 2,
+  'lateral-lunge': 2,
+  'russian-twist': 2,
+  'dead-bug': 2,
 };
