@@ -174,6 +174,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `w/pi-spine-twist-1.webp`, `w/pi-spine-twist-2.webp`
   - Gesamt: 261 Bilder (137 + 62 + 62).
   - Gruppe 1–5 (56 Dateien: Atmung, Beckenkippung, Schulterbrücken, Zehentippen, Hundert, Beinkreise, Ring-Brücke, Stütze, Päckchen) geprüft und live.
+  - Gruppe 15 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für front-squat, snatch, reverse-lunge, single-leg-deadlift, windmill, high-pull.
   - Gruppe 6 (Schwimmen, 12 Dateien) muss neu: `pi-swim-arms` seitlich mit sichtbar angehobenem Arm; `pi-swim-full` und `pi-swimming` gegengleich Arm **und** Bein angehoben. Bitte im neuen Repo `bolytv/boly-fit` von `main` aus neu einreichen.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
