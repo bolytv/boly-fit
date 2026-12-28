@@ -14,6 +14,10 @@
 // cues: kurze Technik-Tipps für Ansagen und Übungsseite (je höchstens etwa 15 Wörter).
 // how: gesprochene Erklärung im Aufwärmen bzw. Cool-down (nach dem Namen, höchstens etwa 20 Wörter),
 //        siehe howTxt in js/player.js; ein Eintrag im Plan kann sie mit eigenem how ersetzen.
+// muscles: ausführlicher Text für die Übungsseite.
+// groups: grobe Muskelgruppen für Filter und Schwerpunkt (IDs aus MUSCLES), main = Hauptmuskeln
+//        (mindestens eine, die stärkste zuerst), aux = Nebenmuskeln. Bei Dehn- und Mobilitätsübungen die gedehnte bzw.
+//        mobilisierte Region. Stufen (levels) erben die Angabe der Übung.
 
 export const CATEGORIES = [
   { id: 'basis', name: 'Grundübungen' },
@@ -24,6 +28,18 @@ export const CATEGORIES = [
   { id: 'mobil', name: 'Mobilität' },
   { id: 'pilates', name: 'Pilates' },
 ];
+
+// Grobe Muskelgruppen (Reihenfolge = Reihenfolge der Filter-Chips)
+export const MUSCLES = [
+  { id: 'ruecken', name: 'Rücken' },
+  { id: 'rumpf', name: 'Bauch/Rumpf' },
+  { id: 'beine', name: 'Beine' },
+  { id: 'po', name: 'Po/Hüfte' },
+  { id: 'schultern', name: 'Schultern' },
+  { id: 'brust', name: 'Brust' },
+  { id: 'arme', name: 'Arme' },
+];
+export const MUSCLE = Object.fromEntries(MUSCLES.map((m) => [m.id, m.name]));
 
 // Hinweis für alle Rucksack-Stufen (Beladen und Sitz)
 export const PACK_HINT =
@@ -38,6 +54,7 @@ export const EXERCISES = [
     load: 'heavy',
     unilateral: false,
     muscles: 'Gesäß, hintere Oberschenkel, unterer Rücken',
+    groups: { main: ['po', 'beine', 'ruecken'], aux: ['rumpf', 'arme'] },
     poses: ['stand_hold', 'hinge_floor'],
     steps: [
       'Füße etwa hüftbreit, die Kettlebell steht mittig zwischen den Füßen.',
@@ -69,6 +86,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: false,
     muscles: 'Oberschenkel, Gesäß, Rumpf',
+    groups: { main: ['beine', 'po'], aux: ['rumpf', 'ruecken'] },
     poses: ['goblet_top', 'goblet_bottom'],
     steps: [
       'Kettlebell an den Hörnern vor der Brust halten, Ellbogen zeigen nach unten.',
@@ -100,6 +118,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: false,
     muscles: 'Gesäß, hintere Oberschenkel, Rumpf, Lat',
+    groups: { main: ['po', 'beine', 'ruecken'], aux: ['rumpf', 'schultern'] },
     poses: ['deadstop_start', 'swing_hike', 'swing_top'],
     steps: [
       'Vorstufe zum Swing: Jede Wiederholung beginnt und endet am Boden.',
@@ -134,6 +153,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: false,
     muscles: 'Gesäß, hintere Oberschenkel, Rumpf, Ausdauer',
+    groups: { main: ['po', 'beine', 'ruecken'], aux: ['rumpf', 'schultern'] },
     poses: ['swing_hike', 'swing_top'],
     steps: [
       'Kettlebell steht ca. 30 cm vor dir. Hüftbeuge, mit beiden Händen greifen, Kettlebell zu dir kippen.',
@@ -168,6 +188,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Gesäß, hintere Oberschenkel, Rumpf (Anti-Rotation), Griff',
+    groups: { main: ['po', 'beine', 'ruecken'], aux: ['rumpf', 'schultern', 'arme'] },
     poses: ['swing_hike', 'swing_top'],
     steps: [
       'Wie der beidarmige Swing, aber mit einer Hand am Griff.',
@@ -196,6 +217,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Hüfte, Rumpf, Griff, Schulter',
+    groups: { main: ['po', 'beine', 'ruecken'], aux: ['rumpf', 'schultern', 'arme'] },
     poses: ['swing_hike', 'rack_stand'],
     steps: [
       'Start wie beim einarmigen Swing: Hike zwischen die Beine.',
@@ -223,6 +245,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Schultern, Trizeps, oberer Rücken, Rumpf',
+    groups: { main: ['schultern', 'arme'], aux: ['rumpf'] },
     poses: ['rack_stand', 'overhead_stand'],
     steps: [
       'Aus der Rack-Position starten, ganzen Körper anspannen (Po, Bauch, Faust).',
@@ -251,6 +274,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Schultern, Beine, Rumpf',
+    groups: { main: ['schultern', 'arme'], aux: ['beine', 'po', 'rumpf'] },
     poses: ['rack_stand', 'dip', 'overhead_stand'],
     steps: [
       'Rack-Position, Füße hüftbreit.',
@@ -279,6 +303,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Oberschenkel, Gesäß, Rumpf (Anti-Seitneigung)',
+    groups: { main: ['beine', 'po'], aux: ['rumpf', 'ruecken'] },
     poses: ['rack_stand', 'front_squat_bottom'],
     steps: [
       'Kettlebell in die Rack-Position umsetzen.',
@@ -306,6 +331,7 @@ export const EXERCISES = [
     pull: true, // Zugübung: neue Nutzer starten mit der leichtesten Kettlebell (defaultWeight in js/store.js)
     unilateral: true,
     muscles: 'Latissimus, oberer Rücken, Bizeps',
+    groups: { main: ['ruecken', 'arme'], aux: ['schultern', 'rumpf'] },
     poses: ['row_down', 'row_up'],
     steps: [
       'Schrittstellung, freie Hand auf dem vorderen Oberschenkel abstützen.',
@@ -335,6 +361,7 @@ export const EXERCISES = [
     bodyweightStart: true,
     unilateral: true,
     muscles: 'Schulterstabilität, Rumpf, Hüftstreckung',
+    groups: { main: ['schultern', 'rumpf'], aux: ['po', 'arme'] },
     poses: ['getup_lying', 'getup_sit', 'getup_bridge'],
     steps: [
       'Lernstufe zum Turkish Get-up: nur die erste Hälfte, vom Liegen bis zum Sitzen auf der Hand bzw. bis zum Hochstemmen der Hüfte.',
@@ -370,6 +397,7 @@ export const EXERCISES = [
     bodyweightStart: true,
     unilateral: true,
     muscles: 'Ganzkörper, Schulterstabilität, Rumpf',
+    groups: { main: ['schultern', 'rumpf'], aux: ['po', 'beine', 'arme'] },
     poses: ['getup_setup', 'getup_lying', 'getup_sit', 'getup_kneel', 'overhead_stand'],
     steps: [
       'Seitlich liegen, die Kettlebell mit beiden Händen greifen, an die Brust ziehen, auf den Rücken rollen und mit beiden Händen nach oben drücken.',
@@ -404,6 +432,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Ganzkörper, Hüfte, Schultern, Ausdauer',
+    groups: { main: ['po', 'beine', 'schultern'], aux: ['ruecken', 'rumpf', 'arme'] },
     poses: ['swing_hike', 'overhead_stand'],
     steps: [
       'Voraussetzung: sicherer einarmiger Swing, Clean und Press.',
@@ -431,6 +460,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: false,
     muscles: 'Schultermobilität, oberer Rücken, Rumpf',
+    groups: { main: ['schultern'], aux: ['ruecken', 'rumpf', 'arme'] },
     poses: ['halo_front', 'halo_back'],
     steps: [
       'Kettlebell an den Hörnern umgedreht (Boden nach oben) vor der Brust halten.',
@@ -456,6 +486,7 @@ export const EXERCISES = [
     load: 'heavy',
     unilateral: true,
     muscles: 'Seitlicher Rumpf, Griff, Schultern',
+    groups: { main: ['rumpf', 'arme'], aux: ['schultern', 'ruecken'] },
     poses: ['carry_stand', 'carry_walk'],
     steps: [
       'Kettlebell wie einen Koffer seitlich neben dem Körper halten.',
@@ -481,6 +512,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Rumpf (Anti-Seitneigung), oberer Rücken, Atmung unter Spannung',
+    groups: { main: ['rumpf'], aux: ['ruecken', 'schultern', 'arme'] },
     poses: ['rack_stand', 'rack_walk'],
     steps: [
       'Kettlebell in die Rack-Position umsetzen (Clean) oder mit beiden Händen dorthin bringen.',
@@ -508,6 +540,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Schulterstabilität, Rumpf, oberer Rücken',
+    groups: { main: ['schultern', 'rumpf'], aux: ['ruecken', 'arme'] },
     poses: ['overhead_stand', 'overhead_walk'],
     steps: [
       'Voraussetzung: Die Kettlebell lässt sich sauber und schmerzfrei über Kopf drücken. Lieber leicht beginnen.',
@@ -537,6 +570,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Oberschenkel, Gesäß, Gleichgewicht',
+    groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['goblet_top', 'lunge_bottom'],
     steps: [
       'Kettlebell im Goblet-Griff vor der Brust.',
@@ -563,6 +597,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Oberschenkel, Gesäß, Gleichgewicht, Hüftbeuger (Dehnung)',
+    groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['bulgarian_kb_top', 'bulgarian_kb_bottom'],
     steps: [
       'Hinterer Fuß erhöht auf einer Bank. Ohne Bank: Sofa, stabiler Stuhl oder Treppenstufe. Die Unterlage muss fest stehen und darf nicht rutschen oder rollen – keinen Bürostuhl nehmen, einen Stuhl mit der Lehne an die Wand stellen.',
@@ -594,6 +629,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Gesäß, hintere Oberschenkel, Gleichgewicht',
+    groups: { main: ['po', 'beine'], aux: ['ruecken', 'rumpf'] },
     poses: ['kickstand_top', 'kickstand_bottom'],
     steps: [
       'Brücke zum Einbeinigen Kreuzheben: Ein Bein trägt, das andere hilft nur beim Gleichgewicht.',
@@ -624,6 +660,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Hintere Oberschenkel, Gesäß, Gleichgewicht',
+    groups: { main: ['po', 'beine'], aux: ['ruecken', 'rumpf'] },
     poses: ['carry_stand', 'sld_bottom'],
     steps: [
       'Kettlebell in der Hand gegenüber dem Standbein (Anfänger: gleiche Seite ist auch ok).',
@@ -650,6 +687,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Brust, Trizeps, Schultern',
+    groups: { main: ['brust', 'arme'], aux: ['schultern'] },
     poses: ['floor_down', 'floor_up'],
     steps: [
       'Seitlich liegen, die Kettlebell mit beiden Händen an die Brust ziehen und auf den Rücken rollen.',
@@ -678,6 +716,7 @@ export const EXERCISES = [
     bodyweightStart: true,
     unilateral: true,
     muscles: 'Hüftmobilität, seitlicher Rumpf, Schulterstabilität',
+    groups: { main: ['rumpf', 'po'], aux: ['schultern', 'beine'] },
     poses: ['overhead_stand', 'windmill_bottom'],
     steps: [
       'Kettlebell über Kopf, Füße etwas breiter als hüftbreit, beide Fußspitzen zeigen 45° von der Kettlebell weg.',
@@ -705,6 +744,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Hüfte, oberer Rücken, hintere Schulter',
+    groups: { main: ['po', 'ruecken', 'schultern'], aux: ['beine', 'rumpf', 'arme'] },
     poses: ['swing_hike', 'highpull_top'],
     steps: [
       'Start wie beim einarmigen Swing.',
@@ -731,6 +771,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Beine, Schultern, Ausdauer',
+    groups: { main: ['beine', 'po', 'schultern'], aux: ['arme', 'rumpf'] },
     poses: ['front_squat_bottom', 'overhead_stand'],
     steps: [
       'Kettlebell in der Rack-Position, tiefe Kniebeuge.',
@@ -757,6 +798,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Schulterstabilität, Brustwirbelsäule',
+    groups: { main: ['schultern'], aux: ['ruecken', 'rumpf'] },
     poses: ['floor_up', 'armbar_roll'],
     steps: [
       'Kettlebell mit beiden Händen an die Brust holen, auf den Rücken rollen und mit beiden Händen über die Schulter drücken.',
@@ -779,6 +821,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Wirbelsäulenmobilität',
+    groups: { main: ['ruecken'], aux: ['rumpf'] },
     poses: ['cat', 'cow'],
     steps: [
       'Vierfüßlerstand, Hände unter den Schultern, Knie unter der Hüfte.',
@@ -802,6 +845,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Hüftbeuger, Hüfte, Brustwirbelsäule',
+    groups: { main: ['po', 'ruecken'], aux: ['beine'] },
     poses: ['wgs_down', 'wgs_up'],
     steps: [
       'Großer Ausfallschritt nach vorne, beide Hände innen neben dem vorderen Fuß.',
@@ -825,6 +869,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Hüftbeuger, Oberschenkelvorderseite',
+    groups: { main: ['po'], aux: ['beine'] },
     poses: ['hipflexor', 'hipflexor_reach'],
     steps: [
       'Halbkniestand, vorderes Knie über dem Fuß.',
@@ -848,6 +893,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: false,
     muscles: 'Gesäß, hintere Oberschenkel, hintere Kette',
+    groups: { main: ['po'], aux: ['beine', 'ruecken'] },
     poses: ['glute_bridge_down', 'glute_bridge_up'],
     steps: [
       'Auf den Rücken legen, Knie aufstellen, Füße hüftbreit und flach am Boden.',
@@ -876,6 +922,7 @@ export const EXERCISES = [
     load: 'medium',
     unilateral: true,
     muscles: 'Oberschenkel, Gesäß, Adduktoren, Hüftmobilität',
+    groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['lateral_stand', 'lateral_bottom'],
     steps: [
       'Kettlebell im Goblet-Griff vor der Brust, Füße hüftbreit.',
@@ -905,6 +952,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: false,
     muscles: 'Seitliche und gerade Bauchmuskeln, Rumpfrotation',
+    groups: { main: ['rumpf'], aux: [] },
     poses: ['twist_center', 'twist_side'],
     steps: [
       'Auf den Boden setzen, Knie gebeugt, Füße bleiben am Boden.',
@@ -934,6 +982,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Tiefe Bauchmuskeln, Rumpfstabilität',
+    groups: { main: ['rumpf'], aux: [] },
     poses: ['deadbug_table', 'deadbug_reach'],
     steps: [
       'Auf den Rücken legen, die Kettlebell mit beiden Händen über der Brust hochhalten, Arme gestreckt.',
@@ -960,6 +1009,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: true,
     muscles: 'Schultern, Trizeps, Rumpf, Gesäß',
+    groups: { main: ['schultern', 'arme'], aux: ['rumpf', 'po'] },
     poses: ['hk_rack', 'hk_overhead'],
     steps: [
       'Halbkniestand: Das Knie auf der Seite der Kettlebell liegt am Boden, direkt unter der Hüfte.',
@@ -990,6 +1040,7 @@ export const EXERCISES = [
     load: 'light',
     unilateral: false,
     muscles: 'Rumpf, Griff, Schultern',
+    groups: { main: ['rumpf', 'schultern'], aux: ['arme'] },
     poses: ['atw_front', 'atw_back'],
     steps: [
       'Aufrecht stehen, Füße hüftbreit, die Kettlebell vor der Hüfte in einer Hand.',
@@ -1019,6 +1070,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Brust, Schultern, Trizeps, Rumpf',
+    groups: { main: ['brust', 'arme', 'schultern'], aux: ['rumpf'] },
     poses: ['pushup_up', 'pushup_down'],
     start: 2,
     levels: [
@@ -1056,6 +1108,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Oberschenkel, Gesäß, Rumpf',
+    groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['squat_top', 'squat_bottom'],
     levels: [
       { name: 'Kniebeuge', hint: 'Ohne Zusatzgewicht, die Arme gehen zum Ausgleich nach vorne.' },
@@ -1090,6 +1143,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Oberschenkel, Gesäß, Gleichgewicht',
+    groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['split_top', 'split_bottom'],
     levels: [
       { name: 'Split Squat', hint: 'Großer Schrittstand, eine Hand darf zur Balance an die Wand.' },
@@ -1124,6 +1178,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Oberer Rücken, Latissimus, Bizeps, Griff',
+    groups: { main: ['ruecken', 'arme'], aux: ['schultern', 'rumpf'] },
     poses: ['packrow_down', 'packrow_up'],
     start: 1,
     levels: [
@@ -1160,6 +1215,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Gesäß, hintere Oberschenkel, unterer Rücken',
+    groups: { main: ['po'], aux: ['beine', 'ruecken'] },
     poses: ['bridge_down', 'bridge_up'],
     start: 1,
     levels: [
@@ -1195,6 +1251,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Schultern, Trizeps, oberer Rücken',
+    groups: { main: ['schultern', 'arme'], aux: ['brust', 'rumpf'] },
     poses: ['pike_up', 'pike_down'],
     levels: [
       { name: 'Pike-Liegestütz', spoken: 'Peik Liegestütz', hint: 'Hände und Füße am Boden, Hüfte hoch wie ein umgedrehtes V.' },
@@ -1228,6 +1285,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Oberer Rücken, hintere Schultern, Schulterblätter',
+    groups: { main: ['ruecken', 'schultern'], aux: [] },
     poses: ['ytw_y', 'ytw_t', 'ytw_w'],
     levels: [
       { name: 'Y-T-W am Boden', spoken: 'Ypsilon T W am Boden', hint: 'Ein Durchgang: einmal Y, einmal T, einmal W.' },
@@ -1260,6 +1318,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Unterer und oberer Rücken, Gesäß',
+    groups: { main: ['ruecken'], aux: ['po'] },
     poses: ['backext_down', 'backext_up'],
     levels: [
       { name: 'Rückenstrecker, Arme am Körper', hint: 'Arme liegen neben dem Körper, Handflächen zeigen nach unten.' },
@@ -1293,6 +1352,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Rumpf, Schultern, Hüftbeuger, Ausdauer',
+    groups: { main: ['rumpf'], aux: ['schultern', 'po', 'beine'] },
     poses: ['mc_1', 'mc_2'],
     steps: [
       'Liegestützposition, Hände unter den Schultern.',
@@ -1312,6 +1372,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Ganzkörper, Ausdauer',
+    groups: { main: ['beine', 'rumpf'], aux: ['po', 'schultern', 'brust', 'arme'] },
     poses: ['st_crouch', 'st_plank'],
     steps: [
       'Aus dem Stand in die Hocke, Hände vor den Füßen aufsetzen.',
@@ -1331,6 +1392,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Tiefe Bauchmuskeln, Rumpfstabilität',
+    groups: { main: ['rumpf'], aux: [] },
     poses: ['deadbug_bw_table', 'deadbug_bw_reach'],
     steps: [
       'Auf den Rücken legen, beide Arme gestreckt zur Decke, die Hände über den Schultern.',
@@ -1360,6 +1422,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Schultern, oberer Rücken',
+    groups: { main: ['schultern'], aux: ['ruecken'] },
     poses: ['arms_front', 'arms_up'],
     steps: [
       'Aufrecht stehen, Arme locker gestreckt.',
@@ -1382,6 +1445,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Brust, vordere Schulter',
+    groups: { main: ['brust'], aux: ['schultern'] },
     poses: ['chest_low', 'chest_high'],
     steps: [
       'Seitlich neben eine Wand stellen, Handfläche und Unterarm etwa schulterhoch an die Wand legen.',
@@ -1407,6 +1471,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Zwerchfell, tiefe Bauchmuskeln, Beckenboden',
+    groups: { main: ['rumpf'], aux: [] },
     poses: ['bridge_down'],
     steps: [
       'Auf den Rücken legen, Knie gebeugt, Füße hüftbreit am Boden. Die Arme liegen locker neben dem Körper.',
@@ -1434,6 +1499,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Rücken, hintere Oberschenkel, Körpermitte',
+    groups: { main: ['ruecken'], aux: ['beine', 'rumpf'] },
     poses: ['pi_stand', 'pi_rolldown'],
     steps: [
       'Aufrecht stehen, Füße hüftbreit, Knie locker. Die Arme hängen.',
@@ -1453,6 +1519,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Brustwirbelsäule, Brust, Schultern',
+    groups: { main: ['ruecken'], aux: ['brust', 'schultern'] },
     poses: ['pi_side_closed', 'pi_side_open'],
     steps: [
       'Auf die Seite legen, Knie und Hüfte etwa rechtwinklig gebeugt. Der Kopf liegt auf dem unteren Arm oder einem Kissen.',
@@ -1472,6 +1539,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Rücken, Hüfte, Entspannung',
+    groups: { main: ['ruecken'], aux: ['po'] },
     poses: ['pi_child'],
     steps: [
       'In den Vierfüßlerstand gehen, dann das Gesäß Richtung Fersen sinken lassen.',
@@ -1494,6 +1562,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Unterer Rücken, seitliche Rumpfmuskeln, Hüfte',
+    groups: { main: ['ruecken'], aux: ['rumpf', 'po'] },
     poses: ['bridge_down', 'pi_knees_side'],
     steps: [
       'Rückenlage, Knie gebeugt, Füße und Knie geschlossen. Die Arme liegen seitlich in einer T-Form.',
@@ -1516,6 +1585,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Bauchmuskeln, Körpermitte, Atmung',
+    groups: { main: ['rumpf'], aux: [] },
     poses: ['pi_hundred_table'],
     start: 0,
     levels: [
@@ -1548,6 +1618,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Bauchmuskeln, Beweglichkeit der Wirbelsäule',
+    groups: { main: ['rumpf'], aux: ['ruecken'] },
     poses: ['pi_rollup_down', 'pi_rollup_up'],
     start: 0,
     levels: [
@@ -1582,6 +1653,7 @@ export const EXERCISES = [
     mat: 'pi-roll-up',
     unilateral: false,
     muscles: 'Bauchmuskeln, Beweglichkeit der Wirbelsäule',
+    groups: { main: ['rumpf'], aux: ['ruecken'] },
     poses: ['pi_sit_tall', 'pi_rollback_half'],
     steps: [
       'Aufrecht sitzen, Knie gebeugt, Füße am Boden. Den kleinen Ball hinter den unteren Rücken legen.',
@@ -1600,6 +1672,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Gesäß, hintere Oberschenkel, Beweglichkeit der Wirbelsäule',
+    groups: { main: ['po'], aux: ['beine', 'ruecken'] },
     poses: ['bridge_down', 'bridge_up'],
     start: 0,
     levels: [
@@ -1626,6 +1699,7 @@ export const EXERCISES = [
     mat: 'pi-bridge',
     unilateral: false,
     muscles: 'Gesäß, Innenseite der Oberschenkel, Körpermitte',
+    groups: { main: ['po', 'beine'], aux: ['rumpf'] },
     poses: ['bridge_down', 'bridge_up'],
     steps: [
       'Rückenlage, Knie gebeugt, der Pilates-Ring liegt zwischen den Knien.',
@@ -1644,6 +1718,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Tiefe Bauchmuskeln, Hüftbeuger, Körpermitte',
+    groups: { main: ['rumpf'], aux: ['po'] },
     poses: ['pi_table', 'pi_toe_tap'],
     start: 0,
     levels: [
@@ -1668,6 +1743,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Rückenstrecker, Gesäß, Schultern',
+    groups: { main: ['ruecken', 'po'], aux: ['schultern'] },
     poses: ['superman_down', 'pi_swim_cross'],
     start: 0,
     levels: [
@@ -1692,6 +1768,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Seitliches Gesäß, Hüfte, seitliche Rumpfmuskeln',
+    groups: { main: ['po'], aux: ['rumpf', 'beine'] },
     poses: ['pi_sidelie', 'pi_sidelie_lift'],
     start: 0,
     levels: [
@@ -1717,6 +1794,7 @@ export const EXERCISES = [
     mat: 'pi-side-kick',
     unilateral: true,
     muscles: 'Innenseite der Oberschenkel, seitliche Rumpfmuskeln',
+    groups: { main: ['beine', 'rumpf'], aux: ['po'] },
     poses: ['pi_sidelie', 'pi_sidelie_both'],
     steps: [
       'Auf die Seite legen, beide Beine lang. Der Ring sitzt zwischen den Fußgelenken.',
@@ -1735,6 +1813,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Seitliches Gesäß, Hüftaußenrotation',
+    groups: { main: ['po'], aux: [] },
     poses: ['pi_clam', 'pi_clam_open'],
     start: 0,
     levels: [
@@ -1764,6 +1843,7 @@ export const EXERCISES = [
     mat: 'pi-clam',
     unilateral: true,
     muscles: 'Seitliches Gesäß, Hüftaußenrotation',
+    groups: { main: ['po'], aux: [] },
     poses: ['pi_clam', 'pi_clam_open'],
     steps: [
       'Das Mini-Band knapp über den Knien anlegen. Auf die Seite legen, Knie gebeugt, Fersen in Linie mit dem Gesäß.',
@@ -1786,6 +1866,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Hüfte, Körpermitte, Beweglichkeit',
+    groups: { main: ['po', 'rumpf'], aux: ['beine'] },
     poses: ['pi_leg_up', 'pi_leg_circle'],
     start: 0,
     levels: [
@@ -1809,6 +1890,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: false,
     muscles: 'Körpermitte, Schultern, Gesäß',
+    groups: { main: ['rumpf'], aux: ['schultern', 'po'] },
     poses: ['pi_plank'],
     start: 0,
     levels: [
@@ -1833,6 +1915,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Seitliche Rumpfmuskeln, Schultern, seitliches Gesäß',
+    groups: { main: ['rumpf'], aux: ['schultern', 'po'] },
     poses: ['pi_side_plank'],
     start: 0,
     levels: [
@@ -1860,6 +1943,7 @@ export const EXERCISES = [
     load: 'none',
     unilateral: true,
     muscles: 'Brustwirbelsäule, seitliche Bauchmuskeln',
+    groups: { main: ['ruecken', 'rumpf'], aux: [] },
     poses: ['pi_sit_long', 'pi_sit_twist'],
     steps: [
       'Aufrecht sitzen, Beine lang und geschlossen, die Füße gebeugt. Wer rund sitzt, beugt die Knie oder sitzt auf einem Kissen.',

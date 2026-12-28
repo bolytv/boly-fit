@@ -532,6 +532,11 @@ section > .btn:not(.xl), .card > .btn:not(.xl) { margin-top: 8px; }
 .ex-tile b, .ex-tile small { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
 .ex-tile b { margin: 8px 4px 0; font-size: .95rem; font-weight: 600; line-height: 1.2; }
 .ex-tile small { margin: 0 4px; font-size: .75rem; }
+.ex-tile small.groups { margin-top: 4px; color: var(--muted); font-size: .7rem; line-height: 1.3; }
+.ex-tile small.aux { color: var(--accent); font-size: .7rem; font-weight: 700; }
+.muscle-filter { margin-top: 10px; gap: 6px; }
+.muscle-filter .chip { padding: 6px 13px; font-size: .88rem; }
+.focus { margin: 6px 0 0; }
 
 .cues li::marker { color: var(--muted); }
 

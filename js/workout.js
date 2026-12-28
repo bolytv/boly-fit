@@ -1,6 +1,6 @@
 // Wandelt einen Workout-Plan in eine lineare Abfolge von Schritten für den Trainer um
 // und berechnet nach dem Training die Steigerungs-Vorschläge.
-import { EX } from '../data/exercises.js';
+import { EX, MUSCLES } from '../data/exercises.js';
 import { WARMUP, COOLDOWN } from '../data/programs.js';
 import { exState, lightest, nextBell, get } from './store.js';
 
@@ -535,6 +535,31 @@ function partsOf(steps) {
 /** Geschätzte Gesamtdauer in Minuten. */
 export function estimateMinutes(workout) {
   return Math.max(1, Math.round(estimateParts(workout).gesamt / 60));
+}
+
+/**
+ * Schwerpunkt einer Einheit: die häufigsten Hauptmuskelgruppen im Haupttraining (ohne Aufwärmen und
+ * Cool-down). Gewichtet nach Sätzen bzw. Zeit: ein Satz (auch eine EMOM-Minute, eine ganze Leiter) zählt 1,
+ * Zeitübungen zählen je 30 Sekunden 1. Jede Hauptgruppe der Übung bekommt den vollen Wert. Die Arme zählen nur halb: Sie arbeiten bei fast jedem Drücken
+ * und Ziehen mit und würden sonst jede Oberkörper-Einheit vor Rücken, Brust und Schultern anführen.
+ * Gezeigt werden 2–4 Gruppen: die zwei stärksten und
+ * weitere, solange sie mindestens 40 % der stärksten erreichen. Ergebnis: Gruppen-IDs aus MUSCLES.
+ */
+export function focusOf(workout) {
+  const score = new Map();
+  const first = new Map(); // bei Gleichstand zählt, wie oft die Gruppe die erste Hauptgruppe ist
+  buildSteps(workout).steps.forEach((s) => {
+    if (s.kind !== 'work' || s.section !== 'Training' || !EX[s.ex]) return;
+    const w = s.mode === 'time' ? s.seconds / 30 : s.rungs ? 1 / s.rungs.length : 1;
+    EX[s.ex].groups.main.forEach((g, i) => {
+      score.set(g, (score.get(g) ?? 0) + w * (g === 'arme' ? 0.5 : 1));
+      if (!i) first.set(g, (first.get(g) ?? 0) + w);
+    });
+  });
+  const order = MUSCLES.map((m) => m.id);
+  const top = [...score].sort((a, b) => b[1] - a[1] || (first.get(b[0]) ?? 0) - (first.get(a[0]) ?? 0) || order.indexOf(a[0]) - order.indexOf(b[0]));
+  const max = top[0]?.[1] ?? 0;
+  return top.filter(([, v], i) => i < 2 || (i < 4 && v >= max * 0.4)).map(([g]) => g);
 }
 
 /** Blöcke, die bewertet werden und eine Steigerung bekommen. */
