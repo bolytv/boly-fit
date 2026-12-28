@@ -206,4 +206,10 @@ export const IMAGES_W = {
   'ytw': 3,
   'pike-pushup-raised': 2,
   'pike-pushup-wall': 2,
+  'mountain-climber': 2,
+  'squat-thrust': 2,
+  'arm-circles': 2,
+  'chest-stretch': 2,
+  'dead-bug-bw': 2,
+  'back-extension-superman': 2,
 };

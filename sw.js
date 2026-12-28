@@ -2,6 +2,7 @@
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
 const VERSION = 'kb-coach-v57';
 const VERSION = 'kb-coach-v58';
+const VERSION = 'kb-coach-v59';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [

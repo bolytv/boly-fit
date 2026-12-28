@@ -192,6 +192,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - Gruppen 6–20 sind mit PR #17 in main. Alle Pilates-Bilder sind vollständig.
   - Gruppe 21 · Codex · 11 Frauenbilder zur Prüfung. Brücken und halber Get-up.
   - Gruppe 22 · Codex · 11 Frauenbilder zur Prüfung. Pike-Liegestütze, Rückenstrecker und Y-T-W.
+  - Gruppe 23 · Codex · 12 Frauenbilder zur Prüfung. Bergsteiger, Squat Thrust, Mobilität, Dead Bug und Superman.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
   - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
