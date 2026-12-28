@@ -45,6 +45,7 @@ js/calendar.js         Kalender-Datei (.ics) für die Trainingstage
 js/figure.js           Bilder bzw. Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons
 fonts/                 Schriften (woff2, lokal) und Lizenztexte (SIL OFL)
+audio/silence.mp3      stille Audiodatei (Ton bei stummem iPhone, siehe js/coach.js)
 data/exercises.js      Übungen (id, poses, Texte, Aussprache)
 data/programs.js       Trainingspläne
 data/poses.js          Strichfiguren (Platzhalter)

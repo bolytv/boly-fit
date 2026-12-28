@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v34';
+const VERSION = 'kb-coach-v35';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -9,6 +9,7 @@ const APP_FILES = [
   './datenschutz.html',
   './manifest.webmanifest',
   './css/style.css',
+  './audio/silence.mp3',
   './js/gate.js',
   './js/gate-config.js',
   './js/app.js',
@@ -230,6 +231,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Stilles Audio (Ton bei stummem iPhone): Safari fragt Medien in Teilen an (Range) und spielt eine
+  // volle 200-Antwort aus dem Cache nicht ab. Aus dem Precache deshalb den angefragten Teil als 206.
+  if (url.pathname.endsWith('/audio/silence.mp3')) {
+    event.respondWith(mediaResponse(req));
+    return;
+  }
+
   // App-Dateien (APP_FILES): Cache zuerst, sonst Netz (und nachcachen)
   if (APP_URLS.has(key)) {
     event.respondWith(
@@ -252,3 +260,28 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(req).catch(() => caches.match('./index.html')));
   }
 });
+
+/** Antwort für eine Mediendatei aus dem Precache, bei Range-Anfragen als 206 (Teilinhalt). */
+async function mediaResponse(req) {
+  const hit = await caches.match(req, { ignoreSearch: true });
+  if (!hit) return fetch(req).catch(() => Response.error());
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
+  if (!range) return hit;
+  const buf = await hit.arrayBuffer();
+  const size = buf.byteLength;
+  let start = range[1] === '' ? Math.max(0, size - Number(range[2] || 0)) : Number(range[1]);
+  let end = range[1] !== '' && range[2] !== '' ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (range[1] === '' && range[2] === '') { start = 0; end = size - 1; }
+  if (start >= size || start > end) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  }
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  });
+}

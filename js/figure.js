@@ -87,6 +87,9 @@ function images(ex) {
 }
 const hasImages = (ex) => !!images(ex);
 
+/** Erstes Bild einer Übung im aktiven Modell (relative URL), ohne Bild ''. Für den Sperrbildschirm. */
+export const firstImage = (ex) => { const img = images(ex); return img ? `${img.base}-1.webp` : ''; };
+
 /** Anzahl der Positionen (Bilder) einer Übung. */
 export const frameCount = (ex) => images(ex)?.n ?? ex.poses.length;
 

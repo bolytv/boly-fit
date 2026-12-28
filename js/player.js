@@ -1,7 +1,7 @@
 // Der Trainer: führt Schritt für Schritt durch das Workout.
 import { EX, EASIER } from '../data/exercises.js';
 import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf } from './workout.js';
-import { visualHtml, startVisuals } from './figure.js';
+import { visualHtml, startVisuals, firstImage } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
 import { get, update, exState, bells, nextBell, programProgress, saveLive, clearLive } from './store.js';
@@ -63,6 +63,8 @@ export function startWorkout({ program, workout, mode = {}, onExit, ref = null, 
     asked: new Set(), // Übungen, bei denen die Nachfrage „Letztes Mal hat es wehgetan“ schon kam
   };
   if (resume) restore(resume);
+  coach.mediaMode(true); // vor unlock(): Töne und Ansagen gleich als Medienwiedergabe (Stumm-Modus)
+  coach.mediaActions(LOCK_ACTIONS); // Tasten auf dem Sperrbildschirm
   coach.unlock();
   coach.keepAwake(true);
   document.body.classList.add('in-workout');
@@ -137,6 +139,7 @@ function exitWorkout() {
   clearInterval(W?.tick);
   clearLive();
   coach.stopSpeech();
+  coach.mediaMode(false);
   coach.keepAwake(false);
   document.body.classList.remove('in-workout');
   const root = $('#player');
@@ -778,6 +781,7 @@ function render() {
   }
   root.innerHTML = header + body;
   startVisuals(root);
+  lockInfo(s);
   if (s.kind === 'rest' || s.mode === 'time') {
     const left = W.paused ? W.pausedLeft / 1000 : (W.endAt - Date.now()) / 1000;
     $('#pl-count').textContent = fmtSec(left);
@@ -826,12 +830,55 @@ function workLine(s) {
   return `${what}${w ? ` · ${kg(w)}` : ''}`;
 }
 
+// ---------------- Sperrbildschirm ----------------
+
+/** Name der Einheit für den Sperrbildschirm, z. B. „Pilates · A – Mitte & Rücken“. */
+const unitName = () => `${W.program.name.split(':')[0]} · ${W.workout.name}`;
+
+/** Übung, Satz bzw. Pause auf dem Sperrbildschirm (nur bei „Ansagen auch im Stumm-Modus“). */
+function lockInfo(s) {
+  const album = unitName();
+  let info;
+  if (s.prep || s.kind === 'rest') {
+    const nx = nextWorkStep(W.i + 1);
+    const ex = nx && X(nx);
+    info = s.prep
+      ? { title: ex.name, artist: `Gleich · Geh in Position · ${s.seconds} s`, album, image: firstImage(ex) }
+      : { title: 'Pause', artist: `Pause ${s.seconds} s${ex ? ` · Nächste: ${ex.name}` : ''}`, album, image: ex ? firstImage(ex) : '' };
+  } else {
+    const ex = X(s);
+    const w = stepWeight(s);
+    const meta = s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo} von ${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '');
+    const what = s.mode === 'time' ? `${s.seconds} s` : `${s.reps} Wdh.${s.perSide ? ' je Seite' : ''}`;
+    const side = s.side ? `${s.side === 'links' ? 'Linke' : 'Rechte'} Seite` : '';
+    const load = ex.load !== 'none' && !s.bw && w ? kg(w) : '';
+    info = { title: ex.name, artist: [meta, what, side, load].filter(Boolean).join(' · '), album, image: firstImage(ex) };
+  }
+  coach.mediaInfo(info);
+  coach.mediaState(W.paused);
+}
+
+/** Tasten des Sperrbildschirms: wie die Knöpfe im Trainer. Offenes Blatt oder Abschluss: nichts tun. */
+const lockReady = () => W && !W.finished && !document.querySelector('.sheet');
+const LOCK_ACTIONS = {
+  // vor: bei Wiederholungen „Fertig“ mit dem Zielwert bzw. dem eingestellten Wert, sonst „Weiter“
+  next: () => { if (lockReady()) doAct(W.steps[W.i].kind === 'work' && W.steps[W.i].mode !== 'time' ? 'done' : 'next'); },
+  prev: () => { if (lockReady()) doAct('prev'); },
+  // Pause/Wiedergabe gibt es nur bei Countdowns (wie der Knopf „Anhalten“); sonst bleibt die Anzeige
+  pause: () => { if (lockReady() && !W.paused) doAct('pause'); if (W) coach.mediaState(W.paused); },
+  play: () => { if (lockReady() && W.paused) doAct('pause'); if (W) coach.mediaState(W.paused); },
+};
+
 function onClick(e) {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
-  const act = btn.dataset.act;
-  const s = W.steps[W.i];
   coach.unlock();
+  doAct(btn.dataset.act);
+}
+
+/** Aktion im Trainer (Knopf oder Sperrbildschirm). */
+function doAct(act) {
+  const s = W.steps[W.i];
   switch (act) {
     case 'close':
       if (confirm('Training beenden? Bisherige Sätze werden gespeichert.')) finish(true);
@@ -1167,6 +1214,8 @@ function finish(early = false) {
   const short = W.mode.short, deload = W.mode.deload;
   const live = $('#pl-live');
   if (live) live.textContent = early ? 'Training beendet' : 'Training geschafft';
+  coach.mediaInfo({ title: early ? 'Training beendet' : 'Geschafft', artist: 'Kettlebell Coach', album: unitName(), image: '' });
+  coach.mediaState(false);
   // Neue Bestwerte (höchstens 2), aus dem geprüften Verlauf berechnet
   const records = newRecords(results);
   const recTxt = records.length ? vary('record', ['Und ein neuer Bestwert, Glückwunsch!', 'Neuer Bestwert – stark!', 'Das war ein neuer Bestwert. Glückwunsch!']) : '';

@@ -926,6 +926,7 @@ function renderSettings() {
         <small class="muted">Automatisch: Technik-Tipps in den ersten ${TIP_SESSIONS} Einheiten mit einer Übung, danach knapper.</small>
       </div>
       ${toggle('beep', 'Signaltöne (Countdown)', st.settings.beep)}
+      ${toggle('silentOk', 'Ansagen auch im Stumm-Modus<small class="muted toggle-sub">Ton auch bei stummem iPhone. Musik, die nebenher läuft, pausiert dabei eventuell.</small>', st.settings.silentOk)}
       ${typeof navigator.vibrate === 'function' ? toggle('vibrate', 'Vibration', st.settings.vibrate) : ''}
       ${toggle('warmup', 'Aufwärmen automatisch einbauen', st.settings.warmup)}
       ${toggle('check', 'Kurzcheck vor dem Training', st.settings.check)}

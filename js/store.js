@@ -23,6 +23,7 @@ const DEFAULT = {
     voiceV: 2,
     beep: true,
     vibrate: true,
+    silentOk: true, // Ansagen und Töne auch bei stummem iPhone (Training als Medienwiedergabe, siehe coach.js)
     cues: 'auto', // Ansagen: 'auto' (Technik-Tipps nur in den ersten Einheiten je Übung), 'voll' (immer), 'knapp' (nie)
     check: true, // Kurzcheck „Wie fühlst du dich?“ vor dem Start
     warmup: true,

@@ -174,6 +174,7 @@ export function stopSpeech() {
 
 /** Muss aus einem Tipp/Klick heraus aufgerufen werden (iOS/Android-Vorgabe). */
 export function unlock() {
+  if (mediaWanted) playSilence(); // nach einer Unterbrechung (Anruf, App-Wechsel) wieder anwerfen
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -189,6 +190,132 @@ export function unlock() {
     }
   }
 }
+
+// ---------------- Ton bei stummem iPhone ----------------
+// iOS spielt Web Audio (Signaltöne) im Browser als „ambient“: Der Stummschalter schaltet es stumm.
+// Mit der Einstellung „Ansagen auch im Stumm-Modus“ meldet sich die App während des Trainings als
+// Medienwiedergabe an, wie eine Musik-App: Der Stummschalter gilt dann nicht, Musik nebenher pausiert
+// dabei meist. Zwei Wege, beide nur zwischen Trainingsstart und -ende:
+//  1. Audio Session API (Safari ab 16.4): navigator.audioSession.type = 'playback', am Ende 'auto'.
+//  2. Für ältere iOS-Fassungen (und als Stütze für die Sprachausgabe): eine lokale, stille MP3-Datei
+//     (audio/silence.mp3, im Precache) läuft in Schleife. Solange ein <audio>-Element spielt, nutzt
+//     iOS für die ganze Seite die Kategorie Medienwiedergabe.
+// Nichts davon überträgt Daten; die Datei kommt vom eigenen Ursprung (CSP media-src 'self').
+
+let silentEl = null;
+let mediaWanted = false;
+const session = () => (typeof navigator !== 'undefined' && navigator.audioSession && 'type' in navigator.audioSession ? navigator.audioSession : null);
+
+function setSessionType(type) {
+  const as = session();
+  if (!as) return;
+  try { if (as.type !== type) as.type = type; } catch { /* nicht unterstützt */ }
+}
+
+function playSilence() {
+  if (!silentEl) {
+    silentEl = new Audio('audio/silence.mp3');
+    silentEl.loop = true;
+    silentEl.preload = 'auto';
+    silentEl.setAttribute('playsinline', '');
+    silentEl.setAttribute('aria-hidden', 'true');
+  }
+  if (!silentEl.paused) return;
+  // Abgelehnt (keine Nutzergeste, Datei fehlt): still weiter wie bisher, beim nächsten Tippen neu
+  try { silentEl.play()?.catch?.(() => {}); } catch { /* kein Audio */ }
+  // Sperrbildschirm: ein klarer Titel statt des Dateinamens, bis der Trainer die Übung einträgt
+  try {
+    const ms = mediaSession();
+    if (ms && !ms.metadata && typeof MediaMetadata === 'function') {
+      ms.metadata = new MediaMetadata({ title: 'Kettlebell Coach – Training' });
+    }
+  } catch { /* nicht unterstützt */ }
+}
+
+/**
+ * Medienwiedergabe für die Dauer eines Trainings an bzw. aus. on: aus einem Tipp heraus aufrufen
+ * (Trainingsstart, Fortsetzen). Wirkt nur, wenn „Ansagen auch im Stumm-Modus“ an ist.
+ */
+export function mediaMode(on) {
+  if (on && get().settings.silentOk) {
+    mediaWanted = true;
+    setSessionType('playback');
+    playSilence();
+    return;
+  }
+  mediaWanted = false;
+  if (silentEl) {
+    silentEl.pause();
+    silentEl.currentTime = 0;
+  }
+  lastInfo = '';
+  const ms = mediaSession();
+  if (ms) {
+    try { ms.metadata = null; } catch { /* nicht unterstützt */ }
+    try { ms.playbackState = 'none'; } catch { /* nicht unterstützt */ }
+    for (const a of MEDIA_ACTIONS) setAction(ms, a, null);
+  }
+  setSessionType('auto'); // pausierte Musik kann danach normal weiterlaufen
+}
+
+// ---------------- Sperrbildschirm (Media Session) ----------------
+// Läuft das stille Audio, zeigt iOS auf dem Sperrbildschirm eine Mediensteuerung. Dort stehen die
+// laufende Übung (Titel), Satz bzw. Pause (Untertitel), die Einheit (Album) und das Übungsbild.
+// Die Tasten steuern den Trainer: vor = Weiter bzw. Fertig, zurück = Zurück, Pause/Wiedergabe =
+// Countdown anhalten bzw. fortsetzen. Spulen gibt es nicht. Alles bleibt auf dem Gerät; die Bilder
+// kommen vom eigenen Ursprung.
+
+const MEDIA_ACTIONS = ['play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'seekto', 'stop'];
+const mediaSession = () => ('mediaSession' in navigator && navigator.mediaSession) || null;
+const mediaOn = () => mediaWanted && silentEl && !silentEl.paused && !!mediaSession();
+let lastInfo = '';
+
+function setAction(ms, action, fn) {
+  try { ms.setActionHandler(action, fn); } catch { /* Aktion nicht unterstützt */ }
+}
+
+/**
+ * Sperrbildschirm-Anzeige. info: { title, artist, album, image } (reiner Text; image: relative
+ * Same-Origin-URL eines Übungsbilds oder leer → App-Icon). Nur bei laufendem stillem Audio.
+ */
+export function mediaInfo(info) {
+  if (!mediaOn() || typeof MediaMetadata !== 'function') return;
+  const key = JSON.stringify(info);
+  if (key === lastInfo) return; // gleiches Bild nicht neu laden lassen
+  lastInfo = key;
+  const abs = (u) => new URL(u, document.baseURI).href;
+  const icon = { src: abs('icons/icon-512.png'), sizes: '512x512', type: 'image/png' };
+  // Übungsbild (WebP) zuerst, App-Icon (PNG) als Ausweich, falls das Gerät WebP hier nicht nimmt
+  const artwork = info.image ? [{ src: abs(info.image), sizes: '800x800', type: 'image/webp' }, icon] : [icon];
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: info.title || '', artist: info.artist || '', album: info.album || '', artwork });
+  } catch { /* nicht unterstützt */ }
+}
+
+/** Countdown läuft bzw. ist angehalten (Pause-/Wiedergabe-Taste auf dem Sperrbildschirm). */
+export function mediaState(paused) {
+  if (!mediaOn()) return;
+  try { navigator.mediaSession.playbackState = paused ? 'paused' : 'playing'; } catch { /* nicht unterstützt */ }
+}
+
+/** Tasten des Sperrbildschirms auf den Trainer legen. handlers: { next, prev, pause, play }. */
+export function mediaActions(h) {
+  const ms = mediaSession();
+  if (!mediaWanted || !ms) return;
+  setAction(ms, 'nexttrack', h.next);
+  setAction(ms, 'previoustrack', h.prev);
+  // Eigene Handler: iOS hält das stille Audio dann nicht an, nur der Countdown pausiert
+  setAction(ms, 'pause', h.pause);
+  setAction(ms, 'play', h.play);
+  for (const a of ['seekbackward', 'seekforward', 'seekto']) setAction(ms, a, null);
+}
+
+// App im Hintergrund bzw. Sperrbildschirm: Das stille Audio läuft weiter, damit Mediensteuerung und
+// Anzeige der Übung bleiben. Hat iOS es unterbrochen (Anruf, andere App spielt), beim Zurückkommen
+// wieder anwerfen; lehnt iOS das ohne Tippen ab, übernimmt das nächste Tippen.
+document.addEventListener('visibilitychange', () => {
+  if (mediaWanted && document.visibilityState === 'visible') playSilence();
+});
 
 // ---------------- Formulierungshilfen ----------------
 
