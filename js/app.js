@@ -588,6 +588,10 @@ function renderProgram(pid) {
   if (!p) return (location.hash = '#/plaene');
   const st = get();
   const pr = programProgress(pid);
+  // Nur die Übungen der aktuellen Planwoche zeigen (sonst stehen Wochen-Varianten doppelt da)
+  const wk = planWeek(p, pr.done);
+  const hasWeeks = p.workouts.some((w) => w.blocks.some((b) => b.fromWeek || b.toWeek));
+  const thisWeek = (w) => { const f = forWeek(w, wk); return { ...f, blocks: f.blocks.map(({ fromWeek, toWeek, ...b }) => b) }; };
   view().innerHTML = `
     <header class="top"><a href="#/plaene" class="back">‹ Pläne</a><h1>${p.name}</h1>
     <p class="muted small">${p.level} · ${p.weeks ? `${p.weeks} Wochen · ` : ''}${p.perWeek}× pro Woche</p></header>
@@ -599,8 +603,8 @@ function renderProgram(pid) {
     ${dayNote && st.activeProgram === pid ? `<p class="note muted small" id="daynote">${dayNote}</p>` : ''}
     ${p.workouts.map((w, i) => `
       <section class="card">
-        <div class="row-between"><h2>${w.name}</h2><small class="muted">ca. ${estimateMinutes(forWeek(w, planWeek(p, pr.done)))} min</small></div>
-        ${workoutList(forWeek(w, null), true)}
+        <div class="row-between"><h2>${w.name}</h2><small class="muted">${hasWeeks ? `Woche ${wk} · ` : ''}ca. ${estimateMinutes(forWeek(w, wk))} min</small></div>
+        ${workoutList(thisWeek(w), true)}
         <button class="btn" data-start="${i}">Diese Einheit starten</button>
       </section>`).join('')}
     ${pr.done ? `<button class="link" id="reset">Fortschritt in diesem Plan zurücksetzen (${pr.done} Einheiten)</button>` : ''}
