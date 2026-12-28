@@ -458,7 +458,7 @@ function introHtml() {
     <ul class="plain intro-list">
       <li><b>Satz</b><span>Eine Runde einer Übung am Stück, danach Pause. „3 × 8“ heißt: 3 Sätze mit je 8 Wiederholungen.</span></li>
       <li><b>Wdh.</b><span>Wiederholungen – wie oft du die Bewegung in einem Satz machst.</span></li>
-      <li><b>pro Seite</b><span>Erst alle Wiederholungen mit links, dann alle mit rechts.</span></li>
+      <li><b>pro Seite</b><span>Die Zahl gilt für jede Seite: meist erst alle Wiederholungen mit links, dann alle mit rechts. Bei manchen Übungen wechselst du ab – das steht dann dabei.</span></li>
     </ul>
     <button class="btn ghost small" id="intro-ok">Verstanden</button>
   </section>`;
@@ -704,7 +704,7 @@ function renderExercise(id) {
   if (!e) return (location.hash = '#/uebungen');
   const s = exState(id);
   const lv = levelOf(id);
-  const cur = exAt(id, lv); // Stufen-Übung: Bilder der aktuellen Stufe
+  const cur = exAt(id, lv); // Stufen-Übung: Bilder, Anleitung und Hinweise der aktuellen Stufe
   const hist = get().history.flatMap((h) => h.entries.filter((en) => en.ex === id && en.sets?.length).map((en) => ({ ...en, date: h.date }))).slice(0, 8);
   view().innerHTML = `
     <header class="top"><a href="#/uebungen" class="back">‹ Zurück</a><h1>${e.name}</h1><p class="muted small">${e.en} · ${e.muscles}</p>
@@ -717,10 +717,10 @@ function renderExercise(id) {
       ${e.levels.some((l) => /Rucksack/.test(l.name + l.hint)) ? `<p class="muted small">${PACK_HINT}</p>` : ''}</section>` : ''}
     ${e.load !== 'none' ? `<section class="card row-between"><div><small class="muted">Dein Gewicht</small><br><b>${s.weight ? kg(s.weight) : 'ohne Kettlebell'}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}</div>
       <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}</div></section>` : ''}
-    <section class="card"><h3>So geht's</h3><ol>${e.steps.map((x) => `<li>${x}</li>`).join('')}</ol></section>
-    <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${e.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
+    <section class="card"><h3>So geht's</h3><ol>${cur.steps.map((x) => `<li>${x}</li>`).join('')}</ol></section>
+    <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${cur.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
       <button class="btn ghost small" id="speak">Vorlesen</button></section>
-    <section class="card warn"><h3>Typische Fehler</h3><ul>${e.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>
+    <section class="card warn"><h3>Typische Fehler</h3><ul>${cur.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>
     ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : entryKg(h) ?? loadTxt(id, h.weight)}</span></li>`).join('')}</ul></section>` : ''}
   `;
   view().querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { update(() => (exState(id).weight = Number(b.dataset.w))); route(); }));
@@ -732,7 +732,7 @@ function renderExercise(id) {
     route();
   }));
   $('.back').onclick = (ev) => { if (inAppNav > 0) { ev.preventDefault(); history.back(); } };
-  $('#speak').onclick = () => { coach.unlock(); coach.say(`${coach.spokenName(e)}. ${e.cues.join(' ')}`, { interrupt: true }); };
+  $('#speak').onclick = () => { coach.unlock(); coach.say(`${coach.spokenName(cur)}. ${cur.cues.join(' ')}`, { interrupt: true }); };
 }
 
 // ---------------- Verlaufsgrafik (Übungsseite) ----------------

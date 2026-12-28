@@ -207,7 +207,7 @@ export const PROGRAMS = [
     description:
       'Klassisches Krafttraining: weniger Wiederholungen, mehr Spannung. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
     more:
-      'Clean & Press als Leitern, Überkopf-Tragen, Front Squats, Rudern, einbeiniges Kreuzheben (in Woche 1–2 als Kickstand-Kreuzheben) und Get-ups – mit einer oder mehreren Kettlebells.',
+      'Clean und Press-Leitern, Überkopf-Tragen, Front Squats, Rudern, einbeiniges Kreuzheben (in Woche 1–2 als Kickstand-Kreuzheben) und Get-ups – mit einer oder mehreren Kettlebells.',
     workouts: [
       {
         id: 'a',
@@ -316,7 +316,7 @@ export const PROGRAMS = [
     description:
       'Ganzkörpertraining ohne Kettlebell – nur Boden, Wand und ein beladbarer Rucksack. Du steigerst dich über schwerere Stufen einer Übung: Hast du das obere Ziel geschafft, schlägt der Trainer die nächste Stufe vor.',
     more:
-      'Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche: Montag, Dienstag, Donnerstag und Freitag. Auf hohen, vor allem einseitigen Stufen fällt eine Runde oder Leiter weg, damit das Haupttraining bei höchstens 20 Minuten bleibt.',
+      'Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche: Montag, Dienstag, Donnerstag und Freitag. Auf hohen, vor allem einseitigen und langsamen Stufen fällt eine Runde oder Leiter weg, damit das Haupttraining möglichst bei 20 Minuten bleibt. Jede Übung behält mindestens zwei Runden bzw. Leitern – auf den höchsten Stufen kann es deshalb etwas länger dauern.',
     workouts: [
       {
         id: 'a',
