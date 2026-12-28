@@ -62,6 +62,7 @@ export function startWorkout({ program, workout, mode = {}, onExit, ref = null, 
     begun: new Date().toISOString(), // Startzeit (für „Training von 18:05 fortsetzen“)
     pain: [], // Beschwerden („Tut weh“): [{ ex, act: 'skip' | 'easier', from, alt?, level? }] in dieser Reihenfolge
     asked: new Set(), // Übungen, bei denen die Nachfrage „Letztes Mal hat es wehgetan“ schon kam
+    checkedBells: new Set(), // Kettlebells, nach denen „Gewicht passt?“ in diesem Training schon fragte
   };
   if (resume) restore(resume);
   coach.mediaMode(true); // vor unlock(): Töne und Ansagen gleich als Medienwiedergabe (Stumm-Modus)
@@ -757,7 +758,17 @@ function timedDone(s) {
   if (!fromTrack) coach.beep({ name: 'go', freq: 990, ms: 350 });
   coach.vibrate([150, 80, 150]);
   if (s.kind === 'work' && s.mode === 'time') markDone(W.i, s.reps ?? 1);
-  advance({ afterBeep: !fromTrack });
+  afterDone(s, { afterBeep: !fromTrack });
+}
+
+/** Nach einem erledigten Satz (bzw. einer EMOM-Minute): ggf. erst „Gewicht passt?“, dann weiter. */
+function afterDone(s, opts) {
+  if (!needsWeightCheck(s)) return advance(opts);
+  // Countdown anhalten, bis die Frage beantwortet ist (EMOM: die nächste Minute startet danach)
+  clearInterval(W.tick);
+  coach.stopCountdown();
+  W.track = false;
+  weightCheck(s, opts);
 }
 
 /** Countdown-Spur zu Ende (auch im Hintergrund, falls iOS das Ereignis zustellt). */
@@ -1000,8 +1011,7 @@ function doAct(act) {
     case 'done':
       markDone(W.i, W.done[W.i] ?? s.reps);
       coach.beep({ name: 'tap', freq: 880, ms: 100 });
-      if (needsWeightCheck(s)) weightCheck(s);
-      else advance();
+      afterDone(s);
       break;
     case 'plus':
     case 'minus': {
@@ -1019,6 +1029,7 @@ function doAct(act) {
         const sec = Math.min(s.seconds, Math.round(s.seconds - left));
         if (s.emom || sec >= 1) markDone(W.i, s.reps ?? 1, sec);
         else unmarkDone(W.i);
+        if (s.emom) { afterDone(s); break; }
       }
       advance();
       break;
@@ -1239,20 +1250,28 @@ function askPain(t, i) {
 // ---------------- Startgewicht prüfen ----------------
 
 /**
- * Nach dem allerersten Satz einer Kettlebell-Hauptübung (noch nie im Verlauf, noch nicht geprüft):
- * „Gewicht passt? passt · zu leicht · zu schwer“. Nur bei Sätzen mit Kettlebell, mehreren Sätzen und
- * ohne Zwischenstufe.
+ * Nach der ersten Runde einer Kettlebell-Hauptübung (noch nie im Verlauf, noch nicht geprüft):
+ * „Gewicht passt? passt · zu leicht · zu schwer“. Erste Runde: Satz 1 (Sätze), die erste ganze Leiter,
+ * die erste EMOM-Minute – jeweils nur, wenn danach noch etwas folgt, und ohne Zwischenstufe.
+ * Höchstens einmal je Kettlebell und Training (W.checkedBells): Wer 16 kg beim Kreuzheben bestätigt hat,
+ * wird beim nächsten Satz mit 16 kg nicht noch einmal gefragt.
  */
 function needsWeightCheck(s) {
-  if (s.kind !== 'work' || s.section !== 'Training' || s.mode !== 'reps' || s.warmupSet || s.orig || s.bw || s.ramp || s.rampBlock) return false;
-  if (s.setNo !== 1 || s.setTotal < 2 || (s.blk ?? W.blocks[s.bi])?.type !== 'sets') return false;
+  if (s.kind !== 'work' || s.section !== 'Training' || s.warmupSet || s.orig || s.bw || s.ramp || s.rampBlock) return false;
+  const type = (s.blk ?? W.blocks[s.bi])?.type;
+  const first = type === 'sets' ? s.mode === 'reps' && s.setNo === 1 && s.setTotal >= 2
+    : type === 'ladder' ? s.ladder === 1 && s.rung === s.rungs.length - 1 && s.ladders >= 2
+    : type === 'emom' ? !!s.emom && s.setNo === 1 && s.setTotal >= 2 : false;
+  if (!first) return false;
   const ex = EX[s.ex];
-  if (ex.load === 'none' || ex.levels || !stepWeight(s) || exState(s.ex).checked) return false;
+  const w = stepWeight(s);
+  if (ex.load === 'none' || ex.levels || !w || exState(s.ex).checked || W.checkedBells.has(w)) return false;
   return !get().history.some((h) => h.entries.some((en) => en.ex === s.ex && en.sets?.length));
 }
 
-function weightCheck(s) {
+function weightCheck(s, opts) {
   const w = stepWeight(s);
+  W.checkedBells.add(w);
   const up = nextBell(w, 1);
   const down = nextBell(w, -1);
   coach.say('Passt das Gewicht?', { interrupt: true });
@@ -1263,7 +1282,7 @@ function weightCheck(s) {
       <button data-q="up" ${up ? '' : 'disabled aria-disabled="true"'}>zu leicht</button>
       <button data-q="down" ${down ? '' : 'disabled aria-disabled="true"'}>zu schwer</button>
     </div>
-    <p class="muted small">Gilt für die restlichen Sätze und künftig. ${up ? '' : 'Eine schwerere Kettlebell hast du nicht eingetragen. '}${down ? '' : 'Eine leichtere Kettlebell hast du nicht eingetragen.'}</p>`, (q) => {
+    <p class="muted small">Gilt für ${s.emom ? 'die restlichen Minuten' : s.ladder ? 'die restlichen Leitern' : 'die restlichen Sätze'} und künftig. ${up ? '' : 'Eine schwerere Kettlebell hast du nicht eingetragen. '}${down ? '' : 'Eine leichtere Kettlebell hast du nicht eingetragen.'}</p>`, (q) => {
     const nw = q === 'up' ? up : q === 'down' ? down : null;
     update(() => {
       const st = exState(s.ex);
@@ -1275,7 +1294,7 @@ function weightCheck(s) {
       W.lastWeight = null;
       coach.say(`Okay, ab jetzt ${coach.weightPhrase(nw)}.`, { interrupt: true });
     }
-    advance();
+    advance(opts);
   }, { pause: false });
 }
 

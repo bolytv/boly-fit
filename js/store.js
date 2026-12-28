@@ -18,6 +18,9 @@ const DEFAULT = {
     // Weiteres vorhandenes Equipment (Mehr › Mein Equipment): Ohne Rucksack bzw. Bank ersetzt der Trainer
     // Stufen und Übungen (forWeek, levelOf in js/workout.js). Fehlt das Feld (ältere Stände), gilt alles als vorhanden.
     equip: EQUIP.map((e) => e.id),
+    // Kettlebell-Erfahrung ('keine' | 'etwas' | 'viel'): deckelt die Startgewichte (defaultWeight).
+    // Neue Nutzer werden in der Einrichtung gefragt; ältere Stände ohne Feld: 'viel' (Startgewichte wie bisher).
+    experience: 'keine',
   },
   settings: {
     voice: true,
@@ -103,6 +106,7 @@ const FEELS = ['fit', 'normal', 'muede'];
 const RATINGS = ['leicht', 'gut', 'schwer', 'weh'];
 const PARTS = ['warm', 'cool'];
 const MODELS = ['m', 'w'];
+export const EXPERIENCE = ['keine', 'etwas', 'viel'];
 const GEAR_IDS = GEAR.map((g) => g.id);
 const EQUIP_IDS = EQUIP.map((e) => e.id);
 // Ziele der Einrichtung (Namen in GOALS in js/app.js). Unbekannte Einträge werden verworfen.
@@ -123,7 +127,10 @@ function normalize(input) {
   delete s[GATE_KEY];
   const storedSettings = obj(s.settings);
 
-  const profile = { ...DEFAULT.profile, ...obj(s.profile) };
+  const storedProfile = obj(s.profile);
+  const profile = { ...DEFAULT.profile, ...storedProfile };
+  // Kettlebell-Erfahrung: ältere Stände ohne Feld behalten ihre bisherigen Startgewichte ('viel')
+  if (!EXPERIENCE.includes(storedProfile.experience)) profile.experience = !('experience' in storedProfile) && 'onboarded' in storedProfile ? 'viel' : DEFAULT.profile.experience;
   profile.onboarded = profile.onboarded === true;
   // Kettlebells: eine leere Liste ist erlaubt („Ich starte ohne Kettlebell“, letzte entfernt).
   // Kein Array oder nur ungültige Einträge (fremde Daten): wie bisher die Standardwerte.
@@ -304,14 +311,28 @@ export const bells = () => [...state.profile.bells].sort((a, b) => a - b);
 /** Mindestens eine Kettlebell eingetragen? (Leer: „Ich starte ohne Kettlebell“ oder alle entfernt.) */
 export const hasBells = () => state.profile.bells.length > 0;
 
+/**
+ * Obergrenze fürs Startgewicht je Erfahrung und Übungsklasse (kg). 'viel': keine (wie bisher).
+ * Leichte Übungen (Drücken, Get-up, Snatch …) und Rudern starten ohnehin mit der leichtesten Kettlebell.
+ *  - keine: Swing, Goblet Squat & Co. (medium) höchstens 12 kg, Kreuzheben und Tragen (heavy) höchstens 16 kg –
+ *    das untere Ende der üblichen Einsteiger-Empfehlungen (Swing 12–16 kg, Kreuzheben 16–20 kg). Wir kennen weder
+ *    Geschlecht noch Körpergewicht; zu leicht kostet einen Satz, „Gewicht passt?“ hebt es nach Satz 1 an.
+ *  - etwas: medium höchstens 16 kg, heavy höchstens 24 kg.
+ * Übungen mit overFace (Kettlebell über dem Gesicht) starten ohne viel Erfahrung mit der leichtesten.
+ */
+export const START_CAP = { keine: { medium: 12, heavy: 16 }, etwas: { medium: 16, heavy: 24 } };
+
 export function defaultWeight(exId) {
   const ex = EX[exId];
   const b = bells();
   if (!ex || ex.load === 'none' || ex.bodyweightStart || !b.length) return 0;
   // Zugübungen (Rudern): Einsteiger starten mit der leichtesten Kettlebell
-  if (ex.load === 'light' || ex.pull) return b[0];
-  if (ex.load === 'heavy') return b[b.length - 1];
-  return b[Math.floor((b.length - 1) / 2)];
+  if (ex.load === 'light' || ex.pull || ex.lightOnly) return b[0];
+  const xp = state.profile.experience;
+  if (ex.overFace && xp !== 'viel') return b[0];
+  const w = ex.load === 'heavy' ? b[b.length - 1] : b[Math.floor((b.length - 1) / 2)];
+  const cap = START_CAP[xp]?.[ex.load];
+  return cap && w > cap ? [...b].reverse().find((x) => x <= cap) ?? b[0] : w;
 }
 
 export const lightest = () => bells()[0] || 0;

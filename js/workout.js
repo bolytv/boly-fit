@@ -197,6 +197,16 @@ export function variantFor(exId) {
   return { key: 'tempo', short: '3 s ablassen', text: 'Langsamer: jede Wiederholung 3 Sekunden ablassen.' };
 }
 
+/**
+ * Nächstschwerere Kettlebell für die Steigerung oder null. lightOnly (Übung oder Block, z. B. Dead Bug,
+ * Windmühle in der Mobilität): nie schwerer als die leichteste Kettlebell.
+ */
+export function heavierBell(block, w) {
+  const up = nextBell(w, 1);
+  if (up === null) return null;
+  return (EX[block.ex]?.lightOnly || block.lightOnly) && up > lightest() ? null : up;
+}
+
 /** An der schwersten Kettlebell (bzw. höchsten Stufe) und am oberen Ziel? Dann gilt die Variante. */
 export function atTop(block) {
   if (!['sets', 'ladder', 'emom'].includes(block.type) || block.light) return false;
@@ -207,7 +217,7 @@ export function atTop(block) {
   if (ex.levels) return nextLevel(block.ex, levelOf(block.ex), 1) === null; // höchste Stufe (mit dem vorhandenen Equipment)
   if (ex.cat === 'pilates') return true; // Pilates ohne Stufen (z. B. mit Ring): oberes Ziel genügt
   if (ex.load === 'none' || block.bw || exState(block.ex).ramp) return false;
-  return nextBell(weightFor(block), 1) === null;
+  return heavierBell(block, weightFor(block)) === null;
 }
 
 // Blöcke des Haupttrainings, die eine Kettlebell- oder Stufen-Hauptübung enthalten können
@@ -838,7 +848,7 @@ export function suggestions(results) {
       } else if (levels) {
         text = `Höchste Stufe${lockTxt()} und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
       } else {
-        const heavier = nextBell(cur.weight, 1);
+        const heavier = heavierBell(b, cur.weight);
         if (heavier && ex.load !== 'none') {
           if (bigJump(cur.weight, heavier) && units > 1) {
             // Großer Sprung: Zwischenstufe statt alle Sätze schwer
@@ -851,6 +861,8 @@ export function suggestions(results) {
         } else {
           text = ex.cat === 'pilates'
             ? `Oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`
+            : ex.load !== 'none' && nextBell(cur.weight, 1) && cur.weight
+            ? `Oberes Ziel erreicht. Hier bleibt es bei der leichtesten Kettlebell. Weiter mit einer Variante – ${variantFor(b.ex).text}`
             : ex.load === 'none'
             ? 'Ziel erreicht – bleib dran.'
             : !cur.weight && !hasBells()

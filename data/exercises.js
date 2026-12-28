@@ -574,6 +574,7 @@ export const EXERCISES = [
     en: 'Kettlebell Overhead Carry',
     cat: 'core',
     load: 'light',
+    lightOnly: true, // über Kopf: Steigerung über die Zeit, nicht über das Gewicht
     unilateral: true,
     muscles: 'Schulterstabilität, Rumpf, oberer Rücken',
     groups: { main: ['schultern', 'rumpf'], aux: ['ruecken', 'arme'] },
@@ -724,6 +725,7 @@ export const EXERCISES = [
     en: 'Kettlebell Floor Press',
     cat: 'kraft',
     load: 'medium',
+    overFace: true, // Kettlebell über dem Gesicht: Einsteiger starten mit der leichtesten
     unilateral: true,
     muscles: 'Brust, Trizeps, Schultern',
     groups: { main: ['brust', 'arme'], aux: ['schultern'] },
@@ -1019,12 +1021,15 @@ export const EXERCISES = [
     spokenPlural: 'Dedd Baggs',
     cat: 'core',
     load: 'light',
+    // Erst ohne Kettlebell, dann höchstens die leichteste: Sie ist Gegengewicht über dem Gesicht, mehr bringt nichts
+    bodyweightStart: true,
+    lightOnly: true,
     unilateral: true,
     muscles: 'Tiefe Bauchmuskeln, Rumpfstabilität',
     groups: { main: ['rumpf'], aux: [] },
     poses: ['deadbug_table', 'deadbug_reach'],
     steps: [
-      'Auf den Rücken legen, die Kettlebell mit beiden Händen über der Brust hochhalten, Arme gestreckt.',
+      'Auf den Rücken legen, die Arme gestreckt über der Brust. Erst ohne Kettlebell, später die leichteste Kettlebell mit beiden Händen an den Hörnern.',
       'Beine anheben, Knie über der Hüfte und im rechten Winkel gebeugt.',
       'Den unteren Rücken sanft in den Boden drücken.',
       'Ein Bein langsam gestreckt absenken, bis die Ferse knapp über dem Boden ist.',

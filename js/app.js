@@ -92,6 +92,27 @@ function gearHtml(all = false) {
   return `<div class="chips" id="gear" role="group" aria-label="${all ? 'Mein Equipment' : 'Pilates-Hilfsmittel'}">${all ? EQUIP.map((x) => chip('equip', x.id, x.name, equip.includes(x.id))).join('') : ''}${GEAR.map((x) => chip('gear', x.id, x.name, gear.includes(x.id))).join('')}</div>`;
 }
 
+// Kettlebell-Erfahrung (Einrichtung, Kettlebell-Abfrage, Mehr): deckelt die Startgewichte (defaultWeight in js/store.js)
+const XP_OPTS = [['keine', 'keine'], ['etwas', 'etwas'], ['viel', 'viel']];
+
+function xpHtml() {
+  const cur = get().profile.experience;
+  return `<div class="field xp">Kettlebell-Erfahrung
+    <div class="seg" id="xp" role="group" aria-label="Kettlebell-Erfahrung">${XP_OPTS.map(([k, t]) => `<button data-xp="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>
+    <small class="muted">Danach richten sich die Startgewichte neuer Übungen. Ohne Erfahrung startest du vorsichtig, nach dem ersten Satz fragt der Trainer, ob das Gewicht passt.</small></div>`;
+}
+
+function bindXp(root = document) {
+  const el = $('#xp', root);
+  if (!el) return;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-xp]');
+    if (!b) return;
+    update((s) => (s.profile.experience = b.dataset.xp));
+    el.querySelectorAll('[data-xp]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  };
+}
+
 function bindGear(root = document) {
   $('#gear', root).onclick = (e) => {
     const b = e.target.closest('[data-gear], [data-equip]');
@@ -302,12 +323,14 @@ function askBells(pid, then) {
     <h3 id="kb-title">Welche Kettlebells hast du?</h3>
     <p class="muted small">„${PROGRAM[pid].short}“ ist ein Kettlebell-Plan. Trag deine Kettlebells ein, dann wählt der Trainer passende Startgewichte.</p>
     <div id="kb-bells"></div>
+    ${xpHtml()}
     <button class="btn primary xl" id="kb-go" disabled>Weiter</button>
     <button class="link" id="kb-cancel">Abbrechen</button>
   </div>`;
   document.body.appendChild(dlg);
   const go = $('#kb-go', dlg);
   bellEditor($('#kb-bells', dlg), () => (go.disabled = !hasBells()));
+  bindXp(dlg);
   const close = () => dlg.remove();
   dlg.onclick = (e) => {
     if (e.target === dlg || e.target.closest('#kb-cancel')) return close();
@@ -949,6 +972,7 @@ function renderSetup() {
     <header class="top center"><div class="logo">${ICON.kettlebell}</div><h1>boly-fit</h1><p class="muted">Dein persönlicher Trainer für Kettlebell, Körpergewicht und Pilates. Ein paar kurze Fragen, dann geht's los.</p></header>
     <section class="card"><h3>1. Welche Kettlebells hast du?</h3>
       <div id="bells"></div>
+      <div id="xp-box">${xpHtml()}</div>
       <label class="toggle nokb"><span>Ich starte ohne Kettlebell</span><input type="checkbox" id="nokb"><i></i></label>
       <div id="nokb-box" hidden>
         <div class="seg two" id="start-plan" role="group" aria-label="Plan ohne Kettlebell">${[['koerpergewicht', 'Körpergewicht'], ['pilates', 'Pilates']].map(([k, t], i) => `<button data-plan="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
@@ -963,6 +987,7 @@ function renderSetup() {
     <p class="disclaimer">Training auf eigene Verantwortung. Bei Bluthochdruck, Herz-Kreislauf-Erkrankungen, Schwangerschaft, akuten Rücken- oder Schulterbeschwerden vorher ärztlich abklären lassen. Wenn möglich, die Grundübungen einmal von einer Trainerin oder einem Trainer prüfen lassen.</p>`;
   bellEditor($('#bells'), null, 'Keine Kettlebell? Dann wähle „Ich starte ohne Kettlebell“.');
   bindGear();
+  bindXp();
   let noKb = false;
   let plan = 'koerpergewicht'; // Plan ohne Kettlebell: Körpergewicht oder Pilates
   let daysTouched = false;
@@ -973,6 +998,7 @@ function renderSetup() {
   };
   const sync = () => {
     $('#bells').hidden = noKb;
+    $('#xp-box').hidden = noKb; // gefragt wird erst vor einem Kettlebell-Plan (askBells)
     $('#nokb-box').hidden = !noKb;
     $('#reco').hidden = noKb;
     $('#nokb-info').textContent = NOKB_INFO[plan];
@@ -1015,7 +1041,7 @@ function renderSettings() {
   const st = get();
   view().innerHTML = `
     <header class="top"><h1>Einstellungen</h1></header>
-    <section class="card"><h3>Meine Kettlebells</h3><div id="bells"></div></section>
+    <section class="card"><h3>Meine Kettlebells</h3><div id="bells"></div>${xpHtml()}</section>
     <section class="card"><h3>Trainingstage</h3><div id="days"></div>
       <div class="cal-row">
         <button class="btn ghost small" id="cal">In den Kalender eintragen</button>
@@ -1057,6 +1083,7 @@ function renderSettings() {
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
   bellEditor($('#bells'), null, 'Keine Kettlebell eingetragen. Körpergewicht, Pilates und Mobilität gehen ohne. Vor einem Kettlebell-Plan fragt die App nach deinen Kettlebells.');
   dayEditor($('#days'));
+  bindXp();
   bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // sofort neu zeichnen, Position bleibt
   if ($('#img-status')) {
     $('#img-load').onclick = () => warmModelImages();
