@@ -2012,7 +2012,6 @@ export const GEAR = [
 export const EQUIP = [
   { id: 'mat', name: 'Matte' }, // Pilates-Plan, Übungen am Boden
   { id: 'pack', name: 'Rucksack' }, // Körpergewicht-Plan: Rudern, Rucksack-Stufen (PACK_HINT)
-  { id: 'wall', name: 'Wand' }, // Liegestütz und Pike an der Wand, Bulgarische Kniebeuge (Fuß an der Wand), Brustdehnung
   { id: 'bench', name: 'Bank oder Stuhl' }, // Bulgarische Kniebeuge (hinterer Fuß erhöht)
   { id: 'towel', name: 'Handtuch' }, // Skater Squat (Knie tippt auf ein gefaltetes Handtuch)
 ];
