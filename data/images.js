@@ -179,4 +179,10 @@ export const IMAGES_W = {
   'dead-stop-swing': 3,
   'rack-carry': 2,
   'overhead-carry': 2,
+  'pushup': 2,
+  'pushup-wall': 2,
+  'pushup-knee': 2,
+  'pushup-raised': 2,
+  'pushup-pack': 2,
+  'pushup-archer': 2,
 };
