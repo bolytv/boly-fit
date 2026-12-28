@@ -178,6 +178,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - Gruppe 7 · Codex · 12 Dateien zur Prüfung. Muschel in drei Varianten für beide Modelle.
   - Gruppe 8 · Codex · 12 Dateien zur Prüfung. Beinheben, Bein vor und zurück und Beine heben mit Ring für beide Modelle.
   - Gruppe 9 · Codex · 12 Dateien zur Prüfung. Halbes Zurückrollen mit und ohne Ball und Aufrollen mit gebeugten Knien für beide Modelle.
+  - Gruppe 10 · Codex · 12 Dateien zur Prüfung. Buch öffnen, Knie zur Seite und Drehung im Sitz für beide Modelle.
   - Gruppe 6 (Schwimmen, 12 Dateien) muss neu: `pi-swim-arms` seitlich mit sichtbar angehobenem Arm; `pi-swim-full` und `pi-swimming` gegengleich Arm **und** Bein angehoben. Bitte im neuen Repo `bolytv/boly-fit` von `main` aus neu einreichen.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
