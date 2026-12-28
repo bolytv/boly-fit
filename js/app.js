@@ -5,7 +5,7 @@ import { get, update, save, exState, bells, programProgress, resetAll, loadLive,
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
-import { planSummary, recommend, REASON, exerciseSeries, bests } from './stats.js';
+import { planSummary, recommend, REASON, exerciseSeries, bests, trained } from './stats.js';
 import { startWorkout, TIP_SESSIONS } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -36,6 +36,11 @@ const GOALS = [
 const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : 'ohne Kettlebell');
 /** Gewicht einer Übung als Text: Übungen ohne Kettlebell heißen „Körpergewicht“, sonst kg bzw. „ohne Kettlebell“. */
 const loadTxt = (exId, w) => (EX[exId]?.load === 'none' ? 'Körpergewicht' : kg(w));
+/** Gewicht eines Verlaufseintrags: bei Wechsel innerhalb der Übung alle Gewichte in Satzreihenfolge („12 / 16 kg“). */
+const entryKg = (en) => {
+  const ws = Array.isArray(en.setWeights) ? [...new Set(en.setWeights)] : [];
+  return ws.length > 1 ? `${ws.map((w) => (w ? String(w).replace('.', ',') : 'ohne')).join(' / ')} kg` : null;
+};
 const dateStr = (iso) => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 const mins = (s) => `${Math.round(s / 60)} min`;
 // Stufe als Text (Index → „Stufe 3“)
@@ -312,7 +317,7 @@ function weekDone() {
   const monday = new Date(now);
   monday.setHours(0, 0, 0, 0);
   monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  return get().history.filter((h) => new Date(h.date) >= monday);
+  return get().history.filter((h) => new Date(h.date) >= monday && trained(h));
 }
 
 // ---------------- Datensicherung ----------------
@@ -483,7 +488,7 @@ function skippedDay(st) {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - k);
-    if (st.profile.days.includes(d.getDay())) return !st.history.some((h) => new Date(h.date) >= d);
+    if (st.profile.days.includes(d.getDay())) return !st.history.some((h) => new Date(h.date) >= d && trained(h));
   }
   return false;
 }
@@ -716,7 +721,7 @@ function renderExercise(id) {
     <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${e.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
       <button class="btn ghost small" id="speak">Vorlesen</button></section>
     <section class="card warn"><h3>Typische Fehler</h3><ul>${e.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>
-    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : loadTxt(id, h.weight)}</span></li>`).join('')}</ul></section>` : ''}
+    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : entryKg(h) ?? loadTxt(id, h.weight)}</span></li>`).join('')}</ul></section>` : ''}
   `;
   view().querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { update(() => (exState(id).weight = Number(b.dataset.w))); route(); }));
   // Stufe wechseln: Ziel wieder unten beginnen, Fehlversuche zurücksetzen
@@ -788,14 +793,14 @@ function renderHistory() {
   view().innerHTML = `
     <header class="top"><h1>Verlauf</h1></header>
     <section class="stats">
-      <div><b>${h.length}</b><small>Trainings</small></div>
+      <div><b>${h.filter(trained).length}</b><small>Trainings</small></div>
       <div><b>${goal.g.done}/${goal.g.goal}</b><small>diese Woche</small></div>
       <div><b>${monthMinutes(h)}</b><small>Minuten diesen Monat</small></div>
     </section>
     ${goal.streak ? `<p class="hint center">${goal.streak}</p>` : ''}
     ${h.length ? h.map((x) => `
       <details class="card hist">
-        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}${x.pain ? ' · Beschwerden' : ''}</small></div></summary>
+        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}${trained(x) ? '' : ' · zählt nicht'}${x.pain ? ' · Beschwerden' : ''}</small></div></summary>
         <ul class="plain">${histLines(x)}</ul>
         <button class="link danger" data-del="${x.id}">Eintrag löschen</button>
       </details>`).join('') : '<p class="muted">Noch keine Trainings. Dein erstes wartet unter „Heute“.</p>'}
@@ -808,7 +813,7 @@ function renderHistory() {
 /** Trainingsminuten im laufenden Kalendermonat. */
 function monthMinutes(h) {
   const now = new Date();
-  const sec = h.filter((x) => { const d = new Date(x.date); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); })
+  const sec = h.filter((x) => { const d = new Date(x.date); return trained(x) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); })
     .reduce((t, x) => t + (x.duration || 0), 0);
   return Math.round(sec / 60).toLocaleString('de-DE');
 }
@@ -830,7 +835,7 @@ function partsOf(entries) {
 /** Zeilen eines Verlaufseintrags: Aufwärmen und Cool-down je eine Zeile, Hauptübungen einzeln. */
 function histLines(x) {
   const RATE = { leicht: 'leicht', gut: 'gut', schwer: 'schwer', weh: 'tut weh' };
-  const line = (en) => `<li><span>${EX[en.ex]?.name ?? en.ex}</span><span>${en.sets?.length ? en.sets.join(' · ') + ' Wdh.' : en.seconds ? en.seconds + ' s' : ''}${en.weight ? ' · ' + kg(en.weight) : ''}${Number.isInteger(en.level) ? ' · ' + stufe(en.level) : ''}${en.rating ? ` · ${RATE[en.rating]}` : ''}${en.pain && en.rating !== 'weh' ? ' · Beschwerden' : ''}</span></li>`;
+  const line = (en) => `<li><span>${EX[en.ex]?.name ?? en.ex}</span><span>${en.sets?.length ? en.sets.join(' · ') + ' Wdh.' : en.seconds ? en.seconds + ' s' : ''}${entryKg(en) ? ' · ' + entryKg(en) : en.weight ? ' · ' + kg(en.weight) : ''}${Number.isInteger(en.level) ? ' · ' + stufe(en.level) : ''}${en.rating ? ` · ${RATE[en.rating]}` : ''}${en.pain && en.rating !== 'weh' ? ' · Beschwerden' : ''}</span></li>`;
   const parts = { warm: [], cool: [] };
   const main = [];
   const pt = partsOf(x.entries);
