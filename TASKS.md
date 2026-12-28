@@ -16,6 +16,16 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - Ersetzt die Kopie von `one-arm-swing-1`. Niedrige Priorität.
 - [ ] T4 · Claude Code · Review und Qualitätskontrolle jedes weiteren Bild-PRs (laufend)
   - Geprüft werden Technik, Stil, Ausschnitt, Dateigrößen, Einträge in `images.js` und `sw.js` sowie die Darstellung in App und Trainer.
+- [ ] T17 · Codex · Bilder: Rückenstrecker Stufe 2, Hände an den Schläfen (`back-extension-temples`)
+  - Grund: Stufe 2 von `back-extension` („Rückenstrecker, Hände an den Schläfen“) zeigte bisher die Bilder von Stufe 1 (Arme neben dem Körper). Text und Bild widersprachen sich. Die Stufe hat jetzt den eigenen Bild-Schlüssel `img: 'back-extension-temples'` mit den Posen `backext_temple_down`, `backext_temple_up` (Zweig `claude/fix-texte-dauer`). Bis die Bilder da sind, zeigt die App für diese Stufe die Strichfigur.
+  - Dateien, je 2 Bilder: Mann `img/exercises/back-extension-temples-1.webp`, `img/exercises/back-extension-temples-2.webp`; Frau `img/exercises/w/back-extension-temples-1.webp`, `img/exercises/w/back-extension-temples-2.webp`.
+  - Pose: wie `back-extension-1/-2` (Seitenansicht leicht von oben, Bauchlage, Kopf rechts, Beine lang und hüftbreit), aber die Fingerspitzen liegen an den Schläfen, die Ellbogen zeigen zur Seite (nach außen, nicht nach vorne und nicht unter dem Körper). Bild 1: Start, Brust am Boden, Stirn knapp über dem Boden. Bild 2: oben, Po fest, Brust eine Handbreit angehoben, Blick zum Boden, Nacken lang, Hände bleiben an den Schläfen. Kamera, Maßstab und Bodenhöhe identisch zu `back-extension-1/-2`.
+  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3b, direkt nach „Rückenstrecker – `back-extension`“ ergänzen (Überschrift „Rückenstrecker mit Händen an den Schläfen – Stufe 2 (`back-extension-temples`)“), die Überschrift von `back-extension` auf „Stufe 1, Basis“ ändern und die Checkliste in Abschnitt 4 um beide Dateien erweitern. Vorschlag:
+    - `back-extension-temples-1.webp`: „Same character and style. Side view from slightly above, lying face down, head on the right. Prone back extension with hands at the temples, start: lying flat, legs long and hip-width, fingertips touching the temples, elbows pointing out to the sides, chest on the floor, forehead just above the floor.“
+    - `back-extension-temples-2.webp`: „Same character and style, same camera position and scale. Prone back extension with hands at the temples, top: glutes squeezed, chest lifted a hand's width off the floor, fingertips still at the temples, elbows out to the sides, eyes looking at the floor, neck long.“
+    - Frau: Charakter-Prompt aus Abschnitt 3c, Pose und Ausschnitt exakt wie das Männerbild.
+  - Eintrag in `data/images.js`: `'back-extension-temples': 2` in `IMAGES` und in `IMAGES_W`. In `sw.js` nur die Männerbilder in den Precache, `VERSION` erhöhen. Achtung: Solange der Schlüssel nur in `IMAGES` steht, blendet `womanReady()` die Auswahl Mann/Frau aus – Mann und Frau deshalb im selben PR liefern.
+  - Prüfen: `node tools/check-codex-pr.mjs origin/main HEAD`. PR auf frischem `codex/…`-Branch, erst nach dem Merge von `claude/fix-texte-dauer`. **Kein Merge ohne Freigabe von @bolytv.**
 
 ## In Arbeit
 

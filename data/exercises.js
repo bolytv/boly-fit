@@ -11,6 +11,10 @@
 //        Je Stufe: name, hint (Aufbau der Stufe), optional spoken/spokenPlural, unilateral
 //        (abweichend von der Übung) sowie poses + img (eigene Bilder: img/exercises/<img>-1.webp …).
 //        Ohne poses gelten die Bilder der Übung. start: Startstufe (Index).
+//        Optional je Stufe steps, cues, mistakes: ersetzen die der Übung, wenn die allgemeine Anleitung
+//        für diese Stufe nicht stimmt (z. B. Skater Squat im Einbeinstand statt im Schrittstand).
+//        secPerRep: Sekunden je Wiederholung bei Tempo- oder Haltevorgaben der Stufe (z. B. 3 s ab, 2 s halten);
+//        geht in die Zeitschätzung und die automatische Kürzung ein (stepSeconds in js/workout.js).
 // cues: kurze Technik-Tipps für Ansagen und Übungsseite (je höchstens etwa 15 Wörter).
 // how: gesprochene Erklärung im Aufwärmen bzw. Cool-down (nach dem Namen, höchstens etwa 20 Wörter),
 //        siehe howTxt in js/player.js; ein Eintrag im Plan kann sie mit eigenem how ersetzen.
@@ -44,6 +48,31 @@ export const MUSCLE = Object.fromEntries(MUSCLES.map((m) => [m.id, m.name]));
 // Hinweis für alle Rucksack-Stufen (Beladen und Sitz)
 export const PACK_HINT =
   'Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff, damit nichts rutscht.';
+
+// Bulgarische Kniebeuge im Körpergewicht-Plan (Stufen von split-squat): hinterer Fuß an der Wand statt Schrittstand
+const BULGARIAN_STEPS = [
+  'Rücken zur Wand, etwa eine Beinlänge davor. Den Spann des hinteren Fußes etwa kniehoch an die Wand legen.',
+  'Oberkörper aufrecht, Bauch fest. Der vordere Fuß steht flach.',
+  'Senkrecht nach unten sinken, bis das hintere Knie knapp über dem Boden ist.',
+  'Über die ganze vordere Fußsohle hochdrücken. Erst alle Wiederholungen auf einer Seite, dann wechseln.',
+];
+
+// Einarmiges Rudern mit Rucksack (Stufen von backpack-row): Schrittstand mit Abstützen statt beidhändig
+const ROW_ONE_ARM_STEPS = [
+  'Rucksack beladen und die Gurte straff ziehen, damit er beim Ziehen nicht schwingt.',
+  'Schrittstand, Oberkörper etwa 45 Grad nach vorne geneigt, Rücken gerade. Die freie Hand stützt auf dem vorderen Knie.',
+  'Den Rucksack am Tragegriff unter der Schulter hängen lassen, der Arm ist lang.',
+  'Den Ellbogen nah am Körper zur Hüfte ziehen, oben das Schulterblatt nach hinten führen.',
+  'Kontrolliert ablassen. Erst alle Wiederholungen auf einer Seite, dann wechseln.',
+];
+
+// Superman (Stufen von back-extension): Arme und Beine heben statt nur die Brust
+const SUPERMAN_STEPS = [
+  'Bauchlage, Beine lang und hüftbreit, die Arme lang nach vorne. Stirn über dem Boden.',
+  'Po anspannen und Arme, Brust und Beine gleichzeitig ein kleines Stück vom Boden heben.',
+  'Oben halten, der Blick bleibt zum Boden.',
+  'Langsam wieder ablegen.',
+];
 
 export const EXERCISES = [
   {
@@ -1074,12 +1103,30 @@ export const EXERCISES = [
     poses: ['pushup_up', 'pushup_down'],
     start: 2,
     levels: [
-      { name: 'Liegestütz an der Wand', hint: 'Hände schulterbreit und schulterhoch an der Wand. Je weiter die Füße von der Wand weg stehen, desto schwerer.', poses: ['pushup_wall_up', 'pushup_wall_down'], img: 'pushup-wall' },
+      { name: 'Liegestütz an der Wand', hint: 'Hände schulterbreit und schulterhoch an der Wand. Je weiter die Füße von der Wand weg stehen, desto schwerer.', poses: ['pushup_wall_up', 'pushup_wall_down'], img: 'pushup-wall',
+        steps: [
+          'Etwa eine Armlänge vor der Wand stehen, Hände schulterbreit und schulterhoch an die Wand.',
+          'Po und Bauch anspannen: Der Körper bildet eine gerade Linie von den Fersen bis zum Kopf.',
+          'Ellbogen schräg nach hinten beugen (etwa 45 Grad zum Körper), bis die Brust kurz vor der Wand ist.',
+          'Kraftvoll zurückdrücken, bis die Arme gestreckt sind.',
+        ] },
       { name: 'Knie-Liegestütz', hint: 'Knie am Boden, der Körper bildet eine Linie von den Knien bis zum Kopf.', poses: ['pushup_knee_up', 'pushup_knee_down'], img: 'pushup-knee' },
       { name: 'Liegestütz', hint: 'Klassisch am Boden, nur Hände und Fußballen berühren den Boden.' },
       { name: 'Liegestütz mit erhöhten Füßen', hint: 'Die Füße liegen auf dem flach liegenden, vollen Rucksack. Mehr Last auf Brust und Schultern.', poses: ['pushup_raised_up', 'pushup_raised_down'], img: 'pushup-raised' },
       { name: 'Liegestütz mit Rucksack', hint: 'Rucksack (mittel) fest auf dem Rücken, Brust- und Hüftgurt zu, damit er beim Absenken nicht nach vorne rutscht.', poses: ['pushup_pack_up', 'pushup_pack_down'], img: 'pushup-pack' },
-      { name: 'Archer-Liegestütz', spoken: 'Artscher Liegestütz', spokenPlural: 'Artscher Liegestütze', unilateral: true, hint: 'Vorstufe zum einarmigen Liegestütz: Hände weit auseinander, zu einer Seite absenken, der andere Arm bleibt fast gestreckt. Abwechselnd links und rechts.', poses: ['pushup_archer_up', 'pushup_archer_down'], img: 'pushup-archer' },
+      { name: 'Archer-Liegestütz', spoken: 'Artscher Liegestütz', spokenPlural: 'Artscher Liegestütze', unilateral: true, hint: 'Vorstufe zum einarmigen Liegestütz: Hände weit auseinander, zu einer Seite absenken, der andere Arm bleibt fast gestreckt. Abwechselnd links und rechts.', poses: ['pushup_archer_up', 'pushup_archer_down'], img: 'pushup-archer',
+        steps: [
+          'Liegestützposition, die Hände deutlich breiter als schulterbreit, Finger zeigen nach vorne oder leicht nach außen.',
+          'Po und Bauch anspannen: Der Körper bildet eine gerade Linie.',
+          'Zu einer Seite absenken: Der Ellbogen dieser Seite beugt sich nah am Körper, der andere Arm bleibt fast gestreckt.',
+          'Zurück in die Mitte drücken und zur anderen Seite absenken. Immer im Wechsel links und rechts.',
+        ],
+        cues: [
+          'Der Körper ist ein Brett.',
+          'Der gestreckte Arm stützt nur mit.',
+          'Beim Hochdrücken ausatmen.',
+          'Lieber eine leichtere Stufe sauber als eine schwere mit Durchhängen.',
+        ] },
     ],
     steps: [
       'Hände etwas breiter als schulterbreit aufsetzen, Finger zeigen nach vorne.',
@@ -1114,7 +1161,7 @@ export const EXERCISES = [
       { name: 'Kniebeuge', hint: 'Ohne Zusatzgewicht, die Arme gehen zum Ausgleich nach vorne.' },
       { name: 'Kniebeuge mit Rucksack', hint: 'Rucksack (mittel) vor der Brust fest umarmen, wie beim Goblet Squat.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack' },
       { name: 'Kniebeuge mit schwerem Rucksack', hint: 'Schwerer Rucksack vor der Brust oder fest auf dem Rücken, Gurte straff.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack' },
-      { name: 'Tempo-Kniebeuge mit schwerem Rucksack', hint: 'Drei Sekunden absenken, unten zwei Sekunden halten, dann zügig hoch.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack' },
+      { name: 'Tempo-Kniebeuge mit schwerem Rucksack', hint: 'Drei Sekunden absenken, unten zwei Sekunden halten, dann zügig hoch.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack', secPerRep: 6 },
     ],
     steps: [
       'Füße etwas breiter als hüftbreit, Fußspitzen leicht nach außen.',
@@ -1148,9 +1195,25 @@ export const EXERCISES = [
     levels: [
       { name: 'Split Squat', hint: 'Großer Schrittstand, eine Hand darf zur Balance an die Wand.' },
       { name: 'Split Squat mit Rucksack', hint: 'Rucksack (mittel bis schwer) fest auf dem Rücken, Hände an den Schultergurten.', poses: ['split_pack_top', 'split_pack_bottom'], img: 'split-squat-pack' },
-      { name: 'Bulgarische Kniebeuge (Fuß an der Wand)', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Rücken zur Wand, etwa eine Beinlänge davor. Den Spann des hinteren Fußes etwa kniehoch an die Wand legen.', poses: ['bulgarian_top', 'bulgarian_bottom'], img: 'split-squat-wall' },
-      { name: 'Bulgarische Kniebeuge mit Rucksack', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Wie zuvor, dazu der Rucksack fest auf dem Rücken.', poses: ['bulgarian_pack_top', 'bulgarian_pack_bottom'], img: 'split-squat-wall-pack' },
-      { name: 'Skater Squat', spoken: 'Skejter Skwott', spokenPlural: 'Skejter Skwotts', hint: 'Vorstufe zur einbeinigen Kniebeuge: auf einem Bein stehen, das hintere Knie gebeugt. Absenken, bis das hintere Knie sanft ein gefaltetes Handtuch berührt. Arme nach vorne.', poses: ['skater_top', 'skater_bottom'], img: 'split-squat-skater' },
+      { name: 'Bulgarische Kniebeuge (Fuß an der Wand)', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Rücken zur Wand, etwa eine Beinlänge davor. Den Spann des hinteren Fußes etwa kniehoch an die Wand legen.', poses: ['bulgarian_top', 'bulgarian_bottom'], img: 'split-squat-wall', steps: BULGARIAN_STEPS },
+      { name: 'Bulgarische Kniebeuge mit Rucksack', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Wie zuvor, dazu der Rucksack fest auf dem Rücken.', poses: ['bulgarian_pack_top', 'bulgarian_pack_bottom'], img: 'split-squat-wall-pack', steps: BULGARIAN_STEPS },
+      { name: 'Skater Squat', spoken: 'Skejter Skwott', spokenPlural: 'Skejter Skwotts', hint: 'Vorstufe zur einbeinigen Kniebeuge: auf einem Bein stehen, das hintere Knie gebeugt. Absenken, bis das hintere Knie sanft ein gefaltetes Handtuch berührt. Arme nach vorne.', poses: ['skater_top', 'skater_bottom'], img: 'split-squat-skater',
+        steps: [
+          'Ein gefaltetes Handtuch hinter das Standbein legen. Auf einem Bein stehen, das andere Knie gebeugt, der Fuß schwebt hinter dir.',
+          'Arme nach vorne strecken, Bauch fest.',
+          'Hüfte nach hinten schieben und auf dem Standbein absenken, bis das hintere Knie sanft das Handtuch berührt. Der Oberkörper neigt sich dabei leicht nach vorne.',
+          'Über die ganze Fußsohle des Standbeins hochdrücken. Erst alle Wiederholungen auf einer Seite, dann wechseln.',
+        ],
+        cues: [
+          'Das ganze Gewicht liegt auf dem Standbein.',
+          'Standknie über dem Fuß, nicht nach innen.',
+          'Das hintere Knie tippt nur an, es setzt nicht ab.',
+        ],
+        mistakes: [
+          'Der hintere Fuß stützt am Boden mit.',
+          'Standknie fällt nach innen.',
+          'Das Knie fällt aufs Handtuch statt kontrolliert anzutippen.',
+        ] },
     ],
     steps: [
       'Großer Schrittstand: vorderer Fuß flach, hinterer Fuß auf dem Ballen, beide hüftbreit.',
@@ -1185,8 +1248,8 @@ export const EXERCISES = [
       { name: 'Rudern beidhändig, leichter Rucksack', hint: 'Rucksack leicht (etwa 5 kg), mit beiden Händen an den Schultergurten oder am Tragegriff.' },
       { name: 'Rudern beidhändig, mittlerer Rucksack', hint: 'Rucksack mittel (etwa 10 kg), beidhändig.' },
       { name: 'Rudern beidhändig, schwerer Rucksack', hint: 'Rucksack schwer (15 kg oder mehr), beidhändig. Vorher prüfen, ob Griff und Nähte die Last halten.' },
-      { name: 'Einarmiges Rudern mit Rucksack', unilateral: true, hint: 'Schrittstand, die freie Hand stützt auf dem vorderen Knie. Rucksack mittel bis schwer am Tragegriff.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm' },
-      { name: 'Einarmiges Rudern, oben halten', unilateral: true, hint: 'Schwerer Rucksack, oben zwei Sekunden halten und langsam ablassen.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm' },
+      { name: 'Einarmiges Rudern mit Rucksack', unilateral: true, hint: 'Schrittstand, die freie Hand stützt auf dem vorderen Knie. Rucksack mittel bis schwer am Tragegriff.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm', steps: ROW_ONE_ARM_STEPS },
+      { name: 'Einarmiges Rudern, oben halten', unilateral: true, hint: 'Schwerer Rucksack, oben zwei Sekunden halten und langsam ablassen.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm', steps: ROW_ONE_ARM_STEPS, secPerRep: 5 },
     ],
     steps: [
       'Rucksack beladen und die Gurte straff ziehen, damit er beim Ziehen nicht schwingt.',
@@ -1256,7 +1319,13 @@ export const EXERCISES = [
     levels: [
       { name: 'Pike-Liegestütz', spoken: 'Peik Liegestütz', hint: 'Hände und Füße am Boden, Hüfte hoch wie ein umgedrehtes V.' },
       { name: 'Pike-Liegestütz mit erhöhten Füßen', spoken: 'Peik Liegestütz mit erhöhten Füßen', hint: 'Füße auf dem flach liegenden, vollen Rucksack, die Hüfte noch höher.', poses: ['pike_raised_up', 'pike_raised_down'], img: 'pike-pushup-raised' },
-      { name: 'Pike-Liegestütz an der Wand', spoken: 'Peik Liegestütz an der Wand', hint: 'Mit den Füßen an der Wand hochlaufen, bis die Hüfte über den Schultern ist. Nur so hoch, wie du sicher wieder herunterkommst.', poses: ['pike_wall_up', 'pike_wall_down'], img: 'pike-pushup-wall' },
+      { name: 'Pike-Liegestütz an der Wand', spoken: 'Peik Liegestütz an der Wand', hint: 'Mit den Füßen an der Wand hochlaufen, bis die Hüfte über den Schultern ist. Nur so hoch, wie du sicher wieder herunterkommst.', poses: ['pike_wall_up', 'pike_wall_down'], img: 'pike-pushup-wall',
+        steps: [
+          'Mit dem Rücken zur Wand in den Liegestütz gehen, die Füße an der Wand.',
+          'Mit den Füßen an der Wand hochlaufen und die Hände näher zur Wand setzen, bis die Hüfte über den Schultern ist. Nur so hoch, wie du sicher wieder herunterkommst.',
+          'Ellbogen beugen und den Kopf vor den Händen Richtung Boden senken.',
+          'Kraftvoll zurückdrücken, bis die Arme gestreckt sind. Zum Schluss mit den Füßen langsam wieder herunterlaufen.',
+        ] },
     ],
     steps: [
       'Aus dem Liegestütz die Füße etwas zu den Händen laufen, die Hüfte hoch schieben.',
@@ -1289,8 +1358,8 @@ export const EXERCISES = [
     poses: ['ytw_y', 'ytw_t', 'ytw_w'],
     levels: [
       { name: 'Y-T-W am Boden', spoken: 'Ypsilon T W am Boden', hint: 'Ein Durchgang: einmal Y, einmal T, einmal W.' },
-      { name: 'Y-T-W mit Halten', spoken: 'Ypsilon T W mit Halten', hint: 'In jeder Position zwei Sekunden halten.' },
-      { name: 'Y-T-W mit Wasserflaschen', spoken: 'Ypsilon T W mit Wasserflaschen', hint: 'Je eine kleine Wasserflasche (0,5 Liter) in der Hand, jede Position kurz halten.' },
+      { name: 'Y-T-W mit Halten', spoken: 'Ypsilon T W mit Halten', hint: 'In jeder Position zwei Sekunden halten.', secPerRep: 11 },
+      { name: 'Y-T-W mit Wasserflaschen', spoken: 'Ypsilon T W mit Wasserflaschen', hint: 'Je eine kleine Wasserflasche (0,5 Liter) in der Hand, in jeder Position zwei Sekunden halten.', secPerRep: 11 },
     ],
     steps: [
       'Bauchlage, Stirn knapp über dem Boden, Beine lang.',
@@ -1322,9 +1391,10 @@ export const EXERCISES = [
     poses: ['backext_down', 'backext_up'],
     levels: [
       { name: 'Rückenstrecker, Arme am Körper', hint: 'Arme liegen neben dem Körper, Handflächen zeigen nach unten.' },
-      { name: 'Rückenstrecker, Hände an den Schläfen', hint: 'Fingerspitzen an den Schläfen, Ellbogen zeigen zur Seite.' },
-      { name: 'Superman', spoken: 'Superman', hint: 'Arme nach vorne gestreckt, Arme und Beine gleichzeitig leicht anheben.', poses: ['superman_down', 'superman_up'], img: 'back-extension-superman' },
-      { name: 'Superman mit Halten', spoken: 'Superman mit Halten', hint: 'Wie Superman, oben drei Sekunden halten.', poses: ['superman_down', 'superman_up'], img: 'back-extension-superman' },
+      // Eigene Bilder fehlen noch (TASKS.md, T17): bis dahin zeigt die App die Strichfigur mit Händen an den Schläfen
+      { name: 'Rückenstrecker, Hände an den Schläfen', hint: 'Fingerspitzen an den Schläfen, Ellbogen zeigen zur Seite.', poses: ['backext_temple_down', 'backext_temple_up'], img: 'back-extension-temples' },
+      { name: 'Superman', spoken: 'Superman', hint: 'Arme nach vorne gestreckt, Arme und Beine gleichzeitig leicht anheben.', poses: ['superman_down', 'superman_up'], img: 'back-extension-superman', steps: SUPERMAN_STEPS },
+      { name: 'Superman mit Halten', spoken: 'Superman mit Halten', hint: 'Wie Superman, oben drei Sekunden halten.', poses: ['superman_down', 'superman_up'], img: 'back-extension-superman', steps: SUPERMAN_STEPS, secPerRep: 6 },
     ],
     steps: [
       'Bauchlage, Beine lang und hüftbreit, Stirn über dem Boden.',
@@ -1589,7 +1659,8 @@ export const EXERCISES = [
     poses: ['pi_hundred_table'],
     start: 0,
     levels: [
-      { name: 'Hundert mit Füßen am Boden', hint: 'Kopf bleibt liegen, Knie gebeugt, Füße am Boden. Nur die Arme heben knapp über die Matte und pumpen.', poses: ['pi_hundred_feet'], img: 'pi-hundred-feet' },
+      { name: 'Hundert mit Füßen am Boden', hint: 'Kopf bleibt liegen, Knie gebeugt, Füße am Boden. Nur die Arme heben knapp über die Matte und pumpen.', poses: ['pi_hundred_feet'], img: 'pi-hundred-feet',
+        cues: ['Fünf ein, fünf aus.', 'Kopf und Nacken liegen entspannt auf der Matte.', 'Der Rumpf bleibt ruhig, nur die Arme pumpen.'] },
       { name: 'Hundert in Tischposition', hint: 'Kopf und Schultern abheben, die Beine in Tischposition: Knie über der Hüfte, Unterschenkel waagrecht.' },
       { name: 'Hundert mit langen Beinen', hint: 'Wie zuvor, die Beine aber schräg nach oben gestreckt. Je tiefer die Beine, desto schwerer – der untere Rücken bleibt ruhig.', poses: ['pi_hundred_long'], img: 'pi-hundred-long' },
     ],
@@ -1622,7 +1693,7 @@ export const EXERCISES = [
     poses: ['pi_rollup_down', 'pi_rollup_up'],
     start: 0,
     levels: [
-      { name: 'Halbes Zurückrollen', hint: 'Im Sitz mit gebeugten Knien beginnen, Hände an den Oberschenkeln. Nur bis zur Hälfte zurückrollen und wieder hoch.', poses: ['pi_sit_tall', 'pi_rollback_half'], img: 'pi-rollback' },
+      { name: 'Halbes Zurückrollen', hint: 'Im Sitz mit gebeugten Knien beginnen, Hände an den Oberschenkeln. Beim Zurückrollen die Arme lang nach vorne strecken, nur bis zur Hälfte zurück und wieder hoch.', poses: ['pi_sit_tall', 'pi_rollback_half'], img: 'pi-rollback' },
       { name: 'Aufrollen mit gebeugten Knien', hint: 'Aus der Rückenlage mit gebeugten Knien Wirbel für Wirbel hochrollen. Die Hände gleiten an den Oberschenkeln entlang.', poses: ['pi_rollup_bent_down', 'pi_rollup_bent_up'], img: 'pi-roll-up-bent' },
       { name: 'Aufrollen', hint: 'Beine lang, die Arme starten über dem Kopf. Ohne Schwung hoch bis über die Beine und genauso langsam zurück.' },
     ],
@@ -1678,7 +1749,8 @@ export const EXERCISES = [
     levels: [
       { name: 'Becken kippen', hint: 'Nur das Becken kippen: Schambein Richtung Bauchnabel, das Kreuzbein hebt sich eine Handbreit. Dann zurück.', poses: ['bridge_down', 'pi_bridge_tilt'], img: 'pi-bridge-tilt' },
       { name: 'Schulterbrücke abrollen', hint: 'Wirbel für Wirbel hochrollen, bis Knie, Hüfte und Schultern eine Linie bilden, und genauso zurück.' },
-      { name: 'Schulterbrücke mit Beinstrecken', unilateral: true, hint: 'Oben bleiben, ein Bein strecken, ohne dass das Becken absinkt, und wieder abstellen. Abwechselnd links und rechts.', poses: ['bridge_up', 'bridge_single_up'], img: 'pi-bridge-leg' },
+      { name: 'Schulterbrücke mit Beinstrecken', unilateral: true, hint: 'Oben bleiben, ein Bein strecken, ohne dass das Becken absinkt, und wieder abstellen. Abwechselnd links und rechts.', poses: ['bridge_up', 'bridge_single_up'], img: 'pi-bridge-leg',
+        cues: ['Becken bleibt waagrecht, auch auf einem Bein.', 'Knie des Standbeins zeigt nach vorne.', 'Langsam strecken, langsam abstellen.'] },
     ],
     steps: [
       'Rückenlage, Knie gebeugt, Füße hüftbreit und parallel. Die Arme liegen neben dem Körper.',
@@ -1724,7 +1796,13 @@ export const EXERCISES = [
     levels: [
       { name: 'Zehentippen im Wechsel', hint: 'Beine in Tischposition. Ein Bein mit gleichem Kniewinkel absenken, die Zehen tippen auf die Matte, zurück. Abwechselnd.' },
       { name: 'Bein strecken im Wechsel', hint: 'Ein Bein schräg nach vorne strecken, knapp über der Matte halten, zurück in die Tischposition. Abwechselnd.', poses: ['pi_table', 'pi_leg_reach'], img: 'pi-toe-tap-reach' },
-      { name: 'Beide Beine absenken', unilateral: false, hint: 'Beide Beine zusammen in Tischposition langsam absenken, bis die Zehen tippen. Nur so tief, wie der Rücken ruhig bleibt.', poses: ['pi_table', 'pi_double_lower'], img: 'pi-toe-tap-double' },
+      { name: 'Beide Beine absenken', unilateral: false, hint: 'Beide Beine zusammen in Tischposition langsam absenken, bis die Zehen tippen. Nur so tief, wie der Rücken ruhig bleibt.', poses: ['pi_table', 'pi_double_lower'], img: 'pi-toe-tap-double',
+        steps: [
+          'Rückenlage. Ein Bein nach dem anderen in die Tischposition heben: Knie über der Hüfte, Unterschenkel waagrecht.',
+          'Becken neutral, die Rippen sinken Richtung Matte. Die Arme liegen neben dem Körper.',
+          'Mit dem Ausatmen beide Beine zusammen langsam absenken, bis die Zehen tippen, mit dem Einatmen zurück.',
+          'Der Rumpf bleibt dabei völlig ruhig. Nur so tief, wie der untere Rücken auf der Matte bleibt.',
+        ] },
     ],
     steps: [
       'Rückenlage. Ein Bein nach dem anderen in die Tischposition heben: Knie über der Hüfte, Unterschenkel waagrecht.',
@@ -1772,12 +1850,12 @@ export const EXERCISES = [
     poses: ['pi_sidelie', 'pi_sidelie_lift'],
     start: 0,
     levels: [
-      { name: 'Bein heben in Seitlage', hint: 'Unteres Bein gebeugt, das obere lang. Das obere Bein auf Hüfthöhe heben und senken.' },
+      { name: 'Bein heben in Seitlage', hint: 'Beide Beine lang, das untere darf zur Stabilität leicht gebeugt sein. Das obere Bein heben und senken, das Becken bleibt übereinander.' },
       { name: 'Bein vor und zurück', hint: 'Beide Beine lang, leicht vor dem Körper. Das obere Bein auf Hüfthöhe nach vorne schwingen und lang nach hinten führen – ohne dass das Becken mitrollt.', poses: ['pi_sidelie', 'pi_sidelie_front'], img: 'pi-side-kick-front' },
     ],
     steps: [
       'Auf die Seite legen, Kopf auf dem unteren Arm. Schultern, Hüfte und Ferse liegen in einer Linie.',
-      'Die obere Hand stützt vor dem Bauch. Taille leicht von der Matte abheben.',
+      'Die obere Hand stützt vor dem Bauch auf der Matte. Taille leicht von der Matte abheben.',
       'Mit dem Ausatmen das obere Bein lang machen und heben, mit dem Einatmen senken.',
       'Erst alle Wiederholungen auf einer Seite, dann wechseln.',
     ],

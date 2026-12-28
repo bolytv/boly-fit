@@ -239,7 +239,7 @@ function tipTxt(s) {
   const note = s.note && !s.ladder && !(info && said.has(s.bi)) ? s.note : '';
   if (note && !info) return lead + note;
   if (note) said.add(s.bi);
-  const cues = EX[s.ex].cues || [];
+  const cues = X(s).cues || []; // Stufen-Übungen: Hinweise der Stufe, falls sie eigene hat
   const pre = note || X(s).hint || '';
   // nach Notiz bzw. Stufen-Aufbau nur ein kurzer Tipp, damit die Ansage nicht zu lang wird
   const short = cues.filter((c) => c.split(/\s+/).length <= 10);
