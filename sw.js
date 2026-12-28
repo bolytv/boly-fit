@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v33';
+const VERSION = 'kb-coach-v34';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -202,37 +202,53 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Nur diese Adressen landen im App-Cache (absolute URLs ohne Suchteil). Alles andere vom eigenen
+// Ursprung (z. B. README.md, TASKS.md, Lizenztexte) wird nur aus dem Netz durchgereicht.
+const APP_URLS = new Set(APP_FILES.map((u) => new URL(u, self.location).href));
+// Übungsbilder (Mann und Frau) im Laufzeit-Cache: nur WebP direkt unter img/exercises/ bzw. img/exercises/w/
+const IMG_DIR = new URL('./img/exercises/', self.location).pathname;
+const IMG_PATH = /^(?:w\/)?[a-z0-9-]+\.webp$/;
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  const key = url.origin + url.pathname;
 
-  // Übungsbilder: aus dem Cache (Precache oder Laufzeit-Cache), sonst laden und nachcachen
-  if (url.pathname.includes('/img/exercises/')) {
+  // Übungsbilder: aus dem Cache (Precache oder Laufzeit-Cache), sonst laden und im Laufzeit-Cache ablegen
+  if (url.pathname.startsWith(IMG_DIR) && IMG_PATH.test(url.pathname.slice(IMG_DIR.length))) {
     event.respondWith(
       caches.open(RUNTIME).then(async (cache) => {
-        const hit = await caches.match(req);
+        const hit = await caches.match(req, { ignoreSearch: true });
         if (hit) return hit;
         const res = await fetch(req);
-        if (res.ok) cache.put(req, res.clone());
+        if (res.ok && res.type === 'basic') cache.put(key, res.clone());
         return res;
       }),
     );
     return;
   }
 
-  // App-Dateien: Cache zuerst, sonst Netz (und nachcachen)
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        if (res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
-    }),
-  );
+  // App-Dateien (APP_FILES): Cache zuerst, sonst Netz (und nachcachen)
+  if (APP_URLS.has(key)) {
+    event.respondWith(
+      caches.match(key).then((hit) => {
+        if (hit) return hit;
+        return fetch(req).then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put(key, copy));
+          }
+          return res;
+        }).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
+      }),
+    );
+    return;
+  }
+
+  // Alles andere: nur Netz, nichts cachen. Offline fällt eine Navigation auf die App zurück.
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).catch(() => caches.match('./index.html')));
+  }
 });

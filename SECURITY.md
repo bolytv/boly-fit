@@ -108,6 +108,14 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   `frame-ancestors` nicht setzen, und GitHub Pages erlaubt keine eigenen Header.
 - Gespeicherte und importierte Daten werden vor der Anzeige geprüft und bereinigt (`js/store.js`),
   Werte aus dem Browser (z. B. Stimmennamen und -IDs) werden escapt, auch in Attributen.
+- **Kein Jekyll:** Die leere Datei `.nojekyll` im Wurzelverzeichnis schaltet die Jekyll-Verarbeitung von
+  GitHub Pages ab. Ohne sie würden die `.md`-Dateien (z. B. `TASKS.md`) als HTML-Seiten am Ursprung der App
+  ausgeliefert – ohne CSP und mit Skripten von fremden Servern. So kommen sie nur als Text an. Die Datei
+  bleibt; Dateien oder Ordner mit `_` am Anfang (`_config.yml`, `_layouts/` …) gehören nicht ins Repo.
+- **Service Worker cacht nur die App:** In den App-Cache (`kb-coach-vNN`) kommt nur, was in `APP_FILES` steht,
+  in den Laufzeit-Cache (`kb-coach-img`) nur WebP-Bilder unter `img/exercises/` bzw. `img/exercises/w/`.
+  Alles andere vom eigenen Ursprung (z. B. `README.md`) reicht er nur aus dem Netz durch. Navigationen fallen
+  offline auf `index.html` zurück.
 - Beim Versionswechsel leert der Service Worker neben den alten App-Dateien auch den Laufzeit-Cache der
   Bilder (`kb-coach-img`).
 - Trainingsmodell „Frau“: Die App lädt deren Bilder (nur die in `data/images.js` gelisteten) im Hintergrund
@@ -118,6 +126,10 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   gefolgt, es geht keine Anfrage an einen fremden Server, und es werden keine Daten gesendet.
 - Keine Abhängigkeiten, kein Build-Schritt, keine GitHub Actions.
 - Bild-Pull-Requests von Codex prüft `tools/check-codex-pr.mjs` (lokal, nicht Teil der App, siehe `AGENTS.md`).
+  Geprüft und gemergt wird an einen festen Commit gebunden: Das Skript gibt den geprüften Head-SHA aus, der
+  Merge per REST nennt genau diesen SHA. Kommt nach der Prüfung ein Commit dazu, lehnt GitHub den Merge ab.
+  In `TASKS.md` und `docs/BILD-PROMPTS.md` meldet das Skript HTML-Tags und Liquid (`{{`, `{%`), außerdem
+  jede Änderung an `.nojekyll` und jeden Pfad mit `_`-Präfix.
 
 ## Grenzen, ehrlich gesagt
 
@@ -138,3 +150,20 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   wie Codex und Claude Code. Gemergt wird nur nach Prüfung durch Claude Code und Freigabe durch @bolytv.
   Grenze: Codex handelt mit dem Konto des Inhabers und könnte einen PR technisch selbst mergen; die Freigabe
   durch @bolytv bleibt deshalb eine verbindliche Absprache.
+
+## Für den Inhaber
+
+Einstellungen außerhalb des Repos, die nur der Inhaber setzen und prüfen kann:
+
+- [ ] GitHub Pages: **Enforce HTTPS** aktiv
+- [ ] Domain `boly-fit.de` unter **Verified domains** verifiziert (Profil › Settings › Pages)
+- [ ] Ruleset für `main`: nur **Squash** als Merge-Methode
+- [ ] **Wiki** ausgeschaltet
+- [ ] **Automatically delete head branches** eingeschaltet
+- [ ] Actions › **Workflow permissions**: nur Lesen
+- [ ] IONOS: CAA-Eintrag `0 issue "letsencrypt.org"`
+- [ ] IONOS: **DNSSEC** aktiv
+- [ ] IONOS: **SPF** und **DMARC** für die Domain
+- [ ] IONOS: **Transfer-Lock** (Domain-Sperre) aktiv
+- [ ] IONOS: **automatische Verlängerung** der Domain aktiv
+- [ ] **Zwei-Faktor-Anmeldung** bei GitHub und IONOS

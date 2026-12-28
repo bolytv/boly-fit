@@ -12,7 +12,18 @@
 //   - img/exercises/w/<id>-<n>.webp  Frau, gleiche Prüfung
 //   - data/images.js                 nur Zeilen der Form  'id': 2,  (in IMAGES bzw. IMAGES_W)
 //   - sw.js                          nur Bildzeilen  './img/exercises/<id>-<n>.webp',  und die Zeile mit VERSION
-//   - docs/BILD-PROMPTS.md, TASKS.md
+//   - docs/BILD-PROMPTS.md, TASKS.md  hinzugefügte Zeilen ohne HTML-Tags und ohne Liquid ({{ … }}, {% … %})
+// Nie erlaubt: .nojekyll (darf nicht verschwinden), _config.yml, _layouts/, _includes/ und jeder Pfad mit „_“ am
+// Anfang eines Namens (GitHub Pages würde sie ausliefern bzw. Jekyll wieder einschalten).
+//
+// Regel für die .md-Dateien (geprüft wird jede hinzugefügte Zeile):
+//   - Warnung bei  {{  oder  {%  (Liquid-Vorlagen).
+//   - Warnung bei jedem  <  , auf das ein Buchstabe, „/“, „!“ oder „?“ folgt (Tag, End-Tag, Kommentar,
+//     Doctype), AUSSER es ist ein reiner Platzhalter: <wort>, also Buchstaben (auch Umlaute), Ziffern, „-“ und
+//     „_“ bis zum „>“, ohne Leerzeichen oder Attribute, und das Wort ist kein HTML-Element (script, img, a,
+//     iframe, svg, style, …). Erlaubt bleiben damit  <id>-1.webp, <key>, <n>, <Nr>, <Zuständig>;
+//     gemeldet werden  <script>, </div>, <img src=…>, <a href=…>, <!-- … -->, <https://…>.
+//     „a < b“ (Leerzeichen nach <) ist erlaubt.
 // Alles andere wird als Warnung ausgegeben. Dazu ein Abgleich: Jede Zahl in data/images.js braucht ihre
 // Bilddateien; Männerbilder (IMAGES) stehen im Precache von sw.js, Frauenbilder (IMAGES_W) nicht
 // (die App lädt sie nach, wenn das Modell „Frau“ gewählt ist).
@@ -28,6 +39,27 @@ const IMAGES_LINE = /^\s*'?[a-z0-9]+(?:-[a-z0-9]+)*'?\s*:\s*\d+\s*,?\s*$/;
 const SW_IMG_LINE = /^\s*'\.\/img\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.webp',?\s*$/;
 const SW_VERSION_LINE = /^const VERSION = 'kb-coach-v\d+';\s*$/;
 const FREE = new Set(['docs/BILD-PROMPTS.md', 'TASKS.md']);
+// HTML-Elemente, die als <name> nie als Platzhalter durchgehen (Kleinschreibung).
+const HTML_TAGS = new Set(('a abbr address area article aside audio b base bdi bdo blockquote body br button canvas '
+  + 'caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure '
+  + 'footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li '
+  + 'link main map mark math menu meta meter nav noembed noframes noscript object ol optgroup option output p param '
+  + 'picture plaintext portal pre progress q rp rt ruby s samp script search section select slot small source span strong '
+  + 'style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr xmp '
+  + 'marquee blink applet base basefont font center image isindex keygen listing nobr spacer').split(' '));
+const PLACEHOLDER = /^<([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß-]*)>/;
+/** Liefert den Grund, wenn eine .md-Zeile HTML oder Liquid enthält, sonst null. */
+function mdProblem(line) {
+  if (line.includes('{{') || line.includes('{%')) return 'Liquid-Vorlage ({{ bzw. {%)';
+  for (const m of line.matchAll(/<(?=[A-Za-zÄÖÜäöüß\/!?])/g)) {
+    const ph = PLACEHOLDER.exec(line.slice(m.index));
+    if (ph && !HTML_TAGS.has(ph[1].toLowerCase())) continue;
+    return `HTML-Tag (${line.slice(m.index, m.index + 30)})`;
+  }
+  return null;
+}
+/** Pfade, die GitHub Pages bzw. Jekyll betreffen und in keinem Codex-PR vorkommen dürfen. */
+const pagesPath = (file) => file === '.nojekyll' || file.split('/').some((p) => p.startsWith('_'));
 
 const [base = 'origin/main', target = 'HEAD'] = process.argv.slice(2);
 for (const ref of [base, target]) {
@@ -76,6 +108,12 @@ function checkImage(file) {
   if (warnings.length === before) notes.push(`${file}: ${size.w} × ${size.h} px, ${(buf.length / 1024).toFixed(1)} KB`);
 }
 
+/** Hinzugefügte Zeilen (+) einer Datei. */
+function addedLines(file) {
+  const diff = gitText(['diff', '--no-color', '--no-ext-diff', '-U0', `${base}...${target}`, '--', file]);
+  return diff.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++ ')).map((l) => l.slice(1));
+}
+
 /** Geänderte Zeilen (+ und −) einer Datei. */
 function changedLines(file) {
   const diff = gitText(['diff', '--no-color', '--no-ext-diff', '-U0', `${base}...${target}`, '--', file]);
@@ -87,6 +125,16 @@ function checkLines(file, ok, what) {
     if (line.trim() === '' || ok(line)) continue;
     warn(file, `nicht erlaubte Änderung (${what}): ${line.trim().slice(0, 120)}`);
   }
+}
+
+let headSha;
+let baseSha;
+try {
+  headSha = gitText(['rev-parse', '--verify', '--end-of-options', `${target}^{commit}`]).trim();
+  baseSha = gitText(['rev-parse', '--verify', '--end-of-options', `${base}^{commit}`]).trim();
+} catch {
+  console.error(`${base} oder ${target} ist kein Commit. Vorher git fetch origin?`);
+  process.exit(2);
 }
 
 let files;
@@ -101,6 +149,7 @@ let imagesChanged = false;
 let versionChanged = false;
 for (const row of files) {
   const [status, file] = row.split('\t');
+  if (pagesPath(file)) { warn(file, 'nicht erlaubt (GitHub Pages/Jekyll: .nojekyll, _config.yml, _layouts/, _includes/, „_“-Präfix)'); continue; }
   if (status.startsWith('D')) { warn(file, 'Datei wird gelöscht'); continue; }
   if (!/^[AM]$/.test(status)) { warn(file, `ungewöhnliche Änderung (${status})`); continue; }
   if (file.startsWith('img/exercises/') && file.endsWith('.webp')) { imagesChanged = true; checkImage(file); continue; }
@@ -110,7 +159,15 @@ for (const row of files) {
     versionChanged = changedLines(file).some((l) => SW_VERSION_LINE.test(l));
     continue;
   }
-  if (FREE.has(file)) { notes.push(`${file}: geändert (erlaubt)`); continue; }
+  if (FREE.has(file)) {
+    const before = warnings.length;
+    for (const line of addedLines(file)) {
+      const why = mdProblem(line);
+      if (why) warn(file, `${why}: ${line.trim().slice(0, 120)}`);
+    }
+    if (warnings.length === before) notes.push(`${file}: geändert (erlaubt)`);
+    continue;
+  }
   warn(file, 'liegt außerhalb des Bild-Bereichs – bitte von Hand prüfen');
 }
 if (imagesChanged && !versionChanged) warnings.push('sw.js: Bilder geändert, aber VERSION nicht erhöht');
@@ -146,6 +203,8 @@ try {
 }
 
 console.log(`Prüfung ${target} gegen ${base}: ${files.length} geänderte Datei(en)`);
+console.log(`  Geprüfter Head-SHA: ${headSha}  (${target})`);
+console.log(`  Basis-SHA:          ${baseSha}  (${base})`);
 for (const n of notes) console.log(`  ok       ${n}`);
 for (const w of warnings) console.log(`  WARNUNG  ${w}`);
 console.log(warnings.length ? `${warnings.length} Warnung(en) – bitte von Hand prüfen.` : 'Keine Warnungen.');

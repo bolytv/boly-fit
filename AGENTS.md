@@ -27,6 +27,7 @@ Alle Daten liegen nur im `localStorage` des Geräts. Es gibt kein Backend.
 - Nur relative Pfade (z. B. `img/…`, nicht `/img/…`): Die App muss unter `/` (boly-fit.de) wie unter `/kettlebell-coach/` laufen.
 
 ```
+.nojekyll              schaltet Jekyll bei GitHub Pages ab (.md nicht als HTML ausliefern), nicht löschen
 index.html             App-Gerüst und Tab-Leiste
 datenschutz.html       Datenschutzerklärung (statisch, ohne Script; bei Änderungen an Datenflüssen anpassen)
 css/style.css          Design (hell/dunkel nach iPhone, minimalistisch)
@@ -113,11 +114,21 @@ Ziel: Keine Trainingsdaten verlassen das Gerät, und es kann kein fremder Code i
 
 ## Prüfanleitung für Codex-PRs (für Claude Code)
 
-Bild-PRs von Codex dürfen nur Bilder und ihre Einträge ändern. Vor dem Review lokal prüfen:
+Bild-PRs von Codex dürfen nur Bilder und ihre Einträge ändern. Geprüft und gemergt wird immer ein fester
+Commit (SHA), nie nur der Branch-Name – sonst könnte nach der Prüfung noch etwas dazukommen:
 
 ```bash
 git fetch origin
-node tools/check-codex-pr.mjs origin/main origin/codex/<thema>
+sha=$(gh pr view N --json headRefOid -q .headRefOid)   # N = PR-Nummer
+git fetch origin "pull/N/head"
+node tools/check-codex-pr.mjs origin/main "$sha"       # gibt den geprüften Head-SHA aus
+```
+
+Nach Prüfung und Freigabe durch @bolytv per REST mit genau diesem SHA mergen (Squash). Hat der PR inzwischen
+einen anderen Head, lehnt GitHub den Merge ab; dann neu prüfen:
+
+```bash
+gh api -X PUT repos/bolytv/kettlebell-coach/pulls/N/merge -f merge_method=squash -f sha="$sha"
 ```
 
 Das Skript (Node, ohne Abhängigkeiten) vergleicht den PR-Zweig mit dem gemeinsamen Stand von `main` und lässt nur zu:
@@ -125,7 +136,10 @@ Das Skript (Node, ohne Abhängigkeiten) vergleicht den PR-Zweig mit dem gemeinsa
 - `img/exercises/*.webp` und `img/exercises/w/*.webp`, neu oder geändert: RIFF/WEBP-Kopf, 800 × 800 px, kleiner als 100 KB
 - Zahlen-Zeilen in `data/images.js` (z. B. `'dead-stop-swing': 3,`, in `IMAGES` oder `IMAGES_W`)
 - Bildzeilen (`'./img/exercises/<id>-<n>.webp',`) und die Zeile mit `VERSION` in `sw.js`
-- `docs/BILD-PROMPTS.md` und `TASKS.md`
+- `docs/BILD-PROMPTS.md` und `TASKS.md`, aber in hinzugefügten Zeilen keine HTML-Tags und kein Liquid
+  (`{{`, `{%`). Platzhalter wie `<id>` oder `<key>` sind erlaubt: `<wort>` ohne Leerzeichen, wenn das Wort kein
+  HTML-Element ist. Gemeldet werden z. B. `<script>`, `</div>`, `<img src=…>`, `<!-- … -->`, `<https://…>`.
+- nie: `.nojekyll` ändern oder löschen, `_config.yml`, `_layouts/`, `_includes/` oder sonst ein Pfad mit `_` am Anfang
 
 Alles andere gibt es als Warnung aus, ebenso fehlende Bilddateien zu einer Zahl in `data/images.js`, Männerbilder ohne Precache-Eintrag, Frauenbilder im Precache und Bilder ohne erhöhte `VERSION`. Rückgabewert 0 = keine Warnung, 1 = Warnungen (von Hand prüfen), 2 = Aufruf fehlgeschlagen. Danach wie bisher Technik, Stil und Ausschnitt der Bilder in der App ansehen. Das Skript wird nicht precached und von der App nie geladen.
 
