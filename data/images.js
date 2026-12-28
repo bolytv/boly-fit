@@ -105,6 +105,8 @@ export const IMAGES = {
   'pi-open-book': 2,
   'pi-twist': 2,
   'pi-spine-twist': 2,
+  'pi-roll-down': 2,
+  'pi-roll-up': 2,
 };
 
 // Frau: gleiche Schlüssel und Anzahlen wie oben, Dateien unter img/exercises/w/
@@ -143,4 +145,6 @@ export const IMAGES_W = {
   'pi-open-book': 2,
   'pi-twist': 2,
   'pi-spine-twist': 2,
+  'pi-roll-down': 2,
+  'pi-roll-up': 2,
 };
