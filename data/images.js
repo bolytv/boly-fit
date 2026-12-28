@@ -201,4 +201,9 @@ export const IMAGES_W = {
   'bridge-single': 2,
   'bridge-single-pack': 2,
   'half-getup': 3,
+  'pike-pushup': 2,
+  'back-extension': 2,
+  'ytw': 3,
+  'pike-pushup-raised': 2,
+  'pike-pushup-wall': 2,
 };
