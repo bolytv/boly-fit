@@ -1207,10 +1207,7 @@ body.in-workout { overflow: hidden; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* Trainingsmodell und Pilates-Hilfsmittel (Einrichtung, Einstellungen) */
-.chip.fixed { display: inline-flex; align-items: center; cursor: default; }
+/* Trainingsmodell und Equipment (Einrichtung, Einstellungen) */
 .card > .seg, #nokb-box .seg { margin: 8px 0; }
 #gear-box .chips { margin-bottom: 4px; }
 .seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.plan-model { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
-.plan-model .seg { flex: 1; margin: 0; }

@@ -1,5 +1,5 @@
 // Lokale Datenspeicherung (bleibt nur auf diesem Gerät).
-import { EX, GEAR } from '../data/exercises.js';
+import { EX, GEAR, EQUIP } from '../data/exercises.js';
 import { PROGRAM } from '../data/programs.js';
 
 const KEY = 'kettlebell-coach-v1';
@@ -14,7 +14,10 @@ const DEFAULT = {
     days: [1, 3, 5], // 0 = So … 6 = Sa
     // kbDays: [..] – optional, bisherige Tage, solange ein Plan mit eigenen Tagen (Körpergewicht) aktiv ist
     goals: ['technik'],
-    gear: [], // Pilates-Hilfsmittel neben der Matte: 'ring' | 'band' | 'ball' (fehlt eins, gilt die Matten-Variante)
+    gear: [], // Pilates-Hilfsmittel: 'ring' | 'band' | 'ball' (fehlt eins, gilt die Matten-Variante)
+    // Weiteres vorhandenes Equipment (Mehr › Mein Equipment), nur Übersicht, ändert keinen Plan.
+    // Fehlt das Feld (ältere Stände), gilt alles als vorhanden.
+    equip: EQUIP.map((e) => e.id),
   },
   settings: {
     voice: true,
@@ -99,6 +102,7 @@ const RATINGS = ['leicht', 'gut', 'schwer', 'weh'];
 const PARTS = ['warm', 'cool'];
 const MODELS = ['m', 'w'];
 const GEAR_IDS = GEAR.map((g) => g.id);
+const EQUIP_IDS = EQUIP.map((e) => e.id);
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 /** Liste bekannter Übungs-IDs (ohne Doppelte, höchstens n). */
 const exIds = (v, n = 50) => [...new Set(arr(v).filter((id) => typeof id === 'string' && Object.hasOwn(EX, id)))].slice(0, n);
@@ -127,8 +131,10 @@ function normalize(input) {
     if (!profile.kbDays.length) delete profile.kbDays;
   }
   profile.goals = arr(profile.goals).filter((g) => typeof g === 'string');
-  // Pilates-Hilfsmittel: nur bekannte, ohne Doppelte (ältere Stände ohne Feld: nur Matte)
+  // Pilates-Hilfsmittel: nur bekannte, ohne Doppelte (ältere Stände ohne Feld: keins)
   profile.gear = [...new Set(arr(profile.gear).filter((g) => GEAR_IDS.includes(g)))];
+  // Weiteres Equipment: nur bekannte, ohne Doppelte; kein Array (ältere Stände, fremde Daten): alles vorhanden
+  profile.equip = Array.isArray(profile.equip) ? [...new Set(profile.equip.filter((g) => EQUIP_IDS.includes(g)))] : [...DEFAULT.profile.equip];
 
   const settings = migrateSettings({ ...DEFAULT.settings, ...storedSettings }, storedSettings);
   for (const [k, d] of Object.entries(DEFAULT.settings)) if (typeof settings[k] !== typeof d) settings[k] = d;
