@@ -196,4 +196,9 @@ export const IMAGES_W = {
   'split-squat-skater': 2,
   'kickstand-deadlift': 2,
   'bulgarian-split-squat': 2,
+  'pike-pushup': 2,
+  'back-extension': 2,
+  'ytw': 3,
+  'pike-pushup-raised': 2,
+  'pike-pushup-wall': 2,
 };

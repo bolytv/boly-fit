@@ -189,7 +189,8 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - Gruppe 18 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für pushup, pushup-wall, pushup-knee, pushup-raised, pushup-pack, pushup-archer.
   - Gruppe 19 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für backpack-row, squat, split-squat, squat-pack, split-squat-pack, backpack-row-one-arm.
   - Gruppe 20 · Codex · 10 Dateien zur Prüfung. Trainingsmodell Frau für split-squat-wall, split-squat-wall-pack, split-squat-skater, kickstand-deadlift, bulgarian-split-squat.
-  - Gruppe 6 (Schwimmen, 12 Dateien) muss neu: `pi-swim-arms` seitlich mit sichtbar angehobenem Arm; `pi-swim-full` und `pi-swimming` gegengleich Arm **und** Bein angehoben. Bitte im neuen Repo `bolytv/boly-fit` von `main` aus neu einreichen.
+  - Gruppen 6–20 sind mit PR #17 in main. Alle Pilates-Bilder sind vollständig.
+  - Gruppe 22 · Codex · 11 Frauenbilder zur Prüfung. Pike-Liegestütze, Rückenstrecker und Y-T-W.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
   - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
