@@ -119,6 +119,8 @@ function route() {
   const st = get();
   let [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
   if (!st.profile.onboarded && name !== 'start') return (location.hash = '#/start');
+  // Einrichtung nur für neue Nutzer: Ein (fremder) Link auf #/start darf eingerichtete Stände nicht zurücksetzen.
+  if (st.profile.onboarded && name === 'start') return (location.hash = '#/heute');
   if (!Object.hasOwn(routes, name)) name = 'heute';
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === name || (name === 'plan' && a.dataset.tab === 'plaene') || (name === 'uebung' && a.dataset.tab === 'uebungen')));
   document.body.classList.toggle('no-tabs', name === 'start');
@@ -1082,7 +1084,7 @@ function renderSettings() {
     if (f && (await importBackup(f))) route();
   };
   $('#reset').onclick = () => {
-    if (confirm('Wirklich alle Daten (Verlauf, Gewichte, Einstellungen) löschen?')) { resetAll(); location.hash = '#/start'; route(); }
+    if (confirm('Wirklich alle Daten (Verlauf, Gewichte, Einstellungen) löschen?')) { resetAll(); exFilter.q = ''; exFilter.g = ''; location.hash = '#/start'; route(); }
   };
 }
 
@@ -1160,6 +1162,14 @@ if (!framed && 'serviceWorker' in navigator && location.protocol !== 'file:') {
       if (document.visibilityState === 'visible') reg.update().catch(() => {});
     });
   }).catch(() => {});
+  // Notfallplan (SECURITY.md): Service Worker im Bereich der App, die ein anderes Skript als sw.js nutzen
+  // (z. B. nach einer kompromittierten Auslieferung), abmelden. Andere Pfade des Ursprungs bleiben unberührt.
+  const ownSw = new URL('sw.js', location.href).href;
+  const appBase = new URL('./', location.href).href;
+  sw.getRegistrations?.().then((regs) => regs.forEach((r) => {
+    const url = (r.active || r.waiting || r.installing)?.scriptURL;
+    if (url && url !== ownSw && r.scope.startsWith(appBase)) r.unregister().catch(() => {});
+  })).catch(() => {});
 }
 if (!framed) {
   save();

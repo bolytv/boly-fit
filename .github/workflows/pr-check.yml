@@ -1,0 +1,62 @@
+# Automatische Prüfung jedes Pull Requests mit tools/check-codex-pr.mjs (siehe SECURITY.md, „PR-Prüfung“).
+#
+# Sicherheit:
+# - pull_request_target, damit es auch für Fork-PRs läuft. Der Workflow und das Prüfskript kommen dabei immer
+#   aus der BASIS (main), nie aus dem PR. Der Code des PRs wird nie ausgecheckt oder ausgeführt: Der Head-Commit
+#   wird nur als Git-Objekt geholt und vom Skript per git diff/show gelesen.
+# - Nur Leserechte, keine Secrets, keine Fremd-Actions außer actions/checkout (per Commit-SHA gepinnt),
+#   keine Zugangsdaten im Arbeitsverzeichnis (persist-credentials: false).
+# - Werte aus dem PR (Branch-Name) nur über Umgebungsvariablen, nie direkt im Skripttext.
+#
+# Modus: Head-Branch codex/… oder Fork-PR → Bild-Modus (streng: nur Bilder und ihre Einträge). Sonst (Branches
+# claude/… im eigenen Repo) → Code-Modus (--code): nur die harten Regeln (Pages/Jekyll, .github, CNAME,
+# Git-Steuerdateien, Symlinks, Precache-Abgleich, HTML in .md). Rückgabe ≠ 0 lässt den Check fehlschlagen.
+name: pr-check
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-check:
+    name: pr-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Basis auschecken (nicht den PR)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Head-Commit nur als Git-Objekt holen
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --no-recurse-submodules "https://github.com/${REPO}.git" "+refs/pull/${PR}/head:refs/remotes/pr/head"
+          git cat-file -e "${HEAD_SHA}^{commit}"
+
+      - name: Prüfen (Skript aus der Basis)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          args=(--code)
+          if [ "${HEAD_REPO}" != "${REPO}" ]; then args=(); fi
+          case "${HEAD_REF}" in codex/*) args=() ;; esac
+          node tools/check-codex-pr.mjs "${args[@]}" "${BASE_SHA}" "${HEAD_SHA}"
