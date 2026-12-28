@@ -1270,7 +1270,7 @@ function collectResults() {
     const key = keyOf(s);
     if (!byBlock.has(key)) byBlock.set(key, { block: s.blk ?? W.blocks[s.bi], ex: s.ex, weight: stepWeight(s), level: stepLevel(s), done: [], targets: [], target: s.target ?? s.reps, perSide: s.perSide, mode: s.mode, seconds: 0, ramp: !!s.ramp, planned: planned.get(key) ?? 0, sub: !!s.orig });
     const r = byBlock.get(key);
-    if (s.mode === 'reps' || s.emom) { r.done.push(W.done[idx]); r.targets.push(s.target ?? s.reps); }
+    if (s.mode === 'reps' || s.emom) { r.done.push(W.done[idx]); r.targets.push(s.ladder ? s.reps : s.target ?? s.reps); } // Leiter: Ziel = Sprosse
     if (s.mode === 'time') r.seconds += s.seconds;
   });
   return [...byBlock.values()];
