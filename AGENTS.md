@@ -1,4 +1,4 @@
-# AGENTS.md – Kettlebell Coach
+# AGENTS.md – boly-fit
 
 Gemeinsame Arbeitsgrundlage für alle KI-Agenten in diesem Repository: **Claude Code** und **Codex**.
 Die Abstimmung erfolgt über dieses Repository: Branches, Pull Requests und die Datei [`TASKS.md`](TASKS.md).
@@ -6,7 +6,7 @@ Der Projektinhaber ist **@bolytv**. Seine Vorgaben haben immer Vorrang.
 
 ## Projekt
 
-Kettlebell Coach ist eine persönliche Trainings-App für Kettlebell-Training. Sie ist eine Web-App (PWA) fürs iPhone und wird über GitHub Pages ausgeliefert. Die Oberfläche ist komplett auf Deutsch.
+boly-fit ist eine persönliche Trainings-App für Kettlebell, Körpergewicht und Pilates. Sie ist eine Web-App (PWA) fürs iPhone und wird über GitHub Pages ausgeliefert. Die Oberfläche ist komplett auf Deutsch.
 
 Funktionen:
 - Trainingspläne für Grundlagen, Aufbau, Kraft, Kondition, Mobilität, Körpergewicht und Pilates

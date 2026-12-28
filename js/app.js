@@ -18,7 +18,7 @@ const framed = (() => { try { return window.top !== window.self; } catch { retur
 if (framed) {
   const p = document.createElement('p');
   p.className = 'framed';
-  p.textContent = 'Kettlebell Coach lässt sich nur direkt öffnen, nicht eingebettet in eine andere Seite.';
+  p.textContent = 'boly-fit lässt sich nur direkt öffnen, nicht eingebettet in eine andere Seite.';
   document.body.replaceChildren(p);
 }
 document.documentElement.classList.add('app-ok');
@@ -838,7 +838,7 @@ function dayEditor(container, onChange) {
 
 function renderSetup() {
   view().innerHTML = `
-    <header class="top center"><div class="logo">${ICON.kettlebell}</div><h1>Kettlebell Coach</h1><p class="muted">Dein persönlicher Trainer für Kettlebell-Training. Ein paar kurze Fragen, dann geht's los.</p></header>
+    <header class="top center"><div class="logo">${ICON.kettlebell}</div><h1>boly-fit</h1><p class="muted">Dein persönlicher Trainer für Kettlebell, Körpergewicht und Pilates. Ein paar kurze Fragen, dann geht's los.</p></header>
     <section class="card"><h3>1. Welche Kettlebells hast du?</h3>
       <div id="bells"></div>
       <label class="toggle nokb"><span>Ich starte ohne Kettlebell</span><input type="checkbox" id="nokb"><i></i></label>
@@ -944,7 +944,7 @@ function renderSettings() {
       <label class="btn ghost">Importieren<input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
-    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>Kettlebell Coach · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
+    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
   bellEditor($('#bells'));
   dayEditor($('#days'));
   bindModel();

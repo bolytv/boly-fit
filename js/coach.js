@@ -258,7 +258,7 @@ function playSilence() {
   try {
     const ms = mediaSession();
     if (ms && !ms.metadata && typeof MediaMetadata === 'function') {
-      ms.metadata = new MediaMetadata({ title: 'Kettlebell Coach – Training' });
+      ms.metadata = new MediaMetadata({ title: 'boly-fit – Training' });
     }
   } catch { /* nicht unterstützt */ }
 }

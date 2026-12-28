@@ -60,9 +60,9 @@ function showGate() {
   box.id = 'gate';
   box.className = 'gate';
   box.innerHTML = `<form class="gate-card" novalidate aria-labelledby="gate-title">
-      <h1 id="gate-title">Kettlebell Coach</h1>
+      <h1 id="gate-title">boly-fit</h1>
       <p class="muted">Diese App ist privat. Bitte gib das Passwort ein.</p>
-      <input type="text" name="username" autocomplete="username" value="Kettlebell Coach" hidden readonly>
+      <input type="text" name="username" autocomplete="username" value="boly-fit" hidden readonly>
       <label class="pw-field" for="gate-pw">Passwort</label>
       <div class="gate-row">
         <input type="password" id="gate-pw" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>

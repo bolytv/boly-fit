@@ -49,7 +49,7 @@ export function buildIcs({ days, time, title, now = new Date(), uid = crypto.ran
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Kettlebell Coach//Trainingstage//DE',
+    'PRODID:-//boly-fit//Trainingstage//DE',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
@@ -59,7 +59,7 @@ export function buildIcs({ days, time, title, now = new Date(), uid = crypto.ran
     `DTEND:${localStamp(end)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${sorted.map((d) => BYDAY[d]).join(',')}`,
     `SUMMARY:${text(title)}`,
-    `DESCRIPTION:${text('Dein Training mit Kettlebell Coach. Öffne die App, wenn es losgeht.')}`,
+    `DESCRIPTION:${text('Dein Training mit boly-fit. Öffne die App, wenn es losgeht.')}`,
     'TRANSP:OPAQUE',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',

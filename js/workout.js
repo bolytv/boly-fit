@@ -101,7 +101,7 @@ const HOLD = new Set(['getup', 'half-getup', 'windmill', 'goblet-squat', 'front-
  */
 export function variantFor(exId) {
   if (EX[exId]?.cat === 'pilates') return { key: 'tempo', short: 'Noch langsamer', text: 'Noch langsamer: jede Wiederholung über vier Zählzeiten hin und vier zurück, am Endpunkt kurz halten.' };
-  if (DENSE.has(exId)) return { key: 'dichte', short: 'Mehr Dichte', text: 'Mehr Dichte: die Pause zwischen den Sätzen um etwa 15 Sekunden kürzen.' };
+  if (DENSE.has(exId)) return { key: 'dichte', short: 'Mehr Dichte', text: 'Mehr Dichte: die Pause zwischen den Sätzen auf etwa 15 Sekunden kürzen.' };
   if (HOLD.has(exId)) return { key: 'pause', short: 'Pause am Umkehrpunkt', text: 'Pause am Umkehrpunkt: jede Wiederholung 2 Sekunden halten, unten bzw. oben.' };
   return { key: 'tempo', short: '3 s ablassen', text: 'Langsamer: jede Wiederholung 3 Sekunden ablassen.' };
 }
@@ -265,11 +265,12 @@ function expandBlocks(blocks) {
 
 /** Pausen in Sekunden – zentral für alle Programme. */
 export const REST = {
-  set: 30, // zwischen Sätzen einseitiger Übungen (die andere Seite ist schon Pause), Leitern und Runden
-  setBoth: 60, // zwischen Sätzen beidseitiger Übungen (Kreuzheben, Squat, Swing …)
+  set: 30, // zwischen Sätzen derselben Übung (ein- wie beidseitig: der Pump bleibt), Leitern und Runden
   change: 90, // beim Wechsel zur nächsten Übung im Haupttraining
   section: 30, // Aufwärmen → Training → Cool-down
   prep: 10, // Übergang: in Position gehen, bevor ein Countdown startet
+  explain: 15, // Übergang im Aufwärmen und Cool-down: Erklärung der Übung (how), dann in Position
+  explainFirst: 20, // erster Schritt des Trainings: Begrüßung und Erklärung
   pair: 20, // Supersatz: Wechsel zur zweiten Übung (andere Muskeln, kurz umbauen)
   pairRound: 60, // Supersatz: Pause nach jeder Runde
   flow: 15, // Intervall-Paar: kurze Übergänge zwischen allen Sätzen
@@ -290,14 +291,20 @@ function gapBetween(a, b, workout) {
 /**
  * Vor zeitgesteuerten Übungen, vor denen keine Pause liegt, einen kurzen Übergang einfügen
  * (auch beim Seitenwechsel), damit der Countdown erst startet, wenn man in Position ist.
+ * Im Aufwärmen und Cool-down erklärt der Trainer im Übergang vor jeder neuen Übung, was zu tun ist
+ * (how in data/exercises.js bzw. am Eintrag), deshalb ist er dort länger (explain, am Anfang explainFirst).
  */
 function addTransitions(steps) {
   const out = [];
   for (const s of steps) {
     const prev = out[out.length - 1];
     const timed = s.kind === 'work' && s.mode === 'time';
-    const fresh = !prev || (prev.kind === 'work' && (prev.bi !== s.bi || (s.side && !s.interval && prev.side !== s.side)));
-    if (timed && fresh) out.push({ kind: 'rest', prep: true, seconds: REST.prep, section: s.section });
+    const newEx = !prev || prev.bi !== s.bi;
+    const fresh = !prev || (prev.kind === 'work' && (newEx || (s.side && !s.interval && prev.side !== s.side)));
+    if (timed && fresh) {
+      const explain = newEx && s.section !== 'Training';
+      out.push({ kind: 'rest', prep: true, seconds: !prev ? (explain ? REST.explainFirst : REST.prep) : explain ? REST.explain : REST.prep, section: s.section });
+    }
     out.push(s);
   }
   return out;
@@ -375,7 +382,7 @@ function build(workout) {
         const reps = targetFor(b);
         const ramp = rampFor(b, b.sets); // Zwischenstufe: die ersten Sätze mit der schweren Kettlebell
         for (let i = 0; i < b.sets; i++) {
-          if (i) rest(workout.setRest ?? (ex.unilateral ? REST.set : REST.setBoth));
+          if (i) rest(workout.setRest ?? REST.set);
           const heavy = ramp && i < ramp.heavy;
           steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps: heavy ? ramp.reps : reps, target: heavy ? ramp.reps : reps,
             weight: heavy ? ramp.to : weightFor(b), perSide: ex.unilateral, setNo: i + 1, setTotal: b.sets, bi, note: b.note, section, level,

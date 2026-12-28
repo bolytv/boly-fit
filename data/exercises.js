@@ -11,6 +11,9 @@
 //        Je Stufe: name, hint (Aufbau der Stufe), optional spoken/spokenPlural, unilateral
 //        (abweichend von der Übung) sowie poses + img (eigene Bilder: img/exercises/<img>-1.webp …).
 //        Ohne poses gelten die Bilder der Übung. start: Startstufe (Index).
+// cues: kurze Technik-Tipps für Ansagen und Übungsseite (je höchstens etwa 15 Wörter).
+// how: gesprochene Erklärung im Aufwärmen bzw. Cool-down (nach dem Namen, höchstens etwa 20 Wörter),
+//        siehe howTxt in js/player.js; ein Eintrag im Plan kann sie mit eigenem how ersetzen.
 
 export const CATEGORIES = [
   { id: 'basis', name: 'Grundübungen' },
@@ -77,8 +80,9 @@ export const EXERCISES = [
     cues: [
       'Setz dich zwischen deine Fersen.',
       'Knie nach außen, Richtung kleiner Zeh.',
-      'Kettlebell dicht am Körper.',
+      'Kettlebell dicht am Körper, Brust aufrecht.',
       'Fersen bleiben am Boden.',
+      'Oben Luft holen und Bauch fest, beim Hochkommen ausatmen.',
     ],
     mistakes: [
       'Fersen heben ab.',
@@ -106,11 +110,12 @@ export const EXERCISES = [
       'Kurz neu ausrichten – Rücken gerade, Spannung aufbauen – dann die nächste Wiederholung.',
     ],
     cues: [
-      'Jede Wiederholung ist ein neuer, perfekter Start.',
-      'Hiken wie ein Center beim Football: kräftig nach hinten oben.',
+      'Hüftbeuge statt Kniebeuge: Po nach hinten, Schienbeine fast senkrecht.',
+      'Rücken lang, Nacken in Verlängerung, Blick etwa zwei Meter vor dich.',
+      'Kräftig nach hinten oben hiken, die Kettlebell bleibt über Kniehöhe.',
       'Die Kraft kommt aus der Hüfte – die Arme sind nur Seile.',
       'Vor dem Hike Luft holen und Bauch fest, beim Hüftstoß kurz und kräftig ausatmen.',
-      'Leise abstellen – nicht fallen lassen.',
+      'Kontrolliert und leise abstellen, mit geradem Rücken.',
     ],
     mistakes: [
       'Hocken statt Hüftbeuge (Knie gehen zu weit nach vorne).',
@@ -139,10 +144,11 @@ export const EXERCISES = [
     ],
     cues: [
       'Die Kraft kommt aus der Hüfte – die Arme sind nur Seile.',
-      'Oben stehst du wie ein Brett: Po fest, Bauch fest.',
-      'Hüfte zuschnappen wie eine Tür.',
-      'Beim Hüftstoß kurz und kräftig ausatmen, beim Rückschwung durch die Nase einatmen.',
-      'Erst die Arme an der Hüfte, dann die Hüftbeuge.',
+      'Hüftbeuge statt Kniebeuge: Po nach hinten, die Kettlebell fliegt über den Knien nach hinten.',
+      'Oben stehst du wie ein Brett: Po fest, Bauch fest, nicht nach hinten lehnen.',
+      'Beim Hüftstoß kurz und kräftig ausatmen, beim Rückschwung einatmen.',
+      'Erst wenn die Unterarme die Hüfte berühren, in die Hüftbeuge gehen.',
+      'Rücken lang, Schultern weg von den Ohren.',
     ],
     mistakes: [
       'Hocken statt Hüftbeuge (Knie gehen zu weit nach vorne).',
@@ -170,9 +176,10 @@ export const EXERCISES = [
       'Oberkörper bleibt frontal, nicht zur Kettlebell verdrehen.',
     ],
     cues: [
-      'Schulter weg vom Ohr.',
-      'Hüfte explosiv, Arm locker.',
-      'Brust zeigt nach vorne.',
+      'Schulter gepackt, weg vom Ohr.',
+      'Hüftbeuge statt Kniebeuge, die Kraft kommt aus der Hüfte.',
+      'Brust zeigt nach vorne, nicht mit der Kettlebell mitdrehen.',
+      'Beim Hüftstoß kurz und kräftig ausatmen.',
     ],
     mistakes: [
       'Oberkörper dreht sich mit der Kettlebell.',
@@ -199,7 +206,8 @@ export const EXERCISES = [
     cues: [
       'Nah am Körper – Reißverschluss zuziehen.',
       'Kettlebell landet weich, nicht auf den Unterarm knallen lassen.',
-      'Handgelenk gerade.',
+      'Handgelenk gerade, Ellbogen landet am Rumpf.',
+      'Die Kraft kommt aus der Hüfte, der Arm führt nur.',
     ],
     mistakes: [
       'Kettlebell schwingt in weitem Bogen und schlägt auf den Unterarm.',
@@ -254,6 +262,7 @@ export const EXERCISES = [
       'Kurz und knackig dippen.',
       'Beine starten, Arm vollendet.',
       'Fersen bleiben im Dip am Boden.',
+      'Oben Arm gestreckt, Bizeps am Ohr.',
     ],
     mistakes: [
       'Zu tiefer, langsamer Dip.',
@@ -307,7 +316,8 @@ export const EXERCISES = [
     cues: [
       'Ellbogen zur Hosentasche.',
       'Rücken bleibt flach wie ein Tisch.',
-      'Nicht aufdrehen.',
+      'Schultern bleiben parallel zum Boden, nicht aufdrehen.',
+      'Beim Ziehen ausatmen.',
     ],
     mistakes: [
       'Oberkörper dreht beim Ziehen mit auf.',
@@ -402,9 +412,9 @@ export const EXERCISES = [
       'Oben kurz fixieren, dann die Kettlebell fallen lassen und wieder in den Hike.',
     ],
     cues: [
-      'Hüfte, nicht Schulter.',
-      'Oben durchstoßen – kein Knallen.',
-      'Kurz oben stabil stehen.',
+      'Die Kraft kommt aus der Hüfte, nicht aus der Schulter.',
+      'Oben die Hand durchstoßen, damit die Kettlebell nicht auf den Unterarm knallt.',
+      'Oben kurz stabil stehen, Arm gestreckt, Bizeps am Ohr.',
     ],
     mistakes: [
       'Kettlebell knallt auf den Unterarm.',
@@ -427,6 +437,7 @@ export const EXERCISES = [
       'In einem engen Kreis um den Kopf führen: an einem Ohr vorbei, hinter den Kopf, am anderen Ohr vorbei zurück.',
       'Richtung regelmäßig wechseln.',
     ],
+    how: 'Die Kettlebell umgedreht an den Hörnern vor der Brust halten und eng um den Kopf führen. Bauch fest, Rippen unten.',
     cues: [
       'Bauch fest, Rippen unten.',
       'Kreis eng um den Kopf.',
@@ -535,8 +546,8 @@ export const EXERCISES = [
     ],
     cues: [
       'Gewicht auf dem vorderen Fuß.',
-      'Knie berührt fast leise den Boden.',
-      'Aufrecht bleiben.',
+      'Das hintere Knie setzt fast am Boden auf, ganz leise.',
+      'Aufrecht bleiben, Kettlebell dicht an der Brust.',
     ],
     mistakes: [
       'Vorderes Knie fällt nach innen.',
@@ -624,6 +635,7 @@ export const EXERCISES = [
       'Vom Kopf bis zur Ferse eine Linie.',
       'Hüftknochen zeigen zum Boden.',
       'Standbein leicht gebeugt.',
+      'Die Kettlebell hängt senkrecht unter der Schulter.',
     ],
     mistakes: [
       'Hüfte dreht auf.',
@@ -648,7 +660,7 @@ export const EXERCISES = [
     ],
     cues: [
       'Handgelenk gerade.',
-      'Ellbogen 45° vom Körper.',
+      'Ellbogen schräg, etwa 45 Grad vom Körper.',
       'Unten kurz ablegen, nicht abprallen.',
     ],
     mistakes: [
@@ -675,7 +687,7 @@ export const EXERCISES = [
     ],
     cues: [
       'Arm bleibt senkrecht.',
-      'Hüfte schieben, nicht nur beugen.',
+      'Hüfte zur Seite schieben, dann in die Hüftbeuge.',
       'Blick zur Kettlebell.',
     ],
     mistakes: [
@@ -702,6 +714,7 @@ export const EXERCISES = [
     cues: [
       'Hüfte zuerst, dann ziehen.',
       'Ellbogen nach hinten wie beim Bogenspannen.',
+      'Kettlebell nah am Körper, Schulter weg vom Ohr.',
     ],
     mistakes: [
       'Nur aus dem Arm ziehen.',
@@ -726,7 +739,9 @@ export const EXERCISES = [
     ],
     cues: [
       'Eine fließende Bewegung.',
-      'Beine treiben den Arm.',
+      'Die Beine treiben den Arm nach oben.',
+      'Ellbogen bleibt in der Hocke am Rumpf.',
+      'Unten Bauch fest, beim Hochdrücken ausatmen.',
     ],
     mistakes: [
       'Pause zwischen Kniebeuge und Drücken.',
@@ -752,6 +767,7 @@ export const EXERCISES = [
     cues: [
       'Arm senkrecht, Schulter gepackt.',
       'Leichtes Gewicht, viel Kontrolle.',
+      'Langsam rollen, der Blick bleibt bei der Kettlebell.',
     ],
     mistakes: ['Arm kippt aus der Senkrechten.', 'Zu schwer.'],
   },
@@ -769,7 +785,12 @@ export const EXERCISES = [
       'Ausatmen: Rücken rund machen, Kinn zur Brust (Katze).',
       'Einatmen: Brust nach vorne, Rücken leicht durchhängen lassen, Blick nach vorne (Kuh).',
     ],
-    cues: ['Langsam, Wirbel für Wirbel.', 'Mit dem Atem bewegen.'],
+    how: 'Im Vierfüßlerstand ausatmen und den Rücken rund machen, einatmen und ihn sanft durchhängen lassen. Langsam, mit dem Atem.',
+    cues: [
+      'Langsam, Wirbel für Wirbel.',
+      'Mit dem Atem bewegen.',
+      'Der Kopf folgt der Wirbelsäule, kein Druck in den Nacken.',
+    ],
     mistakes: ['Zu schnell.', 'Nur den Nacken bewegen.'],
   },
   {
@@ -788,7 +809,12 @@ export const EXERCISES = [
       'Den Arm auf der Seite des vorderen Beins zur Decke aufdrehen, Blick folgt der Hand.',
       'Zurück und wiederholen, dann Seite wechseln.',
     ],
-    cues: ['Hinteres Bein lang.', 'Mit dem Ausatmen weiter aufdrehen.'],
+    how: 'Großer Ausfallschritt, beide Hände innen neben den vorderen Fuß. Die Hüfte sinkt, dann den Arm zur Decke aufdrehen, der Blick folgt.',
+    cues: [
+      'Hinteres Bein lang.',
+      'Mit dem Ausatmen weiter aufdrehen.',
+      'Vorderes Knie bleibt über dem Fuß.',
+    ],
     mistakes: ['Hinteres Knie hängt durch.', 'Rotation nur aus dem Arm.'],
   },
   {
@@ -805,7 +831,12 @@ export const EXERCISES = [
       'Po anspannen und das Becken leicht aufrichten (Schambein nach oben).',
       'Hüfte sanft nach vorne schieben, optional den Arm der Knieseite nach oben strecken.',
     ],
-    cues: ['Po fest – dann spürst du die Dehnung vorne.', 'Kein Hohlkreuz.'],
+    how: 'Halbkniestand, vorderes Knie über dem Fuß. Po anspannen, Becken aufrichten und die Hüfte sanft nach vorne schieben.',
+    cues: [
+      'Po fest – dann spürst du die Dehnung vorne.',
+      'Kein Hohlkreuz.',
+      'Oberkörper aufrecht, ruhig weiteratmen.',
+    ],
     mistakes: ['Hohlkreuz statt Hüftstreckung.'],
   },
   {
@@ -966,6 +997,7 @@ export const EXERCISES = [
       'Vorne wieder übergeben und weiter im Kreis.',
       'Nach der Hälfte der Zeit die Richtung wechseln.',
     ],
+    how: 'Die Kettlebell um die Hüfte führen und vorne wie hinten sicher von Hand zu Hand übergeben. Aufrecht bleiben, die Hüfte bleibt still.',
     cues: [
       'Hüfte bleibt still, nur die Arme bewegen sich.',
       'Bauch fest, aufrecht stehen.',
@@ -1334,7 +1366,12 @@ export const EXERCISES = [
       'Beide Arme in großen, ruhigen Kreisen nach vorne kreisen.',
       'Nach der Hälfte die Richtung wechseln.',
     ],
-    cues: ['Große Kreise, Schultern locker.', 'Bauch fest, nicht ins Hohlkreuz.'],
+    how: 'Aufrecht stehen und beide Arme gestreckt in großen, ruhigen Kreisen führen. Bauch fest, Schultern locker.',
+    cues: [
+      'Große Kreise, Schultern locker.',
+      'Bauch fest, nicht ins Hohlkreuz.',
+      'Erst klein beginnen, dann größer werden.',
+    ],
     mistakes: ['Zu schnell und mit Schwung.', 'Schultern ziehen zu den Ohren.'],
   },
   {
@@ -1351,7 +1388,12 @@ export const EXERCISES = [
       'Den Oberkörper langsam von der Wand wegdrehen, bis du eine Dehnung in der Brust spürst.',
       'Ruhig atmen und halten. Für eine andere Faser den Arm etwas höher an die Wand legen.',
     ],
-    cues: ['Schulter bleibt unten.', 'Sanft dehnen, nicht reißen.'],
+    how: 'Seitlich zur Wand, Unterarm etwa schulterhoch an die Wand legen. Den Oberkörper langsam wegdrehen, bis die Brust dehnt.',
+    cues: [
+      'Schulter bleibt unten.',
+      'Sanft dehnen, nicht reißen.',
+      'Ruhig atmen und mit jedem Ausatmen etwas weiter drehen.',
+    ],
     mistakes: ['Kribbeln im Arm – dann den Arm tiefer legen.', 'Ins Hohlkreuz ausweichen.'],
   },
   // ---------- Pilates-Plan (Matte; Ring, Mini-Band und kleiner Ball optional) ----------
@@ -1372,6 +1414,7 @@ export const EXERCISES = [
       'Durch die Nase einatmen und die Luft seitlich in die Rippen lenken.',
       'Lang durch den Mund ausatmen, dabei den Bauch sanft nach innen und oben ziehen, als würdest du eine enge Hose schließen.',
     ],
+    how: 'Rückenlage, Knie aufgestellt. Seitlich in die Rippen einatmen, lang ausatmen und den Bauch sanft nach innen ziehen.',
     cues: [
       'Rippen weiten sich zur Seite, die Schultern bleiben ruhig.',
       'Ausatmen ist länger als einatmen.',
@@ -1398,6 +1441,7 @@ export const EXERCISES = [
       'Unten locker hängen lassen und einmal ruhig atmen. Die Knie dürfen gebeugt sein.',
       'Mit dem nächsten Ausatmen von unten nach oben zurückrollen, der Kopf kommt zuletzt.',
     ],
+    how: 'Aufrecht stehen, Knie locker. Kinn zur Brust, Wirbel für Wirbel nach unten rollen und langsam wieder hoch, zwei- bis dreimal.',
     cues: ['Langsam, Wirbel für Wirbel.', 'Bauch bleibt sanft angespannt.', 'Gewicht über der Fußmitte.'],
     mistakes: ['Mit geradem Rücken nach vorne klappen.', 'Den Kopf zuerst heben.', 'Zu schnell.'],
   },
@@ -1416,6 +1460,7 @@ export const EXERCISES = [
       'Mit dem Einatmen den oberen Arm in einem Bogen nach oben und hinten öffnen, Blick folgt der Hand.',
       'Nur so weit drehen, wie die Knie aufeinander liegen bleiben. Mit dem Ausatmen zurück.',
     ],
+    how: 'In Seitlage, Knie gebeugt, Arme nach vorne. Den oberen Arm im Bogen nach hinten öffnen, der Blick folgt der Hand.',
     cues: ['Die Drehung kommt aus dem oberen Rücken.', 'Knie bleiben zusammen.', 'Ruhig weiteratmen.'],
     mistakes: ['Das Becken dreht mit.', 'Den Arm mit Schwung nach hinten ziehen.'],
   },
@@ -1433,7 +1478,12 @@ export const EXERCISES = [
       'Die Stirn liegt auf der Matte oder auf den Händen, die Arme liegen locker nach vorne oder neben dem Körper.',
       'Ruhig in den Rücken atmen und loslassen.',
     ],
-    cues: ['In den unteren Rücken atmen.', 'Schultern lösen.'],
+    how: 'Aus dem Vierfüßlerstand das Gesäß zu den Fersen sinken lassen, die Stirn auf die Matte. Ruhig in den Rücken atmen.',
+    cues: [
+      'In den unteren Rücken atmen.',
+      'Schultern lösen.',
+      'Knie dürfen auseinander, wenn es angenehmer ist.',
+    ],
     mistakes: ['Ziehen in den Knien – dann ein Kissen zwischen Gesäß und Fersen legen.'],
   },
   {
@@ -1450,7 +1500,12 @@ export const EXERCISES = [
       'Mit dem Ausatmen beide Knie langsam zu einer Seite sinken lassen, die Schultern bleiben am Boden.',
       'Ein paar Atemzüge entspannt liegen lassen.',
     ],
-    cues: ['Schultern bleiben schwer.', 'Nur so weit, wie es angenehm ist.'],
+    how: 'Rückenlage, Knie gebeugt und geschlossen, Arme zur Seite. Mit dem Ausatmen beide Knie langsam zur Seite sinken lassen.',
+    cues: [
+      'Schultern bleiben schwer.',
+      'Nur so weit, wie es angenehm ist.',
+      'Mit dem Ausatmen sinken, mit dem Einatmen zurück.',
+    ],
     mistakes: ['Mit Schwung auf die Seite fallen.'],
   },
   {
@@ -1692,7 +1747,11 @@ export const EXERCISES = [
       'Mit dem Ausatmen das obere Knie öffnen, die Füße bleiben zusammen.',
       'Mit dem Einatmen langsam schließen. Erst eine Seite, dann wechseln.',
     ],
-    cues: ['Nur so weit öffnen, wie das Becken ruhig bleibt.', 'Langsam schließen.'],
+    cues: [
+      'Nur so weit öffnen, wie das Becken ruhig bleibt.',
+      'Fersen bleiben zusammen.',
+      'Langsam schließen.',
+    ],
     mistakes: ['Das Becken rollt nach hinten.', 'Zu schnell.'],
   },
   {
@@ -1712,7 +1771,11 @@ export const EXERCISES = [
       'Mit dem Ausatmen das obere Knie gegen das Band öffnen, die Füße bleiben zusammen.',
       'Mit dem Einatmen langsam gegen den Zug schließen. Erst eine Seite, dann wechseln.',
     ],
-    cues: ['Gegen das Band langsam zurück.', 'Becken bleibt übereinander.'],
+    cues: [
+      'Gegen das Band langsam zurück.',
+      'Becken bleibt übereinander.',
+      'Fersen bleiben zusammen.',
+    ],
     mistakes: ['Das Band schnappt zurück.', 'Das Becken rollt nach hinten.'],
   },
   {
@@ -1782,7 +1845,11 @@ export const EXERCISES = [
       'Halten und ruhig atmen. Die obere Hand liegt auf der Hüfte.',
       'Danach die andere Seite.',
     ],
-    cues: ['Hüfte nach oben und nach vorne.', 'Schulter weg vom Ohr.'],
+    cues: [
+      'Hüfte nach oben und nach vorne.',
+      'Schulter weg vom Ohr.',
+      'Ruhig weiteratmen.',
+    ],
     mistakes: ['Hüfte sinkt ab.', 'Oberkörper kippt nach vorne.'],
   },
   {

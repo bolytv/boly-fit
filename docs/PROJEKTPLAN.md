@@ -1,4 +1,4 @@
-# Projektplan Kettlebell Coach
+# Projektplan boly-fit
 
 Stand: 27.12.2026 · Grundlage: Vergleich mit anderen Fitness-Apps (Freeletics, Nike Training Club, Fitbod, Hevy, Strong, JEFIT, Seven, Caliber, Apple Fitness+, Kettlebell-Apps, Down Dog) und der laufende Körpergewicht-Plan.
 

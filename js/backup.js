@@ -118,7 +118,7 @@ function passwordDialog({ mode, title, text, action, busyText, onSubmit, onCance
   dlg.innerHTML = `<form class="sheet-card pw-card" role="dialog" aria-modal="true" aria-labelledby="pw-title" novalidate>
     <h3 id="pw-title">${title}</h3>
     <p class="muted small">${text}</p>
-    <input type="text" name="username" autocomplete="username" value="Kettlebell Coach Sicherung" hidden readonly>
+    <input type="text" name="username" autocomplete="username" value="boly-fit Sicherung" hidden readonly>
     <label class="pw-field">Passwort<input type="password" id="pw1" name="password" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="${MIN_PW}" required></label>
     ${exp ? `<p class="pw-tip small">Empfohlen: mindestens 12 Zeichen oder 4 Wörter.</p>` : ''}
     ${exp ? `<label class="pw-field">Passwort wiederholen<input type="password" id="pw2" name="password2" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="${MIN_PW}" required></label>` : ''}
@@ -191,7 +191,19 @@ function passwordDialog({ mode, title, text, action, busyText, onSubmit, onCance
 
 // ---------------- Export ----------------
 
-const backupFile = () => `kettlebell-coach-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+/** Gerätetyp für den Dateinamen. Den eigenen Gerätenamen („Mein iPhone“) gibt der Browser nicht heraus. */
+function deviceType() {
+  const ua = navigator.userAgent;
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/Android/.test(ua)) return 'Android';
+  if (/Macintosh/.test(ua)) return 'Mac';
+  if (/Windows/.test(ua)) return 'Windows';
+  return 'Gerät';
+}
+// Lokales Datum (nicht UTC), damit eine Sicherung kurz nach Mitternacht das richtige Datum trägt
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const backupFile = () => `boly-fit-sicherung-${deviceType()}-${today()}.json`;
 const markBackup = () => update((s) => (s.settings.lastBackup = new Date().toISOString()));
 
 /**
@@ -204,7 +216,7 @@ async function deliver(content, name) {
   try { file = new File([content], name, { type: 'application/json' }); } catch { /* ältere Browser */ }
   if (file && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Kettlebell Coach – Sicherung' });
+      await navigator.share({ files: [file], title: 'boly-fit – Sicherung' });
       return true;
     } catch (e) {
       if (e?.name === 'AbortError') return false; // im Teilen-Menü abgebrochen

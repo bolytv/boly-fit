@@ -223,13 +223,35 @@ function tipsFor(exId) {
   return (W.seen.get(exId) ?? 0) < TIP_SESSIONS;
 }
 
+/**
+ * Technik-Tipp, einmal je Übung und Training (Einstellung „Ansagen“, siehe tipsFor).
+ * Eine Notiz am Block (note) ist selbst ein Technik-Tipp und ersetzt den aus cues. Ist sie nur eine
+ * Ablaufinfo (noteInfo am Block, z. B. „Vorstufe zum Swing: …“), kommt danach zusätzlich ein Tipp.
+ * Stufen-Übungen ohne Notiz: erst kurz der Aufbau der Stufe (hint), dann ein Tipp.
+ */
 function tipTxt(s) {
   if (!tipsFor(s.ex) || W.spokenTips.has(s.ex)) return '';
   W.spokenTips.add(s.ex);
-  const t = s.note && !s.ladder ? s.note : pick(EX[s.ex].cues);
-  // Stufen-Übung: einmal kurz sagen, wie die Stufe aufgebaut ist
-  if (X(s).hint && !s.note) return X(s).hint;
-  return vary('tip', ['Denk dran: ', 'Achte drauf: ', '', 'Kleiner Tipp: ']) + t;
+  const lead = vary('tip', ['Denk dran: ', 'Achte drauf: ', '', 'Kleiner Tipp: ']);
+  const info = W.blocks[s.bi]?.noteInfo;
+  // Ablaufinfo nur einmal je Block (Supersatz: nicht bei beiden Übungen)
+  const said = (W.infoSaid ??= new Set());
+  const note = s.note && !s.ladder && !(info && said.has(s.bi)) ? s.note : '';
+  if (note && !info) return lead + note;
+  if (note) said.add(s.bi);
+  const cues = EX[s.ex].cues || [];
+  const pre = note || X(s).hint || '';
+  // nach Notiz bzw. Stufen-Aufbau nur ein kurzer Tipp, damit die Ansage nicht zu lang wird
+  const short = cues.filter((c) => c.split(/\s+/).length <= 10);
+  const cue = pick(pre && short.length ? short : cues);
+  if (!cue) return pre;
+  return [pre, lead + cue].filter(Boolean).join(' ');
+}
+
+/** Erklärung einer Übung im Aufwärmen und Cool-down: „Katze-Kuh: Im Vierfüßlerstand …“ (immer, unabhängig von „Ansagen“). */
+function howTxt(s) {
+  const how = W.blocks[s.bi]?.how ?? X(s).how;
+  return how ? `${nm(s)}: ${how}` : '';
 }
 
 /** Fortschritt im Hauptteil (0…1), für die Halbzeit-Ansage. */
@@ -266,6 +288,12 @@ function restTxt(s) {
 
   // Intervalle: ganz kurz, nicht vollquatschen
   if (s.seconds <= 15) {
+    // Intervall: welche Runde als Nächstes kommt (die Dauer steht in der ersten Ansage)
+    if (next.interval && sameBlock) {
+      const r = next.setNo === next.setTotal ? 'die letzte Runde' : `Runde ${num(next.setNo, { fem: true })}`;
+      const what = `${plural(next)}${next.side ? ` ${next.side}` : ''}, ${duration(next.seconds)}`;
+      return vary('restTinyRound', [`Pause. Gleich ${r}: ${what}.`, `Und Pause. Dann ${r}: ${what}.`]);
+    }
     return next.ex !== prev.ex
       ? vary('restTinyNext', [`Pause. Gleich ${plural(next)}${next.side ? ` ${next.side}` : ''}.`, `Und Pause. Dann ${plural(next)}${next.side ? ` ${next.side}` : ''}.`])
       : vary('restTiny', ['Pause.', 'Und Pause.', 'Kurz durchatmen.']);
@@ -301,17 +329,23 @@ function restTxt(s) {
   if (half) parts.push(half);
   else if (prev.section === 'Training' && (EX[prev.ex].load !== 'none' || EX[prev.ex].levels) && Math.random() < 0.65) parts.push(vary('praise', PRAISE));
   parts.push(vary('restEx', [`Kurz durchschnaufen, ${dur}.`, `${cap(dur)} Pause.`, `Pause, ${dur}.`, `Erst mal ${dur} Pause.`]));
-  if (next.section === 'Cool-down') parts.push(vary('nextCool', ['Danach noch kurz dehnen.', 'Dann geht\'s ans Dehnen.']));
+  // Aufwärmen bzw. Cool-down nach einer Pause: die Erklärung kommt hier (sonst im Übergang, siehe prepTxt)
+  const how = next.section !== 'Training' && !W.steps[W.i + 1]?.prep ? howTxt(next) : '';
+  if (how) parts.push(vary('nextHow', ['Danach', 'Dann', 'Als Nächstes']) + ` ${how}`);
+  else if (next.section === 'Cool-down') parts.push(vary('nextCool', ['Danach noch kurz dehnen.', 'Dann geht\'s ans Dehnen.']));
   else if (next.interval) {
     const blk = W.steps.filter((x) => x.bi === next.bi);
     const exs = [...new Set(blk.map((x) => plural(x)))];
     parts.push(`Als Nächstes: ${next.interval.replace(/\s*\d+$/, '')}, ${exs.join(' und ')} im Wechsel.`);
+    // im Intervall selbst ist keine Zeit für Tipps: sie kommen hier in der Pause davor
+    const firsts = [...new Map(blk.filter((x) => x.kind === 'work').map((x) => [x.ex, x])).values()];
+    firsts.forEach((x) => parts.push(tipTxt(x)));
   } else if (next.flow) parts.push('Als Nächstes: der Zirkel.');
   else if (next.pair) {
     const pair = W.steps.filter((x) => x.bi === next.bi && x.setNo === 1).map((x) => nm(x));
     parts.push(`Als Nächstes: ${next.pair.replace(/\s*\d+$/, '')}, ${pair.join(' und ')} im Wechsel.`);
   } else parts.push(vary('next', [`Als Nächstes: ${nm(next)}.`, `Danach: ${nm(next)}.`, `Gleich: ${nm(next)}.`]));
-  return parts.join(' ');
+  return parts.filter(Boolean).join(' ');
 }
 
 /** Supersatz bzw. Intervall-Paar: zwei Übungen im Wechsel. */
@@ -358,35 +392,40 @@ function setsTxt(s, prev) {
     return [intro, `${plan}${w ? `, ${w}` : ''}.`, tipTxt(s)].join(' ');
   }
   // Zwischenstufe: beim Wechsel von der schweren zur leichteren Kettlebell Gewicht und Ziel neu nennen
+  // Jeder weitere Satz nennt das Ziel (Wiederholungen, ggf. pro Seite)
   const before = prevWorkStep(W.i - 1);
   if (s.rampBlock && before && before.bi === s.bi && before.ramp && !s.ramp) {
     const w = weightTxt(s, true);
-    return `${s.setNo === s.setTotal ? 'Letzter Satz' : `Satz ${num(s.setNo)}`}, jetzt ${w}. ${cap(short)}.`;
+    return `${s.setNo === s.setTotal ? 'Letzter Satz' : `Satz ${num(s.setNo)}`}, jetzt ${w}. ${cap(reps)}.`;
   }
   if (s.setNo === s.setTotal && W.program.pilates) {
     // Pilates: ruhig und kontrolliert statt „alles geben“
     return vary('lastSetCalm', [
-      `Letzter Satz. ${cap(short)}, ganz ruhig.`,
-      `Und der letzte Satz. ${cap(short)}, langsam und sauber.`,
-      `Letzter Satz. Atme mit der Bewegung, ${short}.`,
+      `Letzter Satz. ${cap(reps)}, ganz ruhig.`,
+      `Und der letzte Satz. ${cap(reps)}, langsam und sauber.`,
+      `Letzter Satz. Atme mit der Bewegung, ${reps}.`,
     ]);
   }
   if (s.setNo === s.setTotal) {
     const opts = [
-      `Letzter Satz! Noch mal ${short}.`,
-      `Und der letzte Satz. ${cap(short)}, schön sauber.`,
-      'Letzter Satz, du schaffst das.',
-      `Noch ein Satz, dann hast du's. ${cap(short)}.`,
-      `Letzter Satz, hol alles raus! ${cap(short)}.`,
-      `Endspurt. Der letzte Satz, ${short}.`,
+      `Letzter Satz! Noch mal ${reps}.`,
+      `Und der letzte Satz. ${cap(reps)}, schön sauber.`,
+      `Letzter Satz, du schaffst das. ${cap(reps)}.`,
+      `Noch ein Satz, dann hast du's. ${cap(reps)}.`,
+      `Letzter Satz, hol alles raus! ${cap(reps)}.`,
+      `Endspurt. Der letzte Satz, ${reps}.`,
       `Ein Satz noch, ${short}. Dann ist ${name} geschafft.`,
     ];
-    if (ex.load === 'heavy' || ex.load === 'medium') opts.push('Letzter Satz. Gib alles, aber sauber.');
+    if (ex.load === 'heavy' || ex.load === 'medium') opts.push(`Letzter Satz, ${reps}. Gib alles, aber sauber.`);
     return vary('lastSet', opts);
   }
   const k = num(s.setNo);
-  return vary('midSet', [`Satz ${k}. Wieder ${short}.`, `${cap(ORD[s.setNo] || `Satz ${k}`)} Satz, ${short}.`, `Weiter geht's, Satz ${k}.`, `Satz ${k}, los geht's.`])
-    .replace('Satz Satz', 'Satz');
+  return vary('midSet', [
+    `Satz ${k} von ${num(s.setTotal)}, ${reps}.`,
+    `${cap(ORD[s.setNo] || `Satz ${k}`)} Satz, wieder ${reps}.`,
+    `Satz ${k}. Wieder ${reps}.`,
+    `Weiter geht's, Satz ${k}: ${reps}.`,
+  ]).replace('Satz Satz', 'Satz');
 }
 
 /** Ansage zum Start einer Zwischenstufe: welche Sätze mit welcher Kettlebell. */
@@ -454,7 +493,7 @@ function ladderTxt(s) {
   if (s.rung === 0) {
     return s.ladder === s.ladders
       ? vary('lastLadder', [`Letzte Leiter! Wieder ${short}.`, `Die letzte Leiter. Noch mal von vorne, ${short}.`, `Letzte Leiter, die holst du dir. ${cap(short)}.`])
-      : vary('ladderStart', [`Leiter ${num(s.ladder, { fem: true })}. Wieder ${short}.`, `Nächste Leiter, wir starten mit ${short}.`, `Leiter ${num(s.ladder, { fem: true })}, wieder von vorne.`]);
+      : vary('ladderStart', [`Leiter ${num(s.ladder, { fem: true })}. Wieder ${short}.`, `Nächste Leiter, wir starten mit ${short}.`, `Leiter ${num(s.ladder, { fem: true })}, wieder von vorne: ${short}.`]);
   }
   if (s.ladder === s.ladders && s.rung === s.rungs.length - 1) return vary('lastRung', [`Und die letzten ${num(k)}.`, `Die letzten ${num(k)}, dann hast du's.`]);
   return vary('rung', [`Jetzt ${short}.`, `${cap(short)}.`, `Und ${short}.`]);
@@ -467,13 +506,13 @@ function emomTxt(s) {
   if (s.setNo === 1) {
     if (s.rampBlock) return `EMOM, ${num(s.setTotal)} Minuten. ${rampSplitTxt(s, 'Minute', 'Minuten')} Jetzt jede Minute ${reps}. Den Rest der Minute erholst du dich. Los geht's!`;
     const w = weightTxt(s, true);
-    return `EMOM, ${num(s.setTotal)} Minuten. Jede Minute ${reps}${w ? `, ${w}` : ''}. Den Rest der Minute erholst du dich. Los geht's!`;
+    return [`EMOM, ${num(s.setTotal)} Minuten. Jede Minute ${reps}${w ? `, ${w}` : ''}. Den Rest der Minute erholst du dich. Los geht's!`, tipTxt(s)].filter(Boolean).join(' ');
   }
   const sw = rampSwitchTxt(s);
   if (sw) return `Minute ${m}. ${sw} ${cap(reps)}.`;
   if (s.setNo === s.setTotal) return vary('emomLast', [`Letzte Minute! ${cap(reps)}.`, `Letzte Minute, noch einmal ${reps}.`]);
   if (s.setTotal >= 6 && s.setNo === Math.floor(s.setTotal / 2) + 1) return `Halbzeit! Minute ${m}. ${cap(reps)}.`;
-  return vary('emom', [`Minute ${m}. ${cap(reps)}.`, `Minute ${m}, los.`, `Minute ${m}. Wieder ${num(s.reps, { fem: true })}.`]);
+  return vary('emom', [`Minute ${m}. ${cap(reps)}.`, `Minute ${m}, ${reps}, los.`, `Minute ${m}. Wieder ${num(s.reps, { fem: true })}.`]);
 }
 
 function intervalTxt(s) {
@@ -481,7 +520,7 @@ function intervalTxt(s) {
   const side = s.side ? ` ${s.side}` : '';
   if (s.setNo === 1) {
     const w = weightTxt(s, true);
-    return `${s.interval.replace(/\s*\d+$/, '')}, ${num(s.setTotal, { fem: true })} Runden. ${cap(pl)}${side}${w ? ` ${w}` : ''}, los!`;
+    return `${s.interval.replace(/\s*\d+$/, '')}, ${num(s.setTotal, { fem: true })} Runden, je ${duration(s.work)}. ${cap(pl)}${side}${w ? ` ${w}` : ''}, los!`;
   }
   const announced = W.steps[W.i - 1]?.kind === 'rest' && W.steps[W.i - 1].seconds <= 15;
   if (s.setNo === s.setTotal) return announced ? vary('lastGo', ['Letzte Runde, los!', 'Die letzte, gib Gas!', 'Letzte Runde, alles raus!']) : `Letzte Runde! ${cap(pl)}${side}, los!`;
@@ -497,8 +536,13 @@ function circuitTxt(s, prev) {
   const w = s.setNo === 1 ? weightTxt(s) : '';
   const itemW = `${item}${w ? `, ${w}` : ''}.`;
   const roundStart = !prev || prev.bi !== s.bi || prev.setNo !== s.setNo;
+  // erste Runde: zu jeder Übung einmal ein Technik-Tipp
+  if (s.setNo === 1) {
+    const tip = tipTxt(s);
+    if (roundStart) return [`Zirkel, ${num(s.setTotal, { fem: true })} Runden. Wir starten mit ${itemW}`, tip].filter(Boolean).join(' ');
+    return [vary('circuit', [`Weiter: ${itemW}`, `Jetzt ${itemW}`, cap(itemW), `Und ${itemW}`]), tip].filter(Boolean).join(' ');
+  }
   if (roundStart) {
-    if (s.setNo === 1) return `Zirkel, ${num(s.setTotal, { fem: true })} Runden. Wir starten mit ${itemW}`;
     if (s.setNo === s.setTotal) return `${vary('lastRound', ['Letzte Runde!', 'Die letzte Runde, du schaffst das.', 'Letzte Runde, jetzt noch mal alles.'])} ${cap(itemW)}`;
     return `${vary('round', [`Runde ${num(s.setNo, { fem: true })}.`, `Auf in Runde ${num(s.setNo, { fem: true })}.`])} ${cap(itemW)}`;
   }
@@ -511,14 +555,16 @@ function timedTxt(s, prev) {
   if (sameBlock && prev.side === 'links' && s.side === 'rechts' && prev.setNo === s.setNo) {
     return vary('sideSwitch', ['Und jetzt die andere Seite.', 'Seitenwechsel.', 'Andere Seite.', 'Jetzt rechts.']);
   }
-  if (sameBlock && s.setNo > 1) {
-    const side = s.side ? ' Wieder links.' : '';
-    return s.setNo === s.setTotal
-      ? `${vary('lastTimed', ['Letzte Runde.', 'Und die letzte Runde.', 'Noch eine Runde, die letzte.'])}${side}`
-      : `${vary('timedRound', [`Runde ${num(s.setNo, { fem: true })}.`, `Weiter mit Runde ${num(s.setNo, { fem: true })}.`])}${side}`;
-  }
   const dur = duration(s.seconds);
   const ps = s.side ? ' pro Seite' : '';
+  if (sameBlock && s.setNo > 1) {
+    // jede Runde nennt die Dauer
+    const side = s.side ? ' Wieder links.' : '';
+    const r = num(s.setNo, { fem: true });
+    return s.setNo === s.setTotal
+      ? `${vary('lastTimed', [`Letzte Runde, ${dur}${ps}.`, `Und die letzte Runde. ${cap(dur)}${ps}.`, `Noch eine Runde, die letzte. ${cap(dur)}${ps}.`])}${side}`
+      : `${vary('timedRound', [`Runde ${r}, ${dur}${ps}.`, `Weiter mit Runde ${r}. ${cap(dur)}${ps}.`])}${side}`;
+  }
   const parts = [];
   if (s.setTotal > 1) parts.push(`${name}. ${cap(num(s.setTotal, { fem: true }))} Runden, je ${dur}${ps}.`);
   else if (!prev) parts.push(s.section === 'Training' ? `Wir starten mit ${name}, ${dur}${ps}.` : `${name}, ${dur}${ps}.`);
@@ -540,11 +586,21 @@ function prepTxt() {
     return vary('prepSide', [`Seitenwechsel. Geh in Position für die ${side} Seite.`, `Jetzt die ${side} Seite. Richte dich kurz ein.`, 'Und die andere Seite. Geh in Position.']);
   }
   const name = nm(next);
+  const ps = next.side ? ' pro Seite' : '';
+  const how = next.section !== 'Training' ? howTxt(next) : '';
+  if (how) {
+    // Aufwärmen und Cool-down: erklären, was zu tun ist (immer), dann Dauer und Seite
+    const parts = [prev ? vary('prepHow', ['', 'Als Nächstes ', 'Jetzt ']) + how : how,
+      next.setTotal > 1 ? `${cap(num(next.setTotal, { fem: true }))} Runden, je ${duration(next.seconds)}${ps}.` : `${cap(duration(next.seconds))}${ps}.`];
+    if (next.side) parts.push(vary('startLeft', ['Wir starten links.', 'Links zuerst.', 'Erst links.']));
+    const w = weightTxt(next, false);
+    if (w) parts.push(`${cap(w)}.`);
+    return parts.join(' ');
+  }
   if (next.interval || next.emom || next.flow) return vary('prepBlock', [`Gleich: ${name}. Geh in Position.`, `Als Nächstes ${name}. Mach dich bereit.`]);
   const parts = [!prev
     ? `Wir starten mit ${name}. Geh in Position.`
     : vary('prep', [`Als Nächstes ${name}. Geh in Position.`, `Gleich kommt ${name}. Mach dich bereit.`, `Weiter mit ${name}. Geh schon mal in Position.`, `Jetzt ${name}. Such dir deine Position.`])];
-  const ps = next.side ? ' pro Seite' : '';
   parts.push(next.setTotal > 1 ? `${cap(num(next.setTotal, { fem: true }))} Runden, je ${duration(next.seconds)}${ps}.` : `${cap(duration(next.seconds))}${ps}.`);
   if (next.side) parts.push(vary('startLeft', ['Wir starten links.', 'Links zuerst.', 'Erst links.']));
   const w = weightTxt(next, next.section === 'Training' && !next.light);
@@ -733,6 +789,8 @@ function render() {
   if (s.prep) {
     const nx = nextWorkStep(W.i + 1);
     const ex = X(nx);
+    // Aufwärmen und Cool-down: die Erklärung auch zum Mitlesen (feste App-Texte)
+    const how = nx.section !== 'Training' ? W.blocks[nx.bi]?.how ?? ex.how : '';
     body = `
       <div class="pl-work pl-prep">
         <p class="pl-kicker">Gleich · Geh in Position</p>
@@ -740,6 +798,7 @@ function render() {
         <div class="pl-meta">${nx.side ? `<b>${nx.side === 'links' ? 'Linke' : 'Rechte'} Seite</b> · ` : ''}${nx.seconds} s</div>
         <h2 class="pl-ex">${ex.name}</h2>
         <div class="pl-num"><span class="big" id="pl-count">${fmtSec(s.seconds)}</span></div>
+        ${how ? `<p class="pl-note">${how}</p>` : ''}
         <div class="pl-row">
           <button class="btn ghost" data-act="pause">${W.paused ? 'Fortsetzen' : 'Anhalten'}</button>
           <button class="btn" data-act="next">Überspringen ›</button>
@@ -1259,7 +1318,7 @@ function finish(early = false) {
   const short = W.mode.short, deload = W.mode.deload;
   const live = $('#pl-live');
   if (live) live.textContent = early ? 'Training beendet' : 'Training geschafft';
-  coach.mediaInfo({ title: early ? 'Training beendet' : 'Geschafft', artist: 'Kettlebell Coach', album: unitName(), image: '' });
+  coach.mediaInfo({ title: early ? 'Training beendet' : 'Geschafft', artist: 'boly-fit', album: unitName(), image: '' });
   coach.mediaState(false);
   // Neue Bestwerte (höchstens 2), aus dem geprüften Verlauf berechnet
   const records = newRecords(results);

@@ -1,7 +1,7 @@
 {
-  "name": "Kettlebell Coach",
-  "short_name": "KB Coach",
-  "description": "Persönlicher Kettlebell-Trainer mit Plänen, Sprachansagen und Fortschritt.",
+  "name": "boly-fit",
+  "short_name": "boly-fit",
+  "description": "Persönlicher Fitness-Trainer für Kettlebell, Körpergewicht und Pilates – mit Plänen, Sprachansagen und Fortschritt.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

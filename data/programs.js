@@ -12,7 +12,7 @@
 //                                                                intervall: true = Intervall-Paar mit kurzen Übergängen
 //  rest     { seconds }
 //  warmup / cooldown { list }                                  – Standard-Aufwärmen bzw. Cool-down (list: eigene Liste)
-// Die Pausen zwischen Sätzen (einseitig 30 s, beidseitig 60 s), beim Übungswechsel (90 s) und
+// Die Pausen zwischen Sätzen derselben Übung (30 s, ein- wie beidseitig), beim Übungswechsel (90 s) und
 // in Supersätzen setzt js/workout.js zentral (REST).
 // Eine Einheit kann die Wechselpause mit changeRest überschreiben.
 // maxTraining (Minuten) an einer Einheit: Obergrenze fürs Haupttraining. Liegt die Schätzung wegen hoher
@@ -22,7 +22,12 @@
 // Weitere Block-Felder: bw (ohne Kettlebell, auch bei Kettlebell-Übungen), level (feste Stufe
 // einer Stufen-Übung, z. B. im Aufwärmen; sonst gilt die aktuelle Stufe des Nutzers),
 // hold (Zeitübung ohne Gewicht, die trotzdem anstrengt, z. B. Unterarmstütz: danach normale Wechselpause).
-// setRest an einer Einheit: Pause zwischen Sätzen statt 30 bzw. 60 s (Pilates: ruhiger Fluss).
+// setRest an einer Einheit: Pause zwischen Sätzen statt 30 s (Pilates: ruhiger Fluss).
+// noteInfo an einem Block: note ist nur eine Ablaufinfo (z. B. „Vorstufe zum Swing: …“), kein Technik-Tipp.
+//   Der Trainer sagt dann zusätzlich einen Tipp aus cues (sonst ersetzt note den Tipp, siehe tipTxt in js/player.js).
+// Aufwärmen und Cool-down: Vor jeder Übung erklärt der Trainer kurz, was zu tun ist (immer, unabhängig von
+//   der Einstellung „Ansagen“): how am Eintrag, sonst how der Übung in data/exercises.js. Höchstens etwa
+//   20 Wörter, damit es in den Übergang passt (REST.explain in js/workout.js). note bleibt der Bildschirmtext.
 // warmup.noSet: kein Aufwärmsatz der ersten Hauptübung (Pilates: das Aufwärmen ist schon die Vorbereitung).
 // Übungen mit gear (Ring, Band, Ball) ersetzt der Trainer durch ihre Matten-Variante (mat), wenn das
 // Hilfsmittel fehlt (forWeek in js/workout.js).
@@ -32,8 +37,10 @@ export const WARMUP = [
   { type: 'timed', ex: 'worlds-greatest-stretch', seconds: 30, sides: true },
   { type: 'timed', ex: 'halo', seconds: 30, light: true, note: 'Nach der Hälfte die Richtung wechseln.' },
   { type: 'timed', ex: 'around-the-world', seconds: 30, light: true, note: 'Nach der Hälfte die Richtung wechseln.' },
-  { type: 'timed', ex: 'goblet-squat', seconds: 20, light: true, note: 'Unten halten, mit den Ellbogen die Knie sanft nach außen drücken.' },
-  { type: 'timed', ex: 'deadlift', seconds: 30, light: true, note: 'Leichte, lockere Wiederholungen – Hüftbeuge einschleifen.' },
+  { type: 'timed', ex: 'goblet-squat', seconds: 20, light: true, note: 'Unten halten, mit den Ellbogen die Knie sanft nach außen drücken.',
+    how: 'Kettlebell vor der Brust, tief in die Hocke sinken und unten bleiben. Mit den Ellbogen die Knie sanft nach außen drücken.' },
+  { type: 'timed', ex: 'deadlift', seconds: 30, light: true, note: 'Leichte, lockere Wiederholungen – Hüftbeuge einschleifen.',
+    how: 'Lockere Wiederholungen: Hüfte nach hinten schieben, Rücken lang, dann aufrichten und oben den Po anspannen.' },
 ];
 
 export const COOLDOWN = [
@@ -46,8 +53,10 @@ export const WARMUP_BW = [
   { type: 'timed', ex: 'cat-cow', seconds: 30 },
   { type: 'timed', ex: 'arm-circles', seconds: 30, note: 'Nach der Hälfte die Richtung wechseln.' },
   { type: 'timed', ex: 'worlds-greatest-stretch', seconds: 30, sides: true },
-  { type: 'timed', ex: 'squat', level: 0, seconds: 30, note: 'Locker und ohne Rucksack, mit jeder Wiederholung etwas tiefer.' },
-  { type: 'timed', ex: 'bridge', level: 0, seconds: 30, note: 'Ohne Rucksack, oben kurz halten.' },
+  { type: 'timed', ex: 'squat', level: 0, seconds: 30, note: 'Locker und ohne Rucksack, mit jeder Wiederholung etwas tiefer.',
+    how: 'Ohne Rucksack, Füße schulterbreit. Hüfte nach hinten und unten, Fersen am Boden, mit jeder Wiederholung etwas tiefer.' },
+  { type: 'timed', ex: 'bridge', level: 0, seconds: 30, note: 'Ohne Rucksack, oben kurz halten.',
+    how: 'Ohne Rucksack in Rückenlage, Füße aufgestellt. Über die Fersen das Becken heben, oben kurz halten, Po fest.' },
 ];
 
 export const COOLDOWN_BW = [
@@ -67,7 +76,8 @@ export const WARMUP_PI = [
 export const COOLDOWN_PI = [
   { type: 'timed', ex: 'pi-rest', seconds: 40 },
   { type: 'timed', ex: 'pi-twist', seconds: 30, sides: true },
-  { type: 'timed', ex: 'pi-breathing', seconds: 30, note: 'Ganz ruhig ausatmen und nachspüren.' },
+  { type: 'timed', ex: 'pi-breathing', seconds: 30, note: 'Ganz ruhig ausatmen und nachspüren.',
+    how: 'Ganz ruhig in Rückenlage liegen. Lang ausatmen, den Körper schwer werden lassen und nachspüren.' },
 ];
 
 const WARM_PI = { type: 'warmup', list: WARMUP_PI, noSet: true };
@@ -110,7 +120,7 @@ export const PROGRAMS = [
         blocks: [
           { type: 'warmup' },
           { type: 'sets', ex: 'deadlift', sets: 3, reps: [8, 12] },
-          { type: 'sets', ex: 'dead-stop-swing', sets: 2, reps: [5, 8], toWeek: 2, note: 'Vorstufe zum Swing: Jede Wiederholung startet am Boden und endet dort. Kurz neu ausrichten, dann der nächste Hike.' },
+          { type: 'sets', ex: 'dead-stop-swing', sets: 2, reps: [5, 8], toWeek: 2, noteInfo: true, note: 'Vorstufe zum Swing: Jede Wiederholung startet am Boden und endet dort. Kurz neu ausrichten, dann der nächste Hike.' },
           { type: 'sets', ex: 'swing', sets: 2, reps: [10, 15], toWeek: 2, note: 'Jetzt ohne Absetzen – die Kraft kommt aus der Hüfte, die Arme sind nur Seile.' },
           { type: 'sets', ex: 'swing', sets: 4, reps: [10, 15], fromWeek: 3, note: 'Die Kraft kommt aus der Hüfte – die Arme sind nur Seile.' },
           { type: 'sets', ex: 'goblet-squat', sets: 3, reps: [8, 12] },
@@ -123,8 +133,8 @@ export const PROGRAMS = [
         name: 'B – Get-up, Ziehen & Drücken',
         blocks: [
           { type: 'warmup' },
-          { type: 'sets', ex: 'half-getup', sets: 2, reps: [2, 3], toWeek: 2, note: 'Lernstufe zum Get-up: nur bis zum Sitzen auf der Hand, wer sicher ist, stemmt noch die Hüfte hoch. Erst ohne Kettlebell, zum Beispiel mit einem Schuh auf der Faust.' },
-          { type: 'sets', ex: 'getup', sets: 2, reps: [1, 2], fromWeek: 3, note: 'Langsam! Jede Position kurz halten. Erst ohne Kettlebell lernen, zum Beispiel mit einem Schuh auf der Faust.' },
+          { type: 'sets', ex: 'half-getup', sets: 2, reps: [2, 3], toWeek: 2, noteInfo: true, note: 'Lernstufe zum Get-up: nur bis zum Sitzen auf der Hand, wer sicher ist, stemmt noch die Hüfte hoch. Erst ohne Kettlebell, zum Beispiel mit einem Schuh auf der Faust.' },
+          { type: 'sets', ex: 'getup', sets: 2, reps: [1, 2], fromWeek: 3, noteInfo: true, note: 'Langsam! Jede Position kurz halten. Erst ohne Kettlebell lernen, zum Beispiel mit einem Schuh auf der Faust.' },
           { type: 'sets', ex: 'row', sets: 3, reps: [8, 12] },
           { type: 'sets', ex: 'floor-press', sets: 2, reps: [8, 12] },
           { type: 'sets', ex: 'dead-bug', sets: 2, reps: [5, 8], note: 'Langsam, der untere Rücken bleibt am Boden.' },
@@ -177,9 +187,9 @@ export const PROGRAMS = [
           { type: 'warmup' },
           { type: 'sets', ex: 'one-arm-swing', sets: 3, reps: [8, 12] },
           { type: 'sets', ex: 'high-pull', sets: 2, reps: [5, 8], toWeek: 2, note: 'Vorstufe zum Snatch: Ellbogen hoch und nach hinten, die Kraft kommt aus der Hüfte.' },
-          { type: 'sets', ex: 'snatch', sets: 2, reps: [3, 5], fromWeek: 3, note: 'Nur wenige, saubere Wiederholungen – erst wenn Clean und Einarmiger Swing sicher sitzen. Sonst High Pull machen.' },
+          { type: 'sets', ex: 'snatch', sets: 2, reps: [3, 5], fromWeek: 3, noteInfo: true, note: 'Nur wenige, saubere Wiederholungen – erst wenn Clean und Einarmiger Swing sicher sitzen. Sonst High Pull machen.' },
           { type: 'sets', ex: 'push-press', sets: 2, reps: [5, 8] },
-          { type: 'sets', ex: 'bulgarian-split-squat', sets: 2, reps: [5, 8], note: 'Hinterer Fuß auf einer stabilen Unterlage, die nicht rutscht. Kettlebell im Goblet-Griff.' },
+          { type: 'sets', ex: 'bulgarian-split-squat', sets: 2, reps: [5, 8], noteInfo: true, note: 'Hinterer Fuß auf einer stabilen Unterlage, die nicht rutscht. Kettlebell im Goblet-Griff.' },
           { type: 'sets', ex: 'row', sets: 2, reps: [8, 12] },
           { type: 'cooldown' },
         ],
@@ -217,7 +227,7 @@ export const PROGRAMS = [
           { type: 'warmup' },
           { type: 'timed', ex: 'armbar', seconds: 20, sides: true, light: true, note: 'Vorbereitung für den Get-up: Schulter stabil, Blick zur Kettlebell.' },
           { type: 'sets', ex: 'getup', sets: 2, reps: [1, 2] },
-          { type: 'sets', ex: 'kickstand-deadlift', sets: 2, reps: [6, 10], toWeek: 2, note: 'Brücke zum Einbeinigen Kreuzheben: Das hintere Bein stützt nur auf dem Fußballen.' },
+          { type: 'sets', ex: 'kickstand-deadlift', sets: 2, reps: [6, 10], toWeek: 2, noteInfo: true, note: 'Brücke zum Einbeinigen Kreuzheben: Das hintere Bein stützt nur auf dem Fußballen.' },
           { type: 'sets', ex: 'single-leg-deadlift', sets: 2, reps: [6, 10], fromWeek: 3 },
           { type: 'sets', ex: 'row', sets: 3, reps: [6, 10] },
           { type: 'sets', ex: 'half-kneeling-press', sets: 2, reps: [5, 8] },
@@ -256,7 +266,7 @@ export const PROGRAMS = [
         name: 'A – Swing-EMOM',
         blocks: [
           { type: 'warmup' },
-          { type: 'emom', ex: 'swing', minutes: 12, reps: [10, 15], note: 'Jeder Swing kraftvoll. Wenn die Technik nachlässt: abstellen und erst in der nächsten Minute weiter.' },
+          { type: 'emom', ex: 'swing', minutes: 12, reps: [10, 15], noteInfo: true, note: 'Jeder Swing kraftvoll. Wenn die Technik nachlässt: abstellen und erst in der nächsten Minute weiter.' },
           { type: 'timed', ex: 'suitcase-carry', seconds: 40, sides: true, rounds: 2, rest: 20 },
           { type: 'cooldown' },
         ],
@@ -327,7 +337,7 @@ export const PROGRAMS = [
         changeRest: 60, // dichte Einheit: kürzere Pause zwischen den Intervallen
         blocks: [
           WARM_BW,
-          { type: 'pair', name: 'Intervall 1', rounds: 4, intervall: true, bw: true, note: 'Im Wechsel, nur kurze Übergänge. Geht es nicht mehr sauber, lieber eine Wiederholung weniger.', items: [{ ex: 'split-squat', reps: [6, 10] }, { ex: 'pike-pushup', reps: [4, 8] }] },
+          { type: 'pair', name: 'Intervall 1', rounds: 4, intervall: true, bw: true, noteInfo: true, note: 'Im Wechsel, nur kurze Übergänge. Geht es nicht mehr sauber, lieber eine Wiederholung weniger.', items: [{ ex: 'split-squat', reps: [6, 10] }, { ex: 'pike-pushup', reps: [4, 8] }] },
           { type: 'pair', name: 'Intervall 2', rounds: 4, intervall: true, bw: true, items: [{ ex: 'bridge', reps: [10, 15] }, { ex: 'ytw', reps: [4, 8] }] },
           { type: 'timed', ex: 'dead-bug-bw', seconds: 30, rounds: 2, rest: 20, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
           COOL_BW,
@@ -403,7 +413,7 @@ export const PROGRAMS = [
           ...grow({ type: 'sets', ex: 'pi-bridge', reps: [5, 8], bw: true, note: 'Wirbel für Wirbel hoch und genauso zurück.' }),
           { type: 'sets', ex: 'pi-band-clam', sets: 2, reps: [8, 10], bw: true },
           { type: 'sets', ex: 'pi-side-kick', sets: 2, reps: [8, 10], bw: true },
-          { type: 'sets', ex: 'pi-leg-circles', sets: 2, reps: [4, 6], bw: true, note: 'Nach der Hälfte die Richtung wechseln.' },
+          { type: 'sets', ex: 'pi-leg-circles', sets: 2, reps: [4, 6], bw: true, noteInfo: true, note: 'Nach der Hälfte die Richtung wechseln.' },
           { type: 'timed', ex: 'pi-side-plank', level: 0, seconds: 20, sides: true, hold: true, fromWeek: 3, toWeek: 4 },
           { type: 'timed', ex: 'pi-side-plank', level: 1, seconds: 20, sides: true, hold: true, fromWeek: 5 },
           COOL_PI,
@@ -449,7 +459,7 @@ export const PROGRAMS = [
           { type: 'timed', ex: 'halo', seconds: 45, light: true, note: 'Nach der Hälfte die Richtung wechseln.' },
           { type: 'timed', ex: 'goblet-squat', seconds: 45, light: true, note: 'Unten halten und sanft hin und her wiegen.' },
           { type: 'timed', ex: 'armbar', seconds: 30, sides: true, light: true },
-          { type: 'sets', ex: 'windmill', sets: 2, reps: [3, 5], note: 'Erst ohne Kettlebell lernen, der Arm zeigt trotzdem senkrecht nach oben.' },
+          { type: 'sets', ex: 'windmill', sets: 2, reps: [3, 5], noteInfo: true, note: 'Erst ohne Kettlebell lernen, der Arm zeigt trotzdem senkrecht nach oben.' },
           { type: 'timed', ex: 'suitcase-carry', seconds: 30, sides: true },
         ],
       },
