@@ -113,4 +113,9 @@ export const IMAGES_W = {
   'pi-rest': 1,
   'pi-side-plank': 1,
   'pi-side-plank-knee': 1,
+  'split-squat-wall': 2,
+  'split-squat-wall-pack': 2,
+  'split-squat-skater': 2,
+  'kickstand-deadlift': 2,
+  'bulgarian-split-squat': 2,
 };
