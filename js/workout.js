@@ -195,6 +195,9 @@ export function forWeek(workout, week) {
 const MAIN_BLOCKS = ['sets', 'ladder', 'emom', 'interval', 'circuit', 'timed', 'pair'];
 const twoThirds = (n) => Math.max(1, Math.round((n * 2) / 3));
 
+/** Intervall mit einseitiger Übung (in der aktuellen Stufe)? Dann wechselt die Seite je Durchgang. */
+const intervalOneSided = (b) => b.exercises.some((id) => exAt(id, blockLevel({}, id))?.unilateral);
+
 /** Einen Block kürzen: f bildet die Anzahl Sätze, Runden bzw. Leitern auf die neue Anzahl ab. */
 function reduceBlock(b, f, mode) {
   switch (b.type) {
@@ -209,8 +212,10 @@ function reduceBlock(b, f, mode) {
     // EMOM: ein Drittel weniger Minuten (auch in der Kurzfassung – eine Minute weniger spart kaum Zeit)
     case 'emom': return { ...b, minutes: Math.max(3, twoThirds(b.minutes)) };
     case 'interval': {
-      // ganze Durchgänge, damit alle Übungen gleich oft drankommen
-      const k = b.exercises.length;
+      // ganze Durchgänge, damit alle Übungen gleich oft drankommen. Mit einseitiger Übung (Seite wechselt
+      // je Durchgang, siehe build) immer zwei Durchgänge zusammen, damit links und rechts gleich lang bleiben.
+      const k = b.exercises.length * (intervalOneSided(b) ? 2 : 1);
+      if (b.rounds <= k) return b;
       const n = mode === 'short' ? b.rounds - k : Math.round((b.rounds * 2) / 3 / k) * k;
       return { ...b, rounds: Math.max(k, n) };
     }
@@ -222,6 +227,7 @@ function reduceBlock(b, f, mode) {
  * Einheit anpassen: Kurzfassung (Kurzcheck „müde“ oder „Wenig Zeit“) und Entlastungswoche.
  *  - Kurzfassung: je Übung ein Satz (Runde, Leiter) weniger, mindestens 1; die letzte Hauptübung entfällt.
  *  - Entlastungswoche: rund ein Drittel weniger Sätze (Runden, Leitern, EMOM-Minuten).
+ * Intervalle werden in ganzen Durchgängen gekürzt, mit einseitiger Übung in Doppel-Durchgängen (links und rechts gleich).
  * Gewicht, Stufe und Ziel bleiben gleich. Aufwärmen, Aufwärmsatz und Cool-down bleiben unverändert.
  * Die Mobilitätseinheit wird nie angepasst.
  */
@@ -595,7 +601,10 @@ export function suggestions(results) {
     const field = b.type === 'sets' ? 'reps' : b.type === 'emom' ? 'emom' : 'ladders';
     const [lo, hi] = b.type === 'ladder' ? b.ladders : b.reps;
     const unit = field === 'ladders' ? 'Leitern' : field === 'emom' ? 'Wdh. pro Minute' : 'Wdh.';
-    const allHit = b.type === 'sets' || b.type === 'emom' ? r.done.every((d, i) => d >= (r.targets?.[i] ?? r.target)) : true;
+    // Jeder Satz (jede EMOM-Minute, jede Sprosse) gegen seine eigene Vorgabe. Leitern: Ziel ist die Sprosse,
+    // nicht die Anzahl Leitern (r.target); fehlt targets, gilt die Sprosse aus dem Plan.
+    const goalAt = (i) => (b.type === 'ladder' ? r.targets?.[i] ?? b.rungs[i % b.rungs.length] : r.targets?.[i] ?? r.target);
+    const allHit = r.done.every((d, i) => d >= goalAt(i));
     const st = exState(b.ex);
     const ramp = !levels && ex.load !== 'none' && !b.bw && st.ramp ? { ...st.ramp } : null;
     const cur = { weight: r.weight, value: r.target };
