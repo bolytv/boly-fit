@@ -93,6 +93,9 @@ export const IMAGES = {
   'pi-swim-arms': 2,
   'pi-swimming': 2,
   'pi-swim-full': 2,
+  'pi-clam': 2,
+  'pi-clam-lift': 2,
+  'pi-band-clam': 2,
 };
 
 // Frau: gleiche Schlüssel und Anzahlen wie oben, Dateien unter img/exercises/w/
@@ -119,4 +122,7 @@ export const IMAGES_W = {
   'pi-swim-arms': 2,
   'pi-swimming': 2,
   'pi-swim-full': 2,
+  'pi-clam': 2,
+  'pi-clam-lift': 2,
+  'pi-band-clam': 2,
 };
