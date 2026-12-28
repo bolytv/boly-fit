@@ -14,6 +14,7 @@ const VERSION = 'kb-coach-v52';
 const VERSION = 'kb-coach-v53';
 const VERSION = 'kb-coach-v54';
 const VERSION = 'kb-coach-v55';
+const VERSION = 'kb-coach-v56';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [

@@ -191,4 +191,9 @@ export const IMAGES_W = {
   'squat-pack': 2,
   'split-squat-pack': 2,
   'backpack-row-one-arm': 2,
+  'split-squat-wall': 2,
+  'split-squat-wall-pack': 2,
+  'split-squat-skater': 2,
+  'kickstand-deadlift': 2,
+  'bulgarian-split-squat': 2,
 };
