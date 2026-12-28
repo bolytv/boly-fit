@@ -196,4 +196,10 @@ export const IMAGES_W = {
   'split-squat-skater': 2,
   'kickstand-deadlift': 2,
   'bulgarian-split-squat': 2,
+  'mountain-climber': 2,
+  'squat-thrust': 2,
+  'arm-circles': 2,
+  'chest-stretch': 2,
+  'dead-bug-bw': 2,
+  'back-extension-superman': 2,
 };
