@@ -15,8 +15,8 @@ const DEFAULT = {
     // kbDays: [..] – optional, bisherige Tage, solange ein Plan mit eigenen Tagen (Körpergewicht) aktiv ist
     goals: ['technik'],
     gear: [], // Pilates-Hilfsmittel: 'ring' | 'band' | 'ball' (fehlt eins, gilt die Matten-Variante)
-    // Weiteres vorhandenes Equipment (Mehr › Mein Equipment), nur Übersicht, ändert keinen Plan.
-    // Fehlt das Feld (ältere Stände), gilt alles als vorhanden.
+    // Weiteres vorhandenes Equipment (Mehr › Mein Equipment): Ohne Rucksack bzw. Bank ersetzt der Trainer
+    // Stufen und Übungen (forWeek, levelOf in js/workout.js). Fehlt das Feld (ältere Stände), gilt alles als vorhanden.
     equip: EQUIP.map((e) => e.id),
   },
   settings: {

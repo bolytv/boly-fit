@@ -2,7 +2,7 @@ import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } fr
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady, onImageStatus, imageStatus } from './figure.js';
 import { get, update, save, exState, bells, hasBells, programProgress, resetAll, loadLive, clearLive } from './store.js';
-import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
+import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek, equipNote, equipOk, altFor, levelNote,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
 import { planSummary, recommend, REASON, exerciseSeries, bests, trained } from './stats.js';
@@ -46,6 +46,8 @@ const mins = (s) => `${Math.round(s / 60)} min`;
 // Stufe als Text (Index → „Stufe 3“)
 const stufe = (lv) => `Stufe ${lv + 1}`;
 const gearName = (id) => GEAR.find((g) => g.id === id)?.name ?? '';
+/** „Ohne Rucksack“, „Braucht Rucksack oder Bank oder Stuhl“ – needs: Alternativen aus EQUIP. */
+const equipNames = (needs, lead) => `${lead} ${needs.map((id) => EQUIP.find((x) => x.id === id)?.name ?? id).join(' oder ')}`;
 const MODEL_OPTS = [['m', 'Mann'], ['w', 'Frau']];
 
 /** Auswahl „Trainingsmodell: Mann · Frau“ (nur unter Mehr). Erst sichtbar, wenn alle Frauenbilder da sind. */
@@ -81,7 +83,8 @@ function bindModel(root = document, onChange = null) {
 
 /**
  * Equipment als Chips (an/aus). all: Karte „Mein Equipment“ unter Mehr mit allem aus EQUIP und GEAR;
- * sonst nur die Pilates-Hilfsmittel (Einrichtung). Nur GEAR wirkt auf die Pläne (gearEx), EQUIP ist Übersicht.
+ * sonst nur die Pilates-Hilfsmittel (Einrichtung). Fehlt etwas, ersetzt der Trainer Übungen bzw. Stufen
+ * (forWeek, levelOf in js/workout.js) oder zeigt einen Hinweis (Matte, Handtuch).
  */
 function gearHtml(all = false) {
   const { gear, equip } = get().profile;
@@ -172,6 +175,9 @@ function extraBlock(b, workout) {
     <ul class="blocks sub">${items}</ul></details></li>`;
 }
 
+/** Übungen eines Blocks (Intervall, Zirkel, Supersatz: alle, sonst die eine). */
+const blockExIds = (b) => (b.exercises ?? b.items?.map((i) => i.ex) ?? (b.ex ? [b.ex] : []));
+
 // Hinweis, wenn fitWorkout einen Block gekürzt hat
 const shortTxt = (b, unit) => (b.less ? ` · gekürzt um ${b.less === 1 ? `eine ${unit}` : `${b.less} ${unit}n`}, damit das Training kurz bleibt` : '');
 
@@ -224,7 +230,9 @@ function workoutList(workout, showHints = false) {
     const s = blockSummary(b);
     const pic = s.ex ? `<a href="#/uebung/${s.ex}" class="thumb">${visualHtml(exAt(s.ex), { size: 'xs' })}</a>` : `<span class="thumb icon">${b.type === 'rest' ? ICON.pause : ICON.flame}</span>`;
     const hint = `${s.hint ?? ''}${weekTxt(b)}`.replace(/^ · /, '');
-    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div>${s.load ? `<span class="load">${s.load}</span>` : ''}</li>`;
+    // Ersatz bzw. leichtere Stufe wegen fehlenden Equipments: immer sichtbar („ohne Rucksack: statt Stufe 3“)
+    const eq = [...new Set(blockExIds(b).map((id) => equipNote(b, id)).filter(Boolean))].join(' · ');
+    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${eq ? `<br><small class="muted eq">${eq}</small>` : ''}${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div>${s.load ? `<span class="load">${s.load}</span>` : ''}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -754,12 +762,13 @@ function renderExercise(id) {
   const hist = get().history.flatMap((h) => h.entries.filter((en) => en.ex === id && en.sets?.length).map((en) => ({ ...en, date: h.date }))).slice(0, 8);
   view().innerHTML = `
     <header class="top"><a href="#/uebungen" class="back">‹ Zurück</a><h1>${e.name}</h1><p class="muted small">${e.en} · ${e.muscles}</p>
-    ${e.gear ? `<p class="muted small">Mit ${gearName(e.gear)}. ${get().profile.gear.includes(e.gear) ? '' : `Ohne ${gearName(e.gear)} nimmt der Trainer: ${EX[e.mat].name}.`}</p>` : ''}</header>
+    ${e.gear ? `<p class="muted small">Mit ${gearName(e.gear)}. ${get().profile.gear.includes(e.gear) ? '' : `Ohne ${gearName(e.gear)} nimmt der Trainer: ${EX[e.mat].name}.`}</p>` : ''}
+    ${e.needs && !e.gear && altFor(id) ? `<p class="muted small">${equipNames(e.needs, 'Ohne')} nimmt der Trainer: ${EX[altFor(id).ex].name}.</p>` : ''}</header>
     ${visualHtml(cur, { size: 'lg' })}
     ${filmstripHtml(cur)}
     ${e.levels ? `<section class="card"><h3>Stufen</h3>
-      <p class="muted small">Deine Stufe: <b>${stufe(lv)} · ${cur.name}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}. Hast du das obere Ziel geschafft, schlägt dir der Trainer die nächste Stufe vor. Tippe auf eine Stufe, um selbst zu wechseln.</p>
-      <ol class="levels">${e.levels.map((l, i) => `<li><button class="${i === lv ? 'on' : ''}" data-lv="${i}"><b>${i + 1} · ${l.name}</b><small>${l.hint}</small></button></li>`).join('')}</ol>
+      <p class="muted small">Deine Stufe: <b>${stufe(lv)} · ${cur.name}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}${levelNote(id) ? ` (${levelNote(id)})` : ''}. Hast du das obere Ziel geschafft, schlägt dir der Trainer die nächste Stufe vor. Tippe auf eine Stufe, um selbst zu wechseln.</p>
+      <ol class="levels">${e.levels.map((l, i) => { const ok = equipOk(l.needs); return `<li><button class="${i === lv ? 'on' : ''}" data-lv="${i}"${ok ? '' : ' disabled aria-disabled="true"'}><b>${i + 1} · ${l.name}</b><small>${l.hint}${ok ? '' : ` ${equipNames(l.needs, 'Braucht')} (Mehr › Mein Equipment).`}</small></button></li>`; }).join('')}</ol>
       ${e.levels.some((l) => /Rucksack/.test(l.name + l.hint)) ? `<p class="muted small">${PACK_HINT}</p>` : ''}</section>` : ''}
     ${e.load !== 'none' ? `<section class="card row-between"><div><small class="muted">Dein Gewicht</small><br><b>${s.weight ? kg(s.weight) : 'ohne Kettlebell'}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}</div>
       <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}${hasBells() ? '' : '<a class="chip" href="#/einstellungen">Kettlebells eintragen</a>'}</div></section>` : ''}
@@ -773,7 +782,7 @@ function renderExercise(id) {
   // Stufe wechseln: Ziel wieder unten beginnen, Fehlversuche zurücksetzen
   view().querySelectorAll('[data-lv]').forEach((b) => (b.onclick = () => {
     const n = Number(b.dataset.lv);
-    if (n === lv) return;
+    if (n === lv || b.disabled) return;
     update(() => { const st = exState(id); st.level = n; delete st.reps; delete st.ladders; st.fails = 0; });
     route();
   }));
@@ -1019,7 +1028,7 @@ function renderSettings() {
       <p class="muted small" id="img-status" aria-live="polite"></p>
       <button class="btn ghost small" id="img-load" hidden>Bilder für offline laden</button></section>` : ''}
     <section class="card"><h3>Mein Equipment</h3><p class="muted small">Was hast du zu Hause?</p>${gearHtml(true)}
-      <p class="muted small">Fehlen Ring, Band oder Ball, nimmt der Trainer eine Variante auf der Matte.</p></section>
+      <p class="muted small">Der Trainer nimmt nur, was du hast: Ohne Rucksack gelten die Stufen ohne Last und statt Rudern Y-T-W, ohne Bank oder Stuhl der Ausfallschritt statt der Bulgarischen Kniebeuge mit Kettlebell. Fehlen Ring, Band oder Ball, nimmt er eine Variante auf der Matte. Ohne Matte und Handtuch bekommst du einen Hinweis, was stattdessen geht.</p></section>
     <section class="card"><h3>Trainer</h3>
       ${toggle('voice', 'Sprachansagen', st.settings.voice)}
       <div class="field">Ansagen

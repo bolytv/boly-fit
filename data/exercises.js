@@ -15,6 +15,13 @@
 //        für diese Stufe nicht stimmt (z. B. Skater Squat im Einbeinstand statt im Schrittstand).
 //        secPerRep: Sekunden je Wiederholung bei Tempo- oder Haltevorgaben der Stufe (z. B. 3 s ab, 2 s halten);
 //        geht in die Zeitschätzung und die automatische Kürzung ein (stepSeconds in js/workout.js).
+//        needs: Equipment, das die Stufe braucht (IDs aus EQUIP, eins davon genügt). Fehlt es laut
+//        Mehr › Mein Equipment, nimmt der Trainer die nächstleichtere Stufe ohne, die Steigerung überspringt sie.
+//        aid: Equipment, das nur hilft (z. B. Handtuch) – fehlt es, zeigt der Trainer einen Hinweis (soft in EQUIP).
+// needs / noEquip an einer Übung: Fehlt das Equipment, ersetzt der Trainer die Übung durch noEquip
+//        ({ ex, reps? }, siehe forWeek in js/workout.js) und zeigt „ohne …“ an.
+// overFace: Kettlebell über Gesicht oder Kopf im Liegen (z. B. Bodendrücken) – Einsteiger starten mit der leichtesten.
+// lightOnly: nie schwerer als die leichteste Kettlebell (z. B. Dead Bug: Gegengewicht über dem Gesicht).
 // cues: kurze Technik-Tipps für Ansagen und Übungsseite (je höchstens etwa 15 Wörter).
 // how: gesprochene Erklärung im Aufwärmen bzw. Cool-down (nach dem Namen, höchstens etwa 20 Wörter),
 //        siehe howTxt in js/player.js; ein Eintrag im Plan kann sie mit eigenem how ersetzen.
@@ -628,6 +635,9 @@ export const EXERCISES = [
     muscles: 'Oberschenkel, Gesäß, Gleichgewicht, Hüftbeuger (Dehnung)',
     groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['bulgarian_kb_top', 'bulgarian_kb_bottom'],
+    // Ohne Bank oder Stuhl: Ausfallschritt rückwärts (hinterer Fuß am Boden)
+    needs: ['bench'],
+    noEquip: { ex: 'reverse-lunge' },
     steps: [
       'Hinterer Fuß erhöht auf einer Bank. Ohne Bank: Sofa, stabiler Stuhl oder Treppenstufe. Die Unterlage muss fest stehen und darf nicht rutschen oder rollen – keinen Bürostuhl nehmen, einen Stuhl mit der Lehne an die Wand stellen.',
       'Etwa eine Beinlänge vor die Unterlage stellen, den Spann des hinteren Fußes auflegen. Vorderer Fuß flach, beide Füße etwa hüftbreit.',
@@ -1112,8 +1122,8 @@ export const EXERCISES = [
         ] },
       { name: 'Knie-Liegestütz', hint: 'Knie am Boden, der Körper bildet eine Linie von den Knien bis zum Kopf.', poses: ['pushup_knee_up', 'pushup_knee_down'], img: 'pushup-knee' },
       { name: 'Liegestütz', hint: 'Klassisch am Boden, nur Hände und Fußballen berühren den Boden.' },
-      { name: 'Liegestütz mit erhöhten Füßen', hint: 'Die Füße liegen auf dem flach liegenden, vollen Rucksack. Mehr Last auf Brust und Schultern.', poses: ['pushup_raised_up', 'pushup_raised_down'], img: 'pushup-raised' },
-      { name: 'Liegestütz mit Rucksack', hint: 'Rucksack (mittel) fest auf dem Rücken, Brust- und Hüftgurt zu, damit er beim Absenken nicht nach vorne rutscht.', poses: ['pushup_pack_up', 'pushup_pack_down'], img: 'pushup-pack' },
+      { name: 'Liegestütz mit erhöhten Füßen', hint: 'Die Füße liegen erhöht auf dem flach liegenden, vollen Rucksack oder einer stabilen, niedrigen Erhöhung wie einer Treppenstufe. Mehr Last auf Brust und Schultern.', poses: ['pushup_raised_up', 'pushup_raised_down'], img: 'pushup-raised', needs: ['pack', 'bench'] },
+      { name: 'Liegestütz mit Rucksack', hint: 'Rucksack (mittel) fest auf dem Rücken, Brust- und Hüftgurt zu, damit er beim Absenken nicht nach vorne rutscht.', poses: ['pushup_pack_up', 'pushup_pack_down'], img: 'pushup-pack', needs: ['pack'] },
       { name: 'Archer-Liegestütz', spoken: 'Artscher Liegestütz', spokenPlural: 'Artscher Liegestütze', unilateral: true, hint: 'Vorstufe zum einarmigen Liegestütz: Hände weit auseinander, zu einer Seite absenken, der andere Arm bleibt fast gestreckt. Abwechselnd links und rechts.', poses: ['pushup_archer_up', 'pushup_archer_down'], img: 'pushup-archer',
         steps: [
           'Liegestützposition, die Hände deutlich breiter als schulterbreit, Finger zeigen nach vorne oder leicht nach außen.',
@@ -1159,9 +1169,9 @@ export const EXERCISES = [
     poses: ['squat_top', 'squat_bottom'],
     levels: [
       { name: 'Kniebeuge', hint: 'Ohne Zusatzgewicht, die Arme gehen zum Ausgleich nach vorne.' },
-      { name: 'Kniebeuge mit Rucksack', hint: 'Rucksack (mittel) vor der Brust fest umarmen, wie beim Goblet Squat.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack' },
-      { name: 'Kniebeuge mit schwerem Rucksack', hint: 'Schwerer Rucksack vor der Brust oder fest auf dem Rücken, Gurte straff.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack' },
-      { name: 'Tempo-Kniebeuge mit schwerem Rucksack', hint: 'Drei Sekunden absenken, unten zwei Sekunden halten, dann zügig hoch.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack', secPerRep: 6 },
+      { name: 'Kniebeuge mit Rucksack', hint: 'Rucksack (mittel) vor der Brust fest umarmen, wie beim Goblet Squat.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack', needs: ['pack'] },
+      { name: 'Kniebeuge mit schwerem Rucksack', hint: 'Schwerer Rucksack vor der Brust oder fest auf dem Rücken, Gurte straff.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack', needs: ['pack'] },
+      { name: 'Tempo-Kniebeuge mit schwerem Rucksack', hint: 'Drei Sekunden absenken, unten zwei Sekunden halten, dann zügig hoch.', poses: ['squat_pack_top', 'squat_pack_bottom'], img: 'squat-pack', secPerRep: 6, needs: ['pack'] },
     ],
     steps: [
       'Füße etwas breiter als hüftbreit, Fußspitzen leicht nach außen.',
@@ -1194,10 +1204,10 @@ export const EXERCISES = [
     poses: ['split_top', 'split_bottom'],
     levels: [
       { name: 'Split Squat', hint: 'Großer Schrittstand, eine Hand darf zur Balance an die Wand.' },
-      { name: 'Split Squat mit Rucksack', hint: 'Rucksack (mittel bis schwer) fest auf dem Rücken, Hände an den Schultergurten.', poses: ['split_pack_top', 'split_pack_bottom'], img: 'split-squat-pack' },
+      { name: 'Split Squat mit Rucksack', hint: 'Rucksack (mittel bis schwer) fest auf dem Rücken, Hände an den Schultergurten.', poses: ['split_pack_top', 'split_pack_bottom'], img: 'split-squat-pack', needs: ['pack'] },
       { name: 'Bulgarische Kniebeuge (Fuß an der Wand)', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Rücken zur Wand, etwa eine Beinlänge davor. Den Spann des hinteren Fußes etwa kniehoch an die Wand legen.', poses: ['bulgarian_top', 'bulgarian_bottom'], img: 'split-squat-wall', steps: BULGARIAN_STEPS },
-      { name: 'Bulgarische Kniebeuge mit Rucksack', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Wie zuvor, dazu der Rucksack fest auf dem Rücken.', poses: ['bulgarian_pack_top', 'bulgarian_pack_bottom'], img: 'split-squat-wall-pack', steps: BULGARIAN_STEPS },
-      { name: 'Skater Squat', spoken: 'Skejter Skwott', spokenPlural: 'Skejter Skwotts', hint: 'Vorstufe zur einbeinigen Kniebeuge: auf einem Bein stehen, das hintere Knie gebeugt. Absenken, bis das hintere Knie sanft ein gefaltetes Handtuch berührt. Arme nach vorne.', poses: ['skater_top', 'skater_bottom'], img: 'split-squat-skater',
+      { name: 'Bulgarische Kniebeuge mit Rucksack', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Wie zuvor, dazu der Rucksack fest auf dem Rücken.', poses: ['bulgarian_pack_top', 'bulgarian_pack_bottom'], img: 'split-squat-wall-pack', steps: BULGARIAN_STEPS, needs: ['pack'] },
+      { name: 'Skater Squat', spoken: 'Skejter Skwott', spokenPlural: 'Skejter Skwotts', hint: 'Vorstufe zur einbeinigen Kniebeuge: auf einem Bein stehen, das hintere Knie gebeugt. Absenken, bis das hintere Knie sanft ein gefaltetes Handtuch berührt. Arme nach vorne.', poses: ['skater_top', 'skater_bottom'], img: 'split-squat-skater', aid: 'towel',
         steps: [
           'Ein gefaltetes Handtuch hinter das Standbein legen. Auf einem Bein stehen, das andere Knie gebeugt, der Fuß schwebt hinter dir.',
           'Arme nach vorne strecken, Bauch fest.',
@@ -1244,6 +1254,9 @@ export const EXERCISES = [
     groups: { main: ['ruecken', 'arme'], aux: ['schultern', 'rumpf'] },
     poses: ['packrow_down', 'packrow_up'],
     start: 1,
+    // Ohne Rucksack: Y-T-W (oberer Rücken, ohne Gewicht) – eine Zugübung ohne Gerät gibt es in der Bibliothek nicht
+    needs: ['pack'],
+    noEquip: { ex: 'ytw', reps: [4, 8] },
     levels: [
       { name: 'Rudern beidhändig, leichter Rucksack', hint: 'Rucksack leicht (etwa 5 kg), mit beiden Händen an den Schultergurten oder am Tragegriff.' },
       { name: 'Rudern beidhändig, mittlerer Rucksack', hint: 'Rucksack mittel (etwa 10 kg), beidhändig.' },
@@ -1283,9 +1296,9 @@ export const EXERCISES = [
     start: 1,
     levels: [
       { name: 'Beckenheben', hint: 'Beidbeinig ohne Zusatzgewicht, Arme liegen neben dem Körper.' },
-      { name: 'Beckenheben mit Rucksack', hint: 'Rucksack (mittel bis schwer) quer auf der Hüfte, mit beiden Händen festhalten.', poses: ['bridge_pack_down', 'bridge_pack_up'], img: 'bridge-pack' },
+      { name: 'Beckenheben mit Rucksack', hint: 'Rucksack (mittel bis schwer) quer auf der Hüfte, mit beiden Händen festhalten.', poses: ['bridge_pack_down', 'bridge_pack_up'], img: 'bridge-pack', needs: ['pack'] },
       { name: 'Einbeiniges Beckenheben', unilateral: true, hint: 'Ein Fuß bleibt am Boden, das andere Bein zeigt gestreckt schräg nach oben. Becken bleibt gerade.', poses: ['bridge_single_down', 'bridge_single_up'], img: 'bridge-single' },
-      { name: 'Einbeiniges Beckenheben mit Rucksack', unilateral: true, hint: 'Einbeinig, dazu der Rucksack auf der Hüfte.', poses: ['bridge_single_pack_down', 'bridge_single_pack_up'], img: 'bridge-single-pack' },
+      { name: 'Einbeiniges Beckenheben mit Rucksack', unilateral: true, hint: 'Einbeinig, dazu der Rucksack auf der Hüfte.', poses: ['bridge_single_pack_down', 'bridge_single_pack_up'], img: 'bridge-single-pack', needs: ['pack'] },
     ],
     steps: [
       'Auf den Rücken legen, Knie aufstellen, Füße hüftbreit und flach am Boden.',
@@ -1318,7 +1331,7 @@ export const EXERCISES = [
     poses: ['pike_up', 'pike_down'],
     levels: [
       { name: 'Pike-Liegestütz', spoken: 'Peik Liegestütz', hint: 'Hände und Füße am Boden, Hüfte hoch wie ein umgedrehtes V.' },
-      { name: 'Pike-Liegestütz mit erhöhten Füßen', spoken: 'Peik Liegestütz mit erhöhten Füßen', hint: 'Füße auf dem flach liegenden, vollen Rucksack, die Hüfte noch höher.', poses: ['pike_raised_up', 'pike_raised_down'], img: 'pike-pushup-raised' },
+      { name: 'Pike-Liegestütz mit erhöhten Füßen', spoken: 'Peik Liegestütz mit erhöhten Füßen', hint: 'Füße erhöht auf dem flach liegenden, vollen Rucksack oder einer stabilen, niedrigen Erhöhung wie einer Treppenstufe, die Hüfte noch höher.', poses: ['pike_raised_up', 'pike_raised_down'], img: 'pike-pushup-raised', needs: ['pack', 'bench'] },
       { name: 'Pike-Liegestütz an der Wand', spoken: 'Peik Liegestütz an der Wand', hint: 'Mit den Füßen an der Wand hochlaufen, bis die Hüfte über den Schultern ist. Nur so hoch, wie du sicher wieder herunterkommst.', poses: ['pike_wall_up', 'pike_wall_down'], img: 'pike-pushup-wall',
         steps: [
           'Mit dem Rücken zur Wand in den Liegestütz gehen, die Füße an der Wand.',
@@ -2084,12 +2097,20 @@ export const GEAR = [
 ];
 
 /**
- * Weiteres Equipment aus den Übungen und Plänen, nur als Übersicht unter Mehr › Mein Equipment.
- * Ändert keinen Plan. Standard: vorhanden (profile.equip in js/store.js). Kettlebells stehen extra unter „Meine Kettlebells“.
+ * Weiteres Equipment (Mehr › Mein Equipment). Standard: vorhanden (profile.equip in js/store.js).
+ * Kettlebells stehen extra unter „Meine Kettlebells“.
+ *  - Rucksack und Bank wirken auf die Pläne: Stufen und Übungen mit needs fallen weg (Ersatz, siehe forWeek
+ *    und levelOf in js/workout.js), der Trainer zeigt „ohne …“ (short).
+ *  - Matte und Handtuch helfen nur: Fehlen sie, zeigt der Trainer den Hinweis soft.
  */
 export const EQUIP = [
-  { id: 'mat', name: 'Matte' }, // Pilates-Plan, Übungen am Boden
-  { id: 'pack', name: 'Rucksack' }, // Körpergewicht-Plan: Rudern, Rucksack-Stufen (PACK_HINT)
-  { id: 'bench', name: 'Bank oder Stuhl' }, // Bulgarische Kniebeuge (hinterer Fuß erhöht)
-  { id: 'towel', name: 'Handtuch' }, // Skater Squat (Knie tippt auf ein gefaltetes Handtuch)
+  { id: 'mat', name: 'Matte', short: 'ohne Matte', soft: 'Ohne Matte: eine weiche Unterlage, z. B. Teppich oder gefaltete Decke.' }, // Übungen am Boden (FLOOR)
+  { id: 'pack', name: 'Rucksack', short: 'ohne Rucksack' }, // Körpergewicht-Plan: Rudern, Rucksack-Stufen (PACK_HINT)
+  { id: 'bench', name: 'Bank oder Stuhl', short: 'ohne Bank' }, // Bulgarische Kniebeuge mit Kettlebell, erhöhte Füße
+  { id: 'towel', name: 'Handtuch', short: 'ohne Handtuch', soft: 'Ohne Handtuch: ein Kissen oder ein gefalteter Pullover als Ziel für das Knie.' }, // Skater Squat
 ];
+
+/** Übungen am Boden (Liegen, Knien, Stütz): ohne Matte der Hinweis auf eine weiche Unterlage. Pilates zählt immer dazu. */
+export const FLOOR = new Set(['getup', 'half-getup', 'floor-press', 'armbar', 'cat-cow', 'worlds-greatest-stretch', 'hip-flexor-stretch',
+  'glute-bridge', 'russian-twist', 'dead-bug', 'half-kneeling-press', 'pushup', 'bridge', 'pike-pushup', 'ytw', 'back-extension',
+  'mountain-climber', 'dead-bug-bw', 'chest-stretch']);

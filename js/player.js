@@ -1,6 +1,6 @@
 // Der Trainer: führt Schritt für Schritt durch das Workout.
 import { EX, EASIER } from '../data/exercises.js';
-import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf } from './workout.js';
+import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf, nextLevel, equipOk, softHints } from './workout.js';
 import { visualHtml, startVisuals, firstImage } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -867,6 +867,7 @@ function render() {
         </div>
         ${s.rampBlock ? `<p class="pl-ramp">${rampLine(s)}</p>` : ''}
         ${variant ? `<p class="pl-ramp">Variante: ${variant.short}</p>` : ''}
+        ${s.equip ? `<p class="pl-ramp">${s.equip[0].toUpperCase()}${s.equip.slice(1)}</p>` : ''}
         ${s.note ? `<p class="pl-note">${s.note}</p>` : ''}
         ${timed ? `
           <div class="pl-row">
@@ -906,6 +907,7 @@ function techBox(ex) {
     <section class="pl-tech">
       <h3>Technik: ${ex.name}</h3>
       ${ex.hint ? `<p>Stufe ${ex.level + 1} von ${ex.levels.length}: ${ex.hint}</p>` : ''}
+      ${softHints(ex.id, ex.levels ? ex.level : null).map((t) => `<p>${t}</p>`).join('')}
       <ol>${list(ex.steps)}</ol>
       <h4>Darauf achten</h4>
       <ul>${list(ex.cues)}</ul>
@@ -1081,12 +1083,13 @@ function chooseLevel(s) {
   const dlg = document.createElement('div');
   dlg.className = 'sheet';
   dlg.innerHTML = `<div class="sheet-card"><h3>Stufe für ${ex.name}</h3>
-    <ol class="levels">${ex.levels.map((l, i) => `<li><button class="${i === cur ? 'on' : ''}" data-lv="${i}"><b>${i + 1} · ${l.name}</b></button></li>`).join('')}</ol>
+    <ol class="levels">${ex.levels.map((l, i) => { const ok = equipOk(l.needs); return `<li><button class="${i === cur ? 'on' : ''}" data-lv="${i}"${ok ? '' : ' disabled aria-disabled="true"'}><b>${i + 1} · ${l.name}</b>${ok ? '' : '<small>Equipment fehlt (Mehr › Mein Equipment)</small>'}</button></li>`; }).join('')}</ol>
     <button class="btn ghost" data-lv="">Abbrechen</button></div>`;
   document.body.appendChild(dlg);
   dlg.onclick = (e) => {
     const t = e.target.closest('[data-lv]');
     if (!t && e.target !== dlg) return;
+    if (t?.disabled) return;
     if (t && t.dataset.lv !== '') {
       const lv = Number(t.dataset.lv);
       W.levels[s.ex] = lv;
@@ -1121,7 +1124,8 @@ function easierFor(s) {
   if (EX[id].levels) {
     // Aufwärmsatz: er liegt eine Stufe tiefer, maßgeblich ist die Stufe im Haupttraining
     const lv = s.warmupSet ? (W.levels[id] ?? levelOf(id)) : stepLevel(s);
-    if (lv > 0) return { level: lv - 1, name: exAt(id, lv - 1).name };
+    const down = nextLevel(id, lv, -1); // nächstleichtere Stufe, die mit dem Equipment geht
+    if (down !== null) return { level: down, name: exAt(id, down).name };
     // erste Stufe: andere, leichtere Übung, falls es eine gibt (z. B. Pilates: Hundert → Atmung)
   }
   const alt = EASIER[id];
@@ -1141,12 +1145,12 @@ function applyPain(p) {
     if (p.level !== undefined) {
       // feste Stufe im Aufwärmen bzw. Cool-down bleibt; im Training (Pilates: Hundert, Unterarmstütz) gilt die leichtere
       if (s.fixedLevel && !s.warmupSet && s.section !== 'Training') return;
-      s.painLevel = s.warmupSet ? Math.max(0, p.level - 1) : p.level;
+      s.painLevel = s.warmupSet ? nextLevel(p.ex, p.level, -1) ?? p.level : p.level;
       if (s.mode === 'reps') s.perSide = !!exAt(p.ex, s.painLevel).unilateral;
       return;
     }
     const alt = EX[p.alt];
-    Object.assign(s, { orig: p.ex, ex: p.alt, note: undefined, ramp: undefined, rampBlock: undefined, level: null, fixedLevel: false });
+    Object.assign(s, { orig: p.ex, ex: p.alt, note: undefined, equip: undefined, ramp: undefined, rampBlock: undefined, level: null, fixedLevel: false });
     if (!s.warmupSet) s.weight = alt.load === 'none' ? 0 : exState(p.alt).weight;
     if (s.mode === 'reps') s.perSide = !!alt.unilateral;
     if (s.side && !alt.unilateral) s.side = null;
@@ -1549,7 +1553,9 @@ function saveSession(results, rateable, ratings, sg, duration, early, painAll = 
       const s = exState(x.ex);
       if (!x.bw) s.weight = x.next.weight; // Block ohne Kettlebell: Kettlebell-Gewicht nicht anfassen
       s[x.field] = x.next.value;
-      if (x.next.level !== undefined) s.level = x.next.level;
+      // Stufe nur bei einem Wechsel speichern: Ohne Rucksack bleibt die gespeicherte Rucksack-Stufe erhalten
+      // (levelOf in workout.js nimmt dann die Stufe ohne), bis eine Steigerung bzw. ein Rückschritt kommt
+      if (x.next.level !== undefined && x.next.level !== x.cur.level) s.level = x.next.level;
       if (x.ramp) s.ramp = { ...x.ramp }; // Zwischenstufe beginnt oder rückt vor
       else if (x.ramp === null) delete s.ramp; // geschafft (alle Sätze schwer) oder keine
       s.fails = x.fails;
