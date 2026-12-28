@@ -1372,7 +1372,7 @@ function finish(early = false) {
   const RATE = [['leicht', 'leicht'], ['gut', 'gut'], ['schwer', 'schwer'], ['weh', 'tut weh']];
 
   root.innerHTML = `
-    <header class="pl-head"><span></span><div class="pl-title"><small>Geschafft</small><span>${W.workout.name}</span></div><span></span></header>
+    <header class="pl-head"><span></span><div class="pl-title"><small>${early || !counts ? 'Beendet' : 'Geschafft'}</small><span>${W.workout.name}</span></div><span></span></header>
     <div class="pl-finish">
       <div class="trophy">${ICON.check}</div>
       <h2>${early || !counts ? 'Training beendet' : 'Training geschafft!'}</h2>
