@@ -1,9 +1,9 @@
-import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR } from '../data/exercises.js';
+import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, MUSCLES, MUSCLE } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady } from './figure.js';
 import { get, update, save, exState, bells, programProgress, resetAll, loadLive, clearLive } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
-  adjustWorkout, droppedInShort, rampFor, atTop, variantFor } from './workout.js';
+  adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
 import { planSummary, recommend, REASON, exerciseSeries, bests } from './stats.js';
 import { startWorkout, TIP_SESSIONS } from './player.js';
@@ -204,6 +204,12 @@ function workoutList(workout, showHints = false) {
   }).join('')}</ul>`;
 }
 
+/** Zeile „Schwerpunkt: Po/Hüfte · Beine · Rücken“ (Hauptmuskeln im Haupttraining, siehe focusOf). */
+function focusHtml(workout) {
+  const f = focusOf(workout);
+  return f.length ? `<p class="focus muted small">Schwerpunkt: ${f.map((g) => MUSCLE[g]).join(' · ')}</p>` : '';
+}
+
 /** Entlastungswoche gilt für alle Pläne außer der Mobilitäts-Einheit. */
 const deloadFor = (pid) => pid !== 'mobilitaet' && deloadActive();
 
@@ -393,6 +399,7 @@ function renderToday() {
         <h2>${workout.name}</h2>
         <small class="muted">ca. ${estimateMinutes(shown)} min${deload ? ' · Entlastungswoche' : ''}</small></div>
       </div>
+      ${focusHtml(shown)}
       ${workoutList(shown)}
       <button class="btn primary xl" id="go">Training starten</button>
     </section>`}
@@ -604,6 +611,7 @@ function renderProgram(pid) {
     ${p.workouts.map((w, i) => `
       <section class="card">
         <div class="row-between"><h2>${w.name}</h2><small class="muted">${hasWeeks ? `Woche ${wk} · ` : ''}ca. ${estimateMinutes(forWeek(w, wk))} min</small></div>
+        ${focusHtml(forWeek(w, wk))}
         ${workoutList(thisWeek(w), true)}
         <button class="btn" data-start="${i}">Diese Einheit starten</button>
       </section>`).join('')}
@@ -627,23 +635,60 @@ function renderProgram(pid) {
 
 // ---------------- Übungen ----------------
 
+// Filter der Übungsliste: Suche und Muskelgruppe. Bleibt beim Zurücknavigieren erhalten (auch nach
+// einem Neuladen in derselben Sitzung, sessionStorage; der gespeicherte Wert wird geprüft).
+const EX_FILTER_KEY = 'boly-fit-uebungen-filter';
+const exFilter = (() => {
+  try {
+    const f = JSON.parse(sessionStorage.getItem(EX_FILTER_KEY));
+    return { q: typeof f?.q === 'string' ? f.q.slice(0, 60) : '', g: Object.hasOwn(MUSCLE, f?.g) ? f.g : '' };
+  } catch { return { q: '', g: '' }; }
+})();
+const saveExFilter = () => { try { sessionStorage.setItem(EX_FILTER_KEY, JSON.stringify(exFilter)); } catch { /* privat: nur im Speicher */ } };
+const groupsTxt = (e) => e.groups.main.map((g) => MUSCLE[g]).join(' · ');
+
+/** Kachel der Übungsliste. aux: Gruppen-ID, wenn die Übung nur als Nebenmuskel zum Filter passt („auch Rücken“). */
+function exTile(e, aux = '') {
+  return `<a class="ex-tile" href="#/uebung/${e.id}">${visualHtml(e, { size: 'sm' })}<b>${e.name}</b><small class="muted">${e.en}</small>
+    <small class="groups">${groupsTxt(e)}</small>${aux ? `<small class="aux">auch ${MUSCLE[aux]}</small>` : ''}</a>`;
+}
+
 function renderExercises() {
   view().innerHTML = `
     <header class="top"><h1>Übungen</h1>
-    <input type="search" id="q" placeholder="Übung suchen …" autocomplete="off"></header>
+    <input type="search" id="q" placeholder="Übung suchen …" autocomplete="off">
+    <div class="chips muscle-filter" id="mfilter" role="group" aria-label="Nach Muskelgruppe filtern">${MUSCLES.map((m) => `<button class="chip" data-m="${m.id}" aria-pressed="false">${m.name}</button>`).join('')}</div></header>
     <div id="exlist"></div>`;
-  const draw = (q = '') => {
-    q = q.toLowerCase();
-    $('#exlist').innerHTML = CATEGORIES.map((c) => {
-      const list = EXERCISES.filter((e) => e.cat === c.id && (`${e.name} ${e.en}`.toLowerCase().includes(q)));
-      if (!list.length) return '';
-      return `<h3 class="cat">${c.name}</h3><div class="ex-grid">${list.map((e) => `
-        <a class="ex-tile" href="#/uebung/${e.id}">${visualHtml(e, { size: 'sm' })}<b>${e.name}</b><small class="muted">${e.en}</small></a>`).join('')}</div>`;
-    }).join('') || '<p class="muted">Keine Übung gefunden.</p>';
+  const draw = () => {
+    const q = exFilter.q.toLowerCase();
+    const g = exFilter.g;
+    view().querySelectorAll('[data-m]').forEach((b) => { const on = b.dataset.m === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const found = EXERCISES.filter((e) => `${e.name} ${e.en}`.toLowerCase().includes(q));
+    if (g) {
+      // Muskelgruppe gewählt: erst die Übungen mit der Gruppe als Hauptmuskel, dann als Nebenmuskel
+      const main = found.filter((e) => e.groups.main.includes(g));
+      const aux = found.filter((e) => e.groups.aux.includes(g));
+      $('#exlist').innerHTML = [
+        main.length ? `<h3 class="cat">${MUSCLE[g]} · Hauptmuskel</h3><div class="ex-grid">${main.map((e) => exTile(e)).join('')}</div>` : '',
+        aux.length ? `<h3 class="cat">${MUSCLE[g]} · zusätzlich beteiligt</h3><div class="ex-grid">${aux.map((e) => exTile(e, g)).join('')}</div>` : '',
+      ].join('') || '<p class="muted">Keine Übung gefunden.</p>';
+    } else {
+      $('#exlist').innerHTML = CATEGORIES.map((c) => {
+        const list = found.filter((e) => e.cat === c.id);
+        if (!list.length) return '';
+        return `<h3 class="cat">${c.name}</h3><div class="ex-grid">${list.map((e) => exTile(e)).join('')}</div>`;
+      }).join('') || '<p class="muted">Keine Übung gefunden.</p>';
+    }
     startVisuals(view());
   };
+  $('#q').value = exFilter.q;
   draw();
-  $('#q').oninput = (e) => draw(e.target.value);
+  $('#q').oninput = (e) => { exFilter.q = e.target.value.slice(0, 60); saveExFilter(); draw(); };
+  view().querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => {
+    exFilter.g = exFilter.g === b.dataset.m ? '' : b.dataset.m;
+    saveExFilter();
+    draw();
+  }));
 }
 
 function renderExercise(id) {

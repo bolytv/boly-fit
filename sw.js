@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v39';
+const VERSION = 'kb-coach-v41';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
