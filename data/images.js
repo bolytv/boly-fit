@@ -157,4 +157,9 @@ export const IMAGES_W = {
   'getup': 5,
   'floor-press': 2,
   'suitcase-carry': 2,
+  'cat-cow': 2,
+  'worlds-greatest-stretch': 2,
+  'halo': 2,
+  'hip-flexor-stretch': 2,
+  'push-press': 3,
 };

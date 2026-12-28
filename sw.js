@@ -8,6 +8,7 @@ const VERSION = 'kb-coach-v46';
 const VERSION = 'kb-coach-v47';
 const VERSION = 'kb-coach-v48';
 const VERSION = 'kb-coach-v49';
+const VERSION = 'kb-coach-v50';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
