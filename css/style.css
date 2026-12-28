@@ -706,6 +706,7 @@ body.no-tabs .tabbar, body.in-workout .tabbar { display: none; }
 .sheet-card .chips { margin: 12px 0 16px; }
 .sheet-card .chip { min-height: 52px; min-width: 72px; font-size: 1.05rem; }
 .sheet-card .btn { width: 100%; }
+.kb-ask .btn:disabled { opacity: .55; cursor: default; } /* Kettlebell-Abfrage: „Weiter“ erst mit mindestens einer Kettlebell */
 /* Passwort-Dialog der Sicherung: oben, damit die Bildschirmtastatur ihn nicht verdeckt */
 .sheet.dlg { align-items: flex-start; padding: calc(16px + var(--sat)) calc(12px + var(--sar)) 16px calc(12px + var(--sal)); overflow-y: auto; }
 .sheet.dlg .sheet-card { border-radius: 28px; padding: 22px 20px; animation: fade .15s ease; }

@@ -2,7 +2,7 @@
 // und berechnet nach dem Training die Steigerungs-Vorschläge.
 import { EX, MUSCLES } from '../data/exercises.js';
 import { WARMUP, COOLDOWN } from '../data/programs.js';
-import { exState, lightest, nextBell, get } from './store.js';
+import { exState, lightest, nextBell, get, hasBells } from './store.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -186,10 +186,12 @@ function withGear(workout) {
  * Einheit für eine Planwoche: Blöcke mit fromWeek/toWeek gibt es nur in diesen Wochen
  * (z. B. im Plan „Aufbau“ der Snatch erst ab Woche 3, vorher der High Pull).
  * week null: alle Blöcke (Planübersicht). Dazu Matten-Varianten für fehlende Hilfsmittel (withGear).
+ * Ohne eingetragene Kettlebell entfallen Blöcke mit needsKb (Mobilität: Koffer-Tragen).
  * Einheiten ohne solche Blöcke kommen unverändert zurück.
  */
 export function forWeek(workout, week) {
-  const w = withGear(workout);
+  let w = withGear(workout);
+  if (!hasBells() && w.blocks.some((b) => b.needsKb)) w = { ...w, blocks: w.blocks.filter((b) => !b.needsKb) };
   if (week === null || week === undefined || !w.blocks.some((b) => b.fromWeek || b.toWeek)) return w;
   return { ...w, blocks: w.blocks.filter((b) => (!b.fromWeek || week >= b.fromWeek) && (!b.toWeek || week <= b.toWeek)) };
 }
@@ -722,6 +724,8 @@ export function suggestions(results) {
             ? `Oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`
             : ex.load === 'none'
             ? 'Ziel erreicht – bleib dran.'
+            : !cur.weight && !hasBells()
+            ? 'Oberes Ziel erreicht. Mit einer Kettlebell geht es weiter: Trag sie unter Mehr › Meine Kettlebells ein.'
             : `Schwerste Kettlebell und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
         }
       }

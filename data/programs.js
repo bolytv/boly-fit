@@ -18,6 +18,9 @@
 // maxTraining (Minuten) an einer Einheit: Obergrenze fürs Haupttraining. Liegt die Schätzung wegen hoher
 // Stufen darüber, fällt eine Runde bzw. Leiter weg (fitWorkout in js/workout.js).
 // days an einem Plan: Trainingstage, die beim Aktivieren eingestellt werden (0 = So … 6 = Sa).
+// Kettlebell-Pläne (alle ohne bw und ohne kbOptional) fragen ohne eingetragene Kettlebell vor dem
+// Aktivieren bzw. Start nach den Kettlebells (js/app.js). kbOptional: Plan geht auch ohne Kettlebell
+// (Mobilität: leichte Übungen ohne Gewicht); needsKb an einem Block: entfällt ohne Kettlebell (forWeek).
 // fromWeek / toWeek an einem Block: nur ab bzw. bis zu dieser Planwoche (z. B. Snatch erst ab Woche 3).
 // Weitere Block-Felder: bw (ohne Kettlebell, auch bei Kettlebell-Übungen), level (feste Stufe
 // einer Stufen-Übung, z. B. im Aufwärmen; sonst gilt die aktuelle Stufe des Nutzers),
@@ -445,6 +448,7 @@ export const PROGRAMS = [
     level: 'Alle',
     weeks: 0,
     perWeek: 2,
+    kbOptional: true,
     description:
       'Rund 12 Minuten für Hüfte, Schultern und Rücken – als Ausgleich zum Sitzen, an trainingsfreien Tagen oder als lockere Einheit nach dem Krafttraining.',
     workouts: [
@@ -460,7 +464,7 @@ export const PROGRAMS = [
           { type: 'timed', ex: 'goblet-squat', seconds: 45, light: true, note: 'Unten halten und sanft hin und her wiegen.' },
           { type: 'timed', ex: 'armbar', seconds: 30, sides: true, light: true },
           { type: 'sets', ex: 'windmill', sets: 2, reps: [3, 5], noteInfo: true, note: 'Erst ohne Kettlebell lernen, der Arm zeigt trotzdem senkrecht nach oben.' },
-          { type: 'timed', ex: 'suitcase-carry', seconds: 30, sides: true },
+          { type: 'timed', ex: 'suitcase-carry', seconds: 30, sides: true, needsKb: true },
         ],
       },
     ],

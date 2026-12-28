@@ -123,8 +123,11 @@ function normalize(input) {
 
   const profile = { ...DEFAULT.profile, ...obj(s.profile) };
   profile.onboarded = profile.onboarded === true;
-  profile.bells = [...new Set(arr(profile.bells).filter(isWeight))];
-  if (!profile.bells.length) profile.bells = [...DEFAULT.profile.bells];
+  // Kettlebells: eine leere Liste ist erlaubt („Ich starte ohne Kettlebell“, letzte entfernt).
+  // Kein Array oder nur ungültige Einträge (fremde Daten): wie bisher die Standardwerte.
+  const rawBells = arr(profile.bells);
+  profile.bells = [...new Set(rawBells.filter(isWeight))];
+  if (!profile.bells.length && (rawBells.length || !Array.isArray(obj(s.profile).bells))) profile.bells = [...DEFAULT.profile.bells];
   const toDays = (v) => [...new Set(arr(v).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
   profile.days = toDays(profile.days);
   // Trainingstage vor dem Körpergewicht-Plan (kommen beim Wechsel zurück zu einem Kettlebell-Plan); optional
@@ -290,6 +293,8 @@ export function resetAll() {
 // ---------- Kettlebells & Gewichte ----------
 
 export const bells = () => [...state.profile.bells].sort((a, b) => a - b);
+/** Mindestens eine Kettlebell eingetragen? (Leer: „Ich starte ohne Kettlebell“ oder alle entfernt.) */
+export const hasBells = () => state.profile.bells.length > 0;
 
 export function defaultWeight(exId) {
   const ex = EX[exId];
@@ -315,9 +320,10 @@ export function exState(exId) {
   const s = state.ex[exId];
   const bodyweight = s.weight === 0 && EX[exId]?.bodyweightStart; // bewusst ohne Kettlebell
   if (EX[exId]?.load !== 'none' && !bodyweight && (!s.weight || !state.profile.bells.includes(s.weight))) {
-    // Kettlebell wurde entfernt → passende vorhandene wählen
+    // Kettlebell wurde entfernt → passende vorhandene wählen; noch kein Gewicht (angelegt, als keine
+    // Kettlebell eingetragen war) → Startgewicht der Übung statt der leichtesten
     const b = bells();
-    if (b.length) s.weight = b.reduce((best, x) => (Math.abs(x - s.weight) < Math.abs(best - s.weight) ? x : best), b[0]);
+    if (b.length) s.weight = !s.weight ? defaultWeight(exId) : b.reduce((best, x) => (Math.abs(x - s.weight) < Math.abs(best - s.weight) ? x : best), b[0]);
   }
   // Zwischenstufe: Ziel-Kettlebell entfernt oder nicht mehr schwerer → Zwischenstufe entfällt
   if (s.ramp && (!state.profile.bells.includes(s.ramp.to) || s.ramp.to <= (s.weight || 0))) delete s.ramp;

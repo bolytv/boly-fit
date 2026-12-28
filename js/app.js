@@ -1,7 +1,7 @@
 import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady } from './figure.js';
-import { get, update, save, exState, bells, programProgress, resetAll, loadLive, clearLive } from './store.js';
+import { get, update, save, exState, bells, hasBells, programProgress, resetAll, loadLive, clearLive } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
@@ -229,6 +229,7 @@ const deloadFor = (pid) => pid !== 'mobilitaet' && deloadActive();
  * Bei „müde“ oder „Wenig Zeit“ startet die Kurzfassung (adjustWorkout in workout.js).
  */
 function begin(pid, wIndex) {
+  if (!bellsReady(pid)) return askBells(pid, () => begin(pid, wIndex)); // Kettlebell-Plan ohne Kettlebell
   const program = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
   const week = planWeek(program, programProgress(pid).done);
   const base = forWeek(program.workouts[wIndex], week);
@@ -262,6 +263,37 @@ function resumeHtml(live) {
     <div class="pl-row"><button class="btn primary small" id="resume">Fortsetzen</button><button class="btn ghost small" id="resume-drop">Verwerfen</button></div>
   </section>`;
 }
+
+/** Kettlebell-Plan? Alle Pläne außer Körpergewicht, Pilates (bw) und Mobilität (kbOptional). */
+const kbPlan = (pid) => Object.hasOwn(PROGRAM, pid) && !PROGRAM[pid].bw && !PROGRAM[pid].kbOptional;
+/** Kann der Plan so starten? Kettlebell-Pläne brauchen mindestens eine eingetragene Kettlebell. */
+const bellsReady = (pid) => !kbPlan(pid) || hasBells();
+
+/**
+ * Noch keine Kettlebell eingetragen (Start ohne Kettlebell oder alle entfernt), aber ein Kettlebell-Plan
+ * soll aktiv werden oder starten: erst kurz nach den Kettlebells fragen, dann geht es weiter (then).
+ */
+function askBells(pid, then) {
+  const dlg = document.createElement('div');
+  dlg.className = 'sheet';
+  dlg.innerHTML = `<div class="sheet-card kb-ask" role="dialog" aria-labelledby="kb-title">
+    <h3 id="kb-title">Welche Kettlebells hast du?</h3>
+    <p class="muted small">„${PROGRAM[pid].short}“ ist ein Kettlebell-Plan. Trag deine Kettlebells ein, dann wählt der Trainer passende Startgewichte.</p>
+    <div id="kb-bells"></div>
+    <button class="btn primary xl" id="kb-go" disabled>Weiter</button>
+    <button class="link" id="kb-cancel">Abbrechen</button>
+  </div>`;
+  document.body.appendChild(dlg);
+  const go = $('#kb-go', dlg);
+  bellEditor($('#kb-bells', dlg), () => (go.disabled = !hasBells()));
+  const close = () => dlg.remove();
+  dlg.onclick = (e) => {
+    if (e.target === dlg || e.target.closest('#kb-cancel')) return close();
+    if (e.target.closest('#kb-go') && hasBells()) { close(); then(); }
+  };
+}
+
+const whenBells = (pid, then) => (bellsReady(pid) ? then() : askBells(pid, then));
 
 /** Kurzcheck als Bottom-Sheet: schlicht, eine Zeile Info zur Dauer, „Los geht's“ startet sofort. */
 function quickCheck(base, deload, go) {
@@ -424,7 +456,7 @@ function renderToday() {
   if (summary) {
     const rec = recommend(program.id);
     $('#again').onclick = () => { update((s) => (s.progress[program.id] = { done: 0, startedAt: new Date().toISOString() })); route(); };
-    $('#switch') && ($('#switch').onclick = () => {
+    $('#switch') && ($('#switch').onclick = () => whenBells(rec, () => {
       update((s) => {
         activateProgram(s, rec);
         // schon einmal abgeschlossen (z. B. Kraft ↔ Kondition): von vorne beginnen
@@ -433,7 +465,7 @@ function renderToday() {
       });
       if (dayNote) location.hash = `#/plan/${rec}`; // Trainingstage wurden umgestellt: Hinweis auf der Planseite
       else route();
-    });
+    }));
   }
   $('#mob') && ($('#mob').onclick = () => begin('mobilitaet', 0));
   $('#deload-yes') && ($('#deload-yes').onclick = () => { acceptDeload(); route(); });
@@ -627,11 +659,11 @@ function renderProgram(pid) {
     ${pr.done ? `<button class="link" id="reset">Fortschritt in diesem Plan zurücksetzen (${pr.done} Einheiten)</button>` : ''}
   `;
   dayNote = ''; // nur einmal zeigen
-  $('#activate') && ($('#activate').onclick = () => {
+  $('#activate') && ($('#activate').onclick = () => whenBells(pid, () => {
     update((s) => activateProgram(s, pid));
     route();
     $('#daynote')?.scrollIntoView({ block: 'center' }); // Hinweis zu den Trainingstagen sichtbar machen
-  });
+  }));
   view().querySelectorAll('[data-start]').forEach((b) => (b.onclick = () => begin(pid, Number(b.dataset.start))));
   $('#reset') && ($('#reset').onclick = () => {
     if (confirm('Zähler für diesen Plan auf 0 setzen? (Verlauf und Gewichte bleiben erhalten)')) {
@@ -716,7 +748,7 @@ function renderExercise(id) {
       <ol class="levels">${e.levels.map((l, i) => `<li><button class="${i === lv ? 'on' : ''}" data-lv="${i}"><b>${i + 1} · ${l.name}</b><small>${l.hint}</small></button></li>`).join('')}</ol>
       ${e.levels.some((l) => /Rucksack/.test(l.name + l.hint)) ? `<p class="muted small">${PACK_HINT}</p>` : ''}</section>` : ''}
     ${e.load !== 'none' ? `<section class="card row-between"><div><small class="muted">Dein Gewicht</small><br><b>${s.weight ? kg(s.weight) : 'ohne Kettlebell'}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}</div>
-      <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}</div></section>` : ''}
+      <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}${hasBells() ? '' : '<a class="chip" href="#/einstellungen">Kettlebells eintragen</a>'}</div></section>` : ''}
     <section class="card"><h3>So geht's</h3><ol>${cur.steps.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${cur.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
       <button class="btn ghost small" id="speak">Vorlesen</button></section>
@@ -853,16 +885,16 @@ function histLines(x) {
 
 // ---------------- Einstellungen / Einrichtung ----------------
 
-function bellEditor(container, onChange) {
+/** Kettlebells eintragen und entfernen. Eine leere Liste ist erlaubt; empty: Hinweis, solange keine eingetragen ist. */
+function bellEditor(container, onChange, empty = '') {
   const draw = () => {
     const b = bells();
-    container.innerHTML = `<div class="chips">${b.map((x) => `<button class="chip on" data-rm="${x}" aria-label="${x} kg entfernen">${x} kg <span aria-hidden="true">✕</span></button>`).join('')}</div>
+    container.innerHTML = `${!b.length && empty ? `<p class="muted small">${empty}</p>` : ''}<div class="chips">${b.map((x) => `<button class="chip on" data-rm="${x}" aria-label="${x} kg entfernen">${x} kg <span aria-hidden="true">✕</span></button>`).join('')}</div>
       <div class="add-bell">
         <select id="bell-add">${[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48].filter((x) => !b.includes(x)).map((x) => `<option value="${x}">${x} kg</option>`).join('')}</select>
         <button class="btn small" id="bell-add-btn">+ Hinzufügen</button>
       </div>`;
     container.querySelectorAll('[data-rm]').forEach((el) => (el.onclick = () => {
-      if (bells().length <= 1) return alert('Mindestens eine Kettlebell wird benötigt.');
       update((s) => (s.profile.bells = s.profile.bells.filter((x) => x !== Number(el.dataset.rm))));
       draw(); onChange && onChange();
     }));
@@ -906,7 +938,7 @@ function renderSetup() {
     <section class="card note" id="reco"><b>Empfehlung:</b> Starte mit <b>„Grundlagen: Technik & Basis“</b> (4 Wochen). Danach Kraft oder Kondition – Mobilität passt jederzeit dazu.</section>
     <button class="btn primary xl" id="done">Los geht's</button>
     <p class="disclaimer">Training auf eigene Verantwortung. Bei Bluthochdruck, Herz-Kreislauf-Erkrankungen, Schwangerschaft, akuten Rücken- oder Schulterbeschwerden vorher ärztlich abklären lassen. Wenn möglich, die Grundübungen einmal von einer Trainerin oder einem Trainer prüfen lassen.</p>`;
-  bellEditor($('#bells'));
+  bellEditor($('#bells'), null, 'Keine Kettlebell? Dann wähle „Ich starte ohne Kettlebell“.');
   bindGear();
   let noKb = false;
   let plan = 'koerpergewicht'; // Plan ohne Kettlebell: Körpergewicht oder Pilates
@@ -944,8 +976,10 @@ function renderSetup() {
     b.classList.toggle('on');
   };
   $('#done').onclick = () => {
+    if (!noKb && !hasBells()) return alert('Trag mindestens eine Kettlebell ein oder wähle „Ich starte ohne Kettlebell“.');
     update((s) => {
       s.profile.onboarded = true;
+      if (noKb) s.profile.bells = []; // ohne Kettlebell: wirklich keine (gefragt wird erst vor einem Kettlebell-Plan)
       s.activeProgram = noKb ? plan : 'grundlagen';
       s.ex = {};
       if (noKb && PROGRAM[plan].days) s.profile.kbDays = [...DEFAULT_DAYS]; // Wechsel zu einem Kettlebell-Plan: Mo, Mi, Fr
@@ -996,14 +1030,14 @@ function renderSettings() {
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
-  bellEditor($('#bells'));
+  bellEditor($('#bells'), null, 'Keine Kettlebell eingetragen. Körpergewicht, Pilates und Mobilität gehen ohne. Vor einem Kettlebell-Plan fragt die App nach deinen Kettlebells.');
   dayEditor($('#days'));
   bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // sofort neu zeichnen, Position bleibt
   bindGear();
   $('#cal-time').onchange = (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((s) => (s.settings.calTime = e.target.value)); };
   $('#cal').onclick = async () => {
     const s = get();
-    const ics = buildIcs({ days: s.profile.days, time: s.settings.calTime, title: PROGRAM[s.activeProgram].bw ? 'Training' : 'Kettlebell-Training' });
+    const ics = buildIcs({ days: s.profile.days, time: s.settings.calTime, title: kbPlan(s.activeProgram) ? 'Kettlebell-Training' : 'Training' });
     const msg = $('#cal-msg');
     if (!ics) { msg.textContent = 'Wähle zuerst mindestens einen Trainingstag.'; return; }
     const how = await shareIcs(ics);
