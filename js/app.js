@@ -56,9 +56,10 @@ function modelHtml() {
 }
 
 /** Stand „Bilder offline“ unter Mehr › Trainingsmodell (js/figure.js meldet jeden Fortschritt). */
-function showImageStatus({ done, total, loading, offline }) {
+function showImageStatus({ model, done, total, loading, offline }) {
   const el = $('#img-status');
   if (!el) return;
+  if (model !== 'w') { el.textContent = ''; $('#img-load').hidden = true; return; } // Mann: Bilder im Precache, nichts zu laden
   const full = done >= total;
   el.textContent = full ? `Alle ${total} Bilder offline verfügbar.`
     : `Bilder offline: ${done} von ${total}${loading ? ' …' : offline ? '. Der Rest lädt, sobald du wieder online bist.' : '.'}`;
