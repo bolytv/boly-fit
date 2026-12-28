@@ -74,3 +74,20 @@ test('Dead Bug: erst ohne, dann die leichteste Kettlebell, nie schwerer', () => 
   assert.match(sg.text, /leichtesten Kettlebell/);
   assert.equal(W.atTop({ ...block }), true);
 });
+
+test('Windmühle in der Mobilität: höchstens die leichteste Kettlebell', () => {
+  S.replaceAll(state({ experience: 'viel', bells: [12, 16, 20] }, { windmill: { weight: 12, reps: 5 } }));
+  const block = PROGRAM.mobilitaet.workouts[0].blocks.find((b) => b.ex === 'windmill');
+  assert.equal(block.lightOnly, true);
+  const [sg] = W.suggestions([{ block, weight: 12, target: 5, done: [5, 5], targets: [5, 5], rating: 'leicht' }]);
+  assert.equal(sg.next.weight, 12, sg.text);
+  assert.equal(sg.ramp, null);
+});
+
+test('Überkopf-Tragen steigert nur die Zeit', () => {
+  S.replaceAll(state({ experience: 'viel', bells: [12, 16] }, { 'overhead-carry': { weight: 12, secs: 45 } }));
+  const block = PROGRAM.kraft.workouts[0].blocks.find((b) => b.ex === 'overhead-carry');
+  const [sg] = W.holdSuggestions([{ block, weight: 12, done: 2, full: 2, planned: 2 }]);
+  assert.equal(sg.next.weight, 12);
+  assert.equal(sg.next.value, 45);
+});

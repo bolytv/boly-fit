@@ -221,6 +221,12 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 ## Erledigt
 
+- [x] Runde 2: Equipment, Trainingssicherheit, Pläne (Zweig `claude/runde2`, kein PR, wartet auf Freigabe von @bolytv) – Claude Code
+  - Equipment: Ohne Rucksack bzw. Bank ersetzt der Trainer Stufen und Übungen (beste Stufe ohne Rucksack, Rudern mit Rucksack → Y-T-W, Bulgarische Kniebeuge ohne Bank → Ausfallschritt rückwärts) und zeigt „ohne Rucksack: …“ in Liste, Plan und Trainer; ohne Matte bzw. Handtuch ein Hinweis. Tests: `tests/equipment.test.mjs`.
+  - Sicherheit: Kettlebell-Erfahrung (keine/etwas/viel, ältere Stände „viel“) deckelt Startgewichte; Bodendrücken, Dead Bug und Überkopf-Tragen leicht; „Gewicht passt?“ auch nach erster Leiter/EMOM-Minute, einmal je Kettlebell. Tests: `tests/sicherheit-training.test.mjs`.
+  - Pläne: Kraft mit Rudern in A und Bodendrücken in B, Front Squat 3 Sätze statt Kreuzheben in C; Tragen/Halten steigern über die Zeit; Tabata höchstens mittlere Stufe, Kettlebell eine leichter; Entlastung im Körpergewicht-Plan wirklich ⅓ kürzer; Empfehlung Kraft ↔ Kondition ohne Schleife, Pilates-Text korrigiert. Tests: `tests/plaene.test.mjs`.
+  - Offen (Entscheidung @bolytv): echte Zugübung ohne Rucksack (z. B. Rudern unter dem Tisch) bräuchte neue Übung, Equipment „Tisch“ und Bilder (dann Bildaufgabe für Codex).
+
 - [x] Neues Design „Kalk & Lindgrün“ (Zweig `claude/design-signal`, PR offen, wartet auf Freigabe von @bolytv) – Claude Code
   - Hell/Dunkel nach iPhone, Petrol/Mint für Fortschritt, Signal-Lindgrün nur für Hauptaktionen, kein Orange mehr.
   - Schriften Barlow Condensed und Manrope lokal unter `fonts/` (SIL OFL), Karten mit großem Radius, Pillen-Knöpfe.

@@ -25,6 +25,11 @@
 // Weitere Block-Felder: bw (ohne Kettlebell, auch bei Kettlebell-Übungen), level (feste Stufe
 // einer Stufen-Übung, z. B. im Aufwärmen; sonst gilt die aktuelle Stufe des Nutzers),
 // hold (Zeitübung ohne Gewicht, die trotzdem anstrengt, z. B. Unterarmstütz: danach normale Wechselpause).
+// range / step / bellUp an einer Zeitübung (Tragen, Halten): Die Zeit steigt um step Sekunden (Standard 5), wenn jede
+//   Runde voll gehalten wurde, bis zum oberen Ende von range; mit bellUp danach die nächstschwerere Kettlebell und
+//   wieder unten (holdSuggestions in js/workout.js). seconds ist der Startwert.
+// lightOnly an einem Block: nie schwerer als die leichteste Kettlebell (Windmühle in der Mobilität).
+// Intervalle (Tabata) nehmen eine Kettlebell leichter als die Sätze und höchstens die mittlere Stufe (js/workout.js).
 // setRest an einer Einheit: Pause zwischen Sätzen statt 30 s (Pilates: ruhiger Fluss).
 // noteInfo an einem Block: note ist nur eine Ablaufinfo (z. B. „Vorstufe zum Swing: …“), kein Technik-Tipp.
 //   Der Trainer sagt dann zusätzlich einen Tipp aus cues (sonst ersetzt note den Tipp, siehe tipTxt in js/player.js).
@@ -167,7 +172,7 @@ export const PROGRAMS = [
           { type: 'sets', ex: 'one-arm-swing', sets: 3, reps: [8, 12], note: 'Die Schulter bleibt gepackt, die Brust zeigt nach vorne.' },
           { type: 'sets', ex: 'push-press', sets: 3, reps: [5, 8], note: 'Kurzer, schneller Dip – die Beine starten, der Arm vollendet.' },
           { type: 'sets', ex: 'goblet-squat', sets: 3, reps: [8, 12] },
-          { type: 'timed', ex: 'rack-carry', seconds: 30, sides: true, rounds: 2, note: 'Aufrecht gehen, Ellbogen am Rumpf, ruhig weiteratmen.' },
+          { type: 'timed', ex: 'rack-carry', seconds: 30, range: [30, 60], step: 15, bellUp: true, sides: true, rounds: 2, note: 'Aufrecht gehen, Ellbogen am Rumpf, ruhig weiteratmen.' },
           { type: 'cooldown' },
         ],
       },
@@ -210,7 +215,7 @@ export const PROGRAMS = [
     description:
       'Klassisches Krafttraining: weniger Wiederholungen, mehr Spannung. Voraussetzung: Swing und Goblet Squat sitzen sauber.',
     more:
-      'Clean und Press-Leitern, Überkopf-Tragen, Front Squats, Rudern, einbeiniges Kreuzheben (in Woche 1–2 als Kickstand-Kreuzheben) und Get-ups – mit einer oder mehreren Kettlebells.',
+      'Clean und Press-Leitern, Bodendrücken, Front Squats, Ausfallschritte zur Seite, Rudern in zwei Einheiten, einbeiniges Kreuzheben (in Woche 1–2 als Kickstand-Kreuzheben), Swing-EMOM, Überkopf-Tragen und Get-ups – mit einer oder mehreren Kettlebells. Auf jedes Drücken kommt ein Zug.',
     workouts: [
       {
         id: 'a',
@@ -219,7 +224,8 @@ export const PROGRAMS = [
           { type: 'warmup' },
           { type: 'sets', ex: 'clean', sets: 2, reps: [5, 8] },
           { type: 'ladder', ex: 'press', rungs: [1, 2, 3], ladders: [3, 5], restRung: 15, note: 'Leiter: 1, 2, 3 Wdh. pro Seite, dann von vorne.' },
-          { type: 'timed', ex: 'overhead-carry', seconds: 35, sides: true, rounds: 3, note: 'Leichte Kettlebell. Arm senkrecht, Bizeps am Ohr – wird der Arm müde, abstellen.' },
+          { type: 'sets', ex: 'row', sets: 2, reps: [6, 10], note: 'Der Gegenzug zum Drücken: Ellbogen zur Hüfte, Schulterblatt nach hinten.' },
+          { type: 'timed', ex: 'overhead-carry', seconds: 30, range: [30, 45], step: 5, sides: true, rounds: 1, note: 'Leichte Kettlebell. Arm senkrecht, Bizeps am Ohr – wird der Arm müde, abstellen.' },
           { type: 'cooldown' },
         ],
       },
@@ -233,7 +239,7 @@ export const PROGRAMS = [
           { type: 'sets', ex: 'kickstand-deadlift', sets: 2, reps: [6, 10], toWeek: 2, noteInfo: true, note: 'Brücke zum Einbeinigen Kreuzheben: Das hintere Bein stützt nur auf dem Fußballen.' },
           { type: 'sets', ex: 'single-leg-deadlift', sets: 2, reps: [6, 10], fromWeek: 3 },
           { type: 'sets', ex: 'row', sets: 3, reps: [6, 10] },
-          { type: 'sets', ex: 'half-kneeling-press', sets: 2, reps: [5, 8] },
+          { type: 'sets', ex: 'floor-press', sets: 2, reps: [5, 8], note: 'Waagrechtes Drücken als Gegenstück zum Rudern. Ellbogen etwa 45 Grad vom Körper.' },
           { type: 'cooldown' },
         ],
       },
@@ -243,8 +249,7 @@ export const PROGRAMS = [
         blocks: [
           { type: 'warmup' },
           { type: 'emom', ex: 'swing', minutes: 8, reps: [10, 15] },
-          { type: 'sets', ex: 'deadlift', sets: 2, reps: [6, 10] },
-          { type: 'sets', ex: 'front-squat', sets: 2, reps: [5, 8] },
+          { type: 'sets', ex: 'front-squat', sets: 3, reps: [5, 8] },
           { type: 'sets', ex: 'lateral-lunge', sets: 2, reps: [6, 10] },
           { type: 'cooldown' },
         ],
@@ -270,7 +275,7 @@ export const PROGRAMS = [
         blocks: [
           { type: 'warmup' },
           { type: 'emom', ex: 'swing', minutes: 12, reps: [10, 15], noteInfo: true, note: 'Jeder Swing kraftvoll. Wenn die Technik nachlässt: abstellen und erst in der nächsten Minute weiter.' },
-          { type: 'timed', ex: 'suitcase-carry', seconds: 40, sides: true, rounds: 2, rest: 20 },
+          { type: 'timed', ex: 'suitcase-carry', seconds: 40, range: [30, 60], step: 15, bellUp: true, sides: true, rounds: 2, rest: 20 },
           { type: 'cooldown' },
         ],
       },
@@ -281,8 +286,8 @@ export const PROGRAMS = [
           { type: 'warmup' },
           { type: 'interval', name: 'Tabata 1', work: 20, rest: 10, rounds: 8, exercises: ['swing', 'goblet-squat'] },
           { type: 'interval', name: 'Tabata 2', work: 20, rest: 10, rounds: 8, exercises: ['high-pull', 'reverse-lunge'], note: 'Einarmige Übungen: bei jeder Runde die Seite wechseln.' },
-          { type: 'timed', ex: 'suitcase-carry', seconds: 30, sides: true, rounds: 2 },
-          { type: 'timed', ex: 'dead-bug', seconds: 30, rounds: 3, rest: 20, light: true, note: 'Beine im Wechsel, langsam. Der untere Rücken bleibt am Boden.' },
+          { type: 'timed', ex: 'suitcase-carry', seconds: 30, range: [30, 60], step: 15, bellUp: true, sides: true, rounds: 2 },
+          { type: 'timed', ex: 'dead-bug', seconds: 30, range: [30, 45], step: 5, rounds: 3, rest: 20, note: 'Beine im Wechsel, langsam. Der untere Rücken bleibt am Boden. Mit Kettlebell nur, wenn du sie schon in den Sätzen nimmst.' },
           { type: 'cooldown' },
         ],
       },
@@ -329,7 +334,7 @@ export const PROGRAMS = [
           WARM_BW,
           { type: 'pair', name: 'Supersatz 1', rounds: 3, bw: true, items: [{ ex: 'pushup', reps: [5, 12] }, { ex: 'backpack-row', reps: [8, 15] }] },
           { type: 'pair', name: 'Supersatz 2', rounds: 3, bw: true, items: [{ ex: 'squat', reps: [10, 20] }, { ex: 'back-extension', reps: [8, 15] }] },
-          { type: 'timed', ex: 'dead-bug-bw', seconds: 30, rounds: 2, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
+          { type: 'timed', ex: 'dead-bug-bw', seconds: 30, range: [30, 45], step: 5, rounds: 2, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
           COOL_BW,
         ],
       },
@@ -342,7 +347,7 @@ export const PROGRAMS = [
           WARM_BW,
           { type: 'pair', name: 'Intervall 1', rounds: 4, intervall: true, bw: true, noteInfo: true, note: 'Im Wechsel, nur kurze Übergänge. Geht es nicht mehr sauber, lieber eine Wiederholung weniger.', items: [{ ex: 'split-squat', reps: [6, 10] }, { ex: 'pike-pushup', reps: [4, 8] }] },
           { type: 'pair', name: 'Intervall 2', rounds: 4, intervall: true, bw: true, items: [{ ex: 'bridge', reps: [10, 15] }, { ex: 'ytw', reps: [4, 8] }] },
-          { type: 'timed', ex: 'dead-bug-bw', seconds: 30, rounds: 2, rest: 20, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
+          { type: 'timed', ex: 'dead-bug-bw', seconds: 30, range: [30, 45], step: 5, rounds: 2, rest: 20, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
           COOL_BW,
         ],
       },
@@ -463,7 +468,7 @@ export const PROGRAMS = [
           { type: 'timed', ex: 'halo', seconds: 45, light: true, note: 'Nach der Hälfte die Richtung wechseln.' },
           { type: 'timed', ex: 'goblet-squat', seconds: 45, light: true, note: 'Unten halten und sanft hin und her wiegen.' },
           { type: 'timed', ex: 'armbar', seconds: 30, sides: true, light: true },
-          { type: 'sets', ex: 'windmill', sets: 2, reps: [3, 5], noteInfo: true, note: 'Erst ohne Kettlebell lernen, der Arm zeigt trotzdem senkrecht nach oben.' },
+          { type: 'sets', ex: 'windmill', sets: 2, reps: [3, 5], lightOnly: true, noteInfo: true, note: 'Erst ohne Kettlebell lernen, der Arm zeigt trotzdem senkrecht nach oben. In der Mobilität höchstens die leichteste Kettlebell.' },
           { type: 'timed', ex: 'suitcase-carry', seconds: 30, sides: true, needsKb: true },
         ],
       },

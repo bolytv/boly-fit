@@ -1,6 +1,6 @@
 // Der Trainer: führt Schritt für Schritt durch das Workout.
 import { EX, EASIER } from '../data/exercises.js';
-import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf, nextLevel, equipOk, softHints } from './workout.js';
+import { buildSteps, suggestions, holdSuggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf, nextLevel, equipOk, softHints } from './workout.js';
 import { visualHtml, startVisuals, firstImage } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -1310,7 +1310,8 @@ function collectResults() {
   const planned = new Map();
   const keyOf = (s) => `${s.bi}|${s.ex}|${s.ramp ? 'h' : ''}`;
   W.steps.forEach((s) => {
-    if (s.kind === 'work' && !s.warmupSet && (s.mode === 'reps' || s.emom)) planned.set(keyOf(s), (planned.get(keyOf(s)) ?? 0) + 1);
+    // geplante Sätze; Tragen und Halten mit Steigerung (hold): geplante Runden je Seite
+    if (s.kind === 'work' && !s.warmupSet && (s.mode === 'reps' || s.emom || s.hold)) planned.set(keyOf(s), (planned.get(keyOf(s)) ?? 0) + 1);
   });
   W.steps.forEach((s, idx) => {
     // Aufwärmsatz zählt nicht für Verlauf, Volumen und Steigerung
@@ -1332,6 +1333,11 @@ function collectResults() {
       r.perSide = m.ps;
     }
     if (s.mode === 'time') r.seconds += m.sec ?? s.seconds;
+    if (s.hold) {
+      // Tragen und Halten: gelaufene Runden und davon mit voller Zeit (holdSuggestions in workout.js)
+      r.holdDone = (r.holdDone ?? 0) + 1;
+      if ((m.sec ?? s.seconds) >= s.seconds) r.full = (r.full ?? 0) + 1;
+    }
   });
   return [...byBlock.values()];
 }
@@ -1453,7 +1459,10 @@ function finish(early = false) {
     // „tut weh“: keine Steigerung, kein Fehlversuch – diese Übungen fallen aus den Vorschlägen
     const res = uniq.filter((r) => ratings[r.ex] !== 'weh').map((r) => ({ ...r, rating: ratings[r.ex], incomplete: r.done.length < r.planned }));
     // Keine erbrachte Leistung: keine Vorschläge (weder Steigerung noch Rückschritt)
-    let sg = counts ? suggestions(res) : [];
+    // Tragen und Halten: Steigerung über die Zeit, ohne Bewertung (Treffer = volle Zeit gehalten)
+    const holds = results.filter((r) => r.block.type === 'timed' && isMain(r) && !r.sub && !pained.has(r.ex))
+      .map((r) => ({ block: r.block, weight: r.weight, done: r.holdDone ?? 0, full: r.full ?? 0, planned: r.planned }));
+    let sg = counts ? [...suggestions(res), ...holdSuggestions(holds)] : [];
     let note = '';
     if (deload) {
       // Entlastungswoche: Ziele bleiben, wie sie sind – kein Fortschritt, kein Rückschritt
@@ -1577,7 +1586,7 @@ function saveSession(results, rateable, ratings, sg, duration, early, painAll = 
       if (x.next.level !== undefined && x.next.level !== x.cur.level) s.level = x.next.level;
       if (x.ramp) s.ramp = { ...x.ramp }; // Zwischenstufe beginnt oder rückt vor
       else if (x.ramp === null) delete s.ramp; // geschafft (alle Sätze schwer) oder keine
-      s.fails = x.fails;
+      s[x.failField ?? 'fails'] = x.fails; // Tragen und Halten: eigene Fehlversuche (holdFails)
     });
     if (counts) programProgress(W.program.id).done += 1;
   });

@@ -175,9 +175,10 @@ test('ohne Matte bzw. Handtuch: nur Hinweis, kein Ersatz', () => {
   assert.deepEqual(W.softHints('pushup', 2), []);
 });
 
-test('Aufwärmsatz nimmt ebenfalls nur Stufen ohne fehlendes Equipment', () => {
+test('Aufwärmsatz und Tabata nehmen ebenfalls nur Stufen ohne fehlendes Equipment', () => {
   S.replaceAll(state({ equip: ['mat'] }, { bridge: { level: 2 }, squat: { level: 3 }, 'split-squat': { level: 4 } }));
   const b = W.forWeek(PROGRAM.koerpergewicht.workouts[1], 1);
   const ws = W.warmupSet(b); // erste Hauptübung: Split Squat Stufe 5 → Aufwärmsatz Stufe 3 (Wand), nicht Stufe 4 mit Rucksack
   assert.equal(ws.level, 2);
+  assert.equal(W.intervalLevel('squat'), 0);
 });

@@ -2,10 +2,10 @@ import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } fr
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady, onImageStatus, imageStatus } from './figure.js';
 import { get, update, save, exState, bells, hasBells, programProgress, resetAll, loadLive, clearLive } from './store.js';
-import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek, equipNote, equipOk, altFor, levelNote,
+import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek, equipNote, blockLevelOf, secondsFor, equipOk, altFor, levelNote,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
-import { planSummary, recommend, REASON, exerciseSeries, bests, trained } from './stats.js';
+import { planSummary, recommend, REASON, REASON_AGAIN, exerciseSeries, bests, trained } from './stats.js';
 import { startWorkout, TIP_SESSIONS } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -204,7 +204,8 @@ const shortTxt = (b, unit) => (b.less ? ` · gekürzt um ${b.less === 1 ? `eine 
 
 function blockSummary(b) {
   if (b.type === 'rest') return { title: 'Pause', sub: `${b.seconds} s` };
-  if (b.type === 'interval') return { title: b.name, sub: `${b.rounds} × ${b.work} s Arbeit / ${b.rest} s Pause · ${b.exercises.map((e) => exAt(e).name).join(' ↔ ')}`, ex: b.exercises[0] };
+  if (b.type === 'interval') return { title: b.name, sub: `${b.rounds} × ${b.work} s Arbeit / ${b.rest} s Pause · ${b.exercises.map((e) => exAt(e, blockLevelOf(b, e)).name).join(' ↔ ')}`,
+    hint: [b.exercises.some((e) => EX[e].levels) && 'Höchstens die mittlere Stufe', !b.bw && b.exercises.some((e) => EX[e].load !== 'none') && 'Kettlebell eine leichter als in den Sätzen'].filter(Boolean).join(' · '), ex: b.exercises[0] };
   if (b.type === 'circuit') return { title: `Zirkel · ${b.rounds} Runden`, sub: b.items.map((i) => `${i.reps ?? i.seconds + ' s'} ${EX[i.ex].name}`).join(', '), ex: b.items[0].ex };
   if (b.type === 'pair') {
     // Supersatz: je Übung aktuelles Ziel und Stufe
@@ -238,7 +239,8 @@ function blockSummary(b) {
   if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
   if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wSub}`, load, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}${vTxt}`, ex: b.ex };
   if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
-  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${b.seconds} s${b.sides ? ' pro Seite' : ''}${wSub}`, load, ex: b.ex };
+  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${secondsFor(b)} s${b.sides ? ' pro Seite' : ''}${wSub}`, load,
+    hint: b.range ? `Ziel ${b.range[0]}–${b.range[1]} s` : '', ex: b.ex };
   return { title: b.type, sub: '' };
 }
 
@@ -586,7 +588,7 @@ function summaryHtml(program, sum) {
     <h2>${program.short} geschafft</h2>
     <p class="muted small">${sum.units} Einheiten${span}</p>
     ${lines}
-    ${recP ? `<p class="small rec">${rec === program.id ? 'Empfehlung: noch einmal' : `Empfehlung: <b>${recP.name}</b>`}<br><span class="muted">${REASON[rec] ?? ''}</span></p>` : ''}
+    ${recP ? `<p class="small rec">${rec === program.id ? 'Empfehlung: noch einmal' : `Empfehlung: <b>${recP.name}</b>`}<br><span class="muted">${(rec === program.id ? REASON_AGAIN[rec] : REASON[rec]) ?? ''}</span></p>` : ''}
     <div class="pl-row">${recP && rec !== program.id ? '<button class="btn primary" id="switch">Plan wechseln</button>' : ''}${again}</div>
     <p class="muted small">„Weitermachen“ startet „${program.short}“ von vorne, mit deinen aktuellen ${program.bw ? 'Stufen' : 'Gewichten'}.</p>
   </section>`;

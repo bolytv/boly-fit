@@ -175,11 +175,14 @@ function normalize(input) {
   for (const [id, e] of Object.entries(obj(s.ex))) {
     if (!Object.hasOwn(EX, id)) continue;
     const o = { ...obj(e) };
-    for (const f of ['weight', 'reps', 'emom', 'ladders', 'fails']) if (f in o && !isNum(o[f])) delete o[f];
+    for (const f of ['weight', 'reps', 'emom', 'ladders', 'fails', 'secs', 'holdFails']) if (f in o && !isNum(o[f])) delete o[f];
     // Zahlen begrenzen (echte Werte liegen weit darunter)
     if ('weight' in o) o.weight = numOr(o.weight, 0, 0, 100);
     for (const f of ['reps', 'emom', 'ladders']) if (f in o) o[f] = Math.round(numOr(o[f], 0, 0, 999));
     if ('fails' in o) o.fails = Math.round(numOr(o.fails, 0, 0, 99));
+    // Zeitübungen mit Steigerung (Tragen, Halten): Sekunden und Fehlversuche
+    if ('secs' in o) o.secs = Math.round(numOr(o.secs, 0, 5, 600));
+    if ('holdFails' in o) o.holdFails = Math.round(numOr(o.holdFails, 0, 0, 99));
     // Stufe nur bei Stufen-Übungen und nur als gültiger Index
     if ('level' in o && !(EX[id].levels && isLevel(o.level, EX[id].levels.length))) delete o.level;
     // Zwischenstufe: nur bei Kettlebell-Übungen, Ziel-Kettlebell schwerer als das aktuelle Gewicht, Stufe 1 oder 2
