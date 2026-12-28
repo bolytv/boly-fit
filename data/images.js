@@ -113,4 +113,10 @@ export const IMAGES_W = {
   'pi-rest': 1,
   'pi-side-plank': 1,
   'pi-side-plank-knee': 1,
+  'thruster': 2,
+  'armbar': 2,
+  'glute-bridge': 2,
+  'lateral-lunge': 2,
+  'russian-twist': 2,
+  'dead-bug': 2,
 };
