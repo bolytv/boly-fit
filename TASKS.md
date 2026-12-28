@@ -19,7 +19,25 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 ## In Arbeit
 
-- [ ] T16 · Codex · Bilder: Trainingsmodell Frau für alle Übungen und Pilates-Plan (Mann und Frau)
+- [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
+  - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
+- [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
+  - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
+  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.
+  - Danach in `data/images.js` eintragen (z. B. `'dead-stop-swing': 3`) und die Dateien in den Precache von `sw.js` aufnehmen.
+  - 14 Dateien unter `img/exercises/`:
+    - `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp`
+    - `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp`
+    - `rack-carry-1.webp`, `rack-carry-2.webp`
+    - `overhead-carry-1.webp`, `overhead-carry-2.webp`
+    - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
+    - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
+  - 14 von 14 Bildern in PR #5 (altes Repo), von Claude Code geprüft, wartet auf Freigabe von @bolytv
+
+## Erledigt
+
+- [x] T16 · Codex · Bilder: Trainingsmodell Frau für alle Übungen und Pilates-Plan (Mann und Frau)
+  - Abgeschlossen mit PR #21. Alle 261 Bilder sind auf main, die Auswahl Mann/Frau ist ab v59 verfügbar.
   - Hintergrund: Die App hat jetzt den Plan „Pilates“ und die Einstellung „Trainingsmodell: Mann / Frau“ (Zweig `claude/pilates`). Die Auswahl Mann/Frau (Einrichtung, Mehr, Planseite) erscheint erst, wenn alle Bilder gemergt sind (`womanReady()` in `js/figure.js` prüft `data/images.js`); bis dahin zeigt die App den Mann. Es eilt nicht, gern in Gruppen.
   - Ablauf wie bei T13 und T15 (Bilder mit ChatGPT erstellen); keine kostenpflichtigen APIs ohne Freigabe (siehe `AGENTS.md`).
   - Prompts in `docs/BILD-PROMPTS.md`: Abschnitt 3c (Frau, Charakter-Prompt einmal vorweg, Pose und Ausschnitt exakt wie beim Männerbild derselben Datei), Abschnitt 3d (Pilates, je Datei ein Prompt).
@@ -193,23 +211,6 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - Gruppe 21 · Codex · 11 Frauenbilder zur Prüfung. Brücken und halber Get-up.
   - Gruppe 22 · Codex · 11 Frauenbilder zur Prüfung. Pike-Liegestütze, Rückenstrecker und Y-T-W.
   - Gruppe 23 · Codex · 12 Frauenbilder zur Prüfung. Bergsteiger, Squat Thrust, Mobilität, Dead Bug und Superman.
-
-- [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
-  - Plan „Pilates: Matte & Körpermitte“ (6 Wochen, 3 Einheiten, 18–25 min), 20 Übungen mit Stufen, Hilfsmittel Ring/Band/Ball mit Matten-Varianten, Modell Mann/Frau mit Rückfall auf das andere Modell. Bilder folgen mit T16.
-- [ ] T15 · Codex · Bilder für 5 neue Kettlebell-Übungen
-  - Aus Paket P6 in `docs/PROJEKTPLAN.md`. Das Tragen ist als zwei Übungen angelegt (`rack-carry`, `overhead-carry`), deshalb 6 Übungs-IDs.
-  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3 (ab Dead-Stop-Swing), Checkliste in Abschnitt 4. Gleiche Figur, Seitenansicht nach rechts, Kettlebell bei einseitigen Übungen in der rechten Hand.
-  - Danach in `data/images.js` eintragen (z. B. `'dead-stop-swing': 3`) und die Dateien in den Precache von `sw.js` aufnehmen.
-  - 14 Dateien unter `img/exercises/`:
-    - `dead-stop-swing-1.webp`, `dead-stop-swing-2.webp`, `dead-stop-swing-3.webp`
-    - `kickstand-deadlift-1.webp`, `kickstand-deadlift-2.webp`
-    - `rack-carry-1.webp`, `rack-carry-2.webp`
-    - `overhead-carry-1.webp`, `overhead-carry-2.webp`
-    - `half-getup-1.webp`, `half-getup-2.webp`, `half-getup-3.webp` (Bodenpositionen leicht von oben, 1 und 2 wie `getup-2` und `getup-3`)
-    - `bulgarian-split-squat-1.webp`, `bulgarian-split-squat-2.webp` (schlichte hellgraue Box als Unterlage)
-  - 14 von 14 Bildern in PR #5 (altes Repo), von Claude Code geprüft, wartet auf Freigabe von @bolytv
-
-## Erledigt
 
 - [x] Neues Design „Kalk & Lindgrün“ (Zweig `claude/design-signal`, PR offen, wartet auf Freigabe von @bolytv) – Claude Code
   - Hell/Dunkel nach iPhone, Petrol/Mint für Fortschritt, Signal-Lindgrün nur für Hauptaktionen, kein Orange mehr.
