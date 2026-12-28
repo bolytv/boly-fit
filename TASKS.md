@@ -174,6 +174,21 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `w/pi-spine-twist-1.webp`, `w/pi-spine-twist-2.webp`
   - Gesamt: 261 Bilder (137 + 62 + 62).
   - Gruppe 1–5 (56 Dateien: Atmung, Beckenkippung, Schulterbrücken, Zehentippen, Hundert, Beinkreise, Ring-Brücke, Stütze, Päckchen) geprüft und live.
+  - Gruppe 6 · Codex · 12 Dateien zur Prüfung. Schwimmen in drei Stufen für beide Modelle.
+  - Gruppe 7 · Codex · 12 Dateien zur Prüfung. Muschel in drei Varianten für beide Modelle.
+  - Gruppe 8 · Codex · 12 Dateien zur Prüfung. Beinheben, Bein vor und zurück und Beine heben mit Ring für beide Modelle.
+  - Gruppe 9 · Codex · 12 Dateien zur Prüfung. Halbes Zurückrollen mit und ohne Ball und Aufrollen mit gebeugten Knien für beide Modelle.
+  - Gruppe 10 · Codex · 12 Dateien zur Prüfung. Buch öffnen, Knie zur Seite und Drehung im Sitz für beide Modelle.
+  - Gruppe 11 · Codex · 8 Dateien zur Prüfung. Abrollen im Stand und Aufrollen mit gestreckten Beinen für beide Modelle.
+  - Gruppe 12 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für deadlift, goblet-squat, swing, one-arm-swing, clean, press.
+  - Gruppe 13 · Codex · 11 Dateien zur Prüfung. Trainingsmodell Frau für row, getup, floor-press, suitcase-carry.
+  - Gruppe 14 · Codex · 11 Dateien zur Prüfung. Trainingsmodell Frau für cat-cow, worlds-greatest-stretch, halo, hip-flexor-stretch, push-press.
+  - Gruppe 15 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für front-squat, snatch, reverse-lunge, single-leg-deadlift, windmill, high-pull.
+  - Gruppe 16 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für thruster, armbar, glute-bridge, lateral-lunge, russian-twist, dead-bug.
+  - Gruppe 17 · Codex · 11 Dateien zur Prüfung. Trainingsmodell Frau für half-kneeling-press, around-the-world, dead-stop-swing, rack-carry, overhead-carry.
+  - Gruppe 18 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für pushup, pushup-wall, pushup-knee, pushup-raised, pushup-pack, pushup-archer.
+  - Gruppe 19 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für backpack-row, squat, split-squat, squat-pack, split-squat-pack, backpack-row-one-arm.
+  - Gruppe 20 · Codex · 10 Dateien zur Prüfung. Trainingsmodell Frau für split-squat-wall, split-squat-wall-pack, split-squat-skater, kickstand-deadlift, bulgarian-split-squat.
   - Gruppe 6 (Schwimmen, 12 Dateien) muss neu: `pi-swim-arms` seitlich mit sichtbar angehobenem Arm; `pi-swim-full` und `pi-swimming` gegengleich Arm **und** Bein angehoben. Bitte im neuen Repo `bolytv/boly-fit` von `main` aus neu einreichen.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code

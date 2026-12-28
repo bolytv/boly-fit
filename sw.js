@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v41';
+const VERSION = 'kb-coach-v56';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -219,6 +219,40 @@ const APP_FILES = [
   './img/exercises/pi-rest-1.webp',
   './img/exercises/pi-side-plank-1.webp',
   './img/exercises/pi-side-plank-knee-1.webp',
+  './img/exercises/pi-swim-arms-1.webp',
+  './img/exercises/pi-swim-arms-2.webp',
+  './img/exercises/pi-swimming-1.webp',
+  './img/exercises/pi-swimming-2.webp',
+  './img/exercises/pi-swim-full-1.webp',
+  './img/exercises/pi-swim-full-2.webp',
+  './img/exercises/pi-clam-1.webp',
+  './img/exercises/pi-clam-2.webp',
+  './img/exercises/pi-clam-lift-1.webp',
+  './img/exercises/pi-clam-lift-2.webp',
+  './img/exercises/pi-band-clam-1.webp',
+  './img/exercises/pi-band-clam-2.webp',
+  './img/exercises/pi-side-kick-1.webp',
+  './img/exercises/pi-side-kick-2.webp',
+  './img/exercises/pi-side-kick-front-1.webp',
+  './img/exercises/pi-side-kick-front-2.webp',
+  './img/exercises/pi-ring-sidelift-1.webp',
+  './img/exercises/pi-ring-sidelift-2.webp',
+  './img/exercises/pi-rollback-1.webp',
+  './img/exercises/pi-rollback-2.webp',
+  './img/exercises/pi-ball-rollback-1.webp',
+  './img/exercises/pi-ball-rollback-2.webp',
+  './img/exercises/pi-roll-up-bent-1.webp',
+  './img/exercises/pi-roll-up-bent-2.webp',
+  './img/exercises/pi-open-book-1.webp',
+  './img/exercises/pi-open-book-2.webp',
+  './img/exercises/pi-twist-1.webp',
+  './img/exercises/pi-twist-2.webp',
+  './img/exercises/pi-spine-twist-1.webp',
+  './img/exercises/pi-spine-twist-2.webp',
+  './img/exercises/pi-roll-down-1.webp',
+  './img/exercises/pi-roll-down-2.webp',
+  './img/exercises/pi-roll-up-1.webp',
+  './img/exercises/pi-roll-up-2.webp',
 ];
 
 self.addEventListener('install', (event) => {
