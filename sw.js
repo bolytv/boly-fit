@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v35';
+const VERSION = 'kb-coach-v36';
 const RUNTIME = 'kb-coach-img';
 
 const APP_FILES = [
@@ -10,6 +10,22 @@ const APP_FILES = [
   './manifest.webmanifest',
   './css/style.css',
   './audio/silence.mp3',
+  './audio/tick.mp3',
+  './audio/go.mp3',
+  './audio/tap.mp3',
+  './audio/end.mp3',
+  './audio/cd-10.mp3',
+  './audio/cd-15.mp3',
+  './audio/cd-20.mp3',
+  './audio/cd-25.mp3',
+  './audio/cd-30.mp3',
+  './audio/cd-35.mp3',
+  './audio/cd-40.mp3',
+  './audio/cd-45.mp3',
+  './audio/cd-50.mp3',
+  './audio/cd-60.mp3',
+  './audio/cd-90.mp3',
+  './audio/cd-120.mp3',
   './js/gate.js',
   './js/gate-config.js',
   './js/app.js',
@@ -231,9 +247,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stilles Audio (Ton bei stummem iPhone): Safari fragt Medien in Teilen an (Range) und spielt eine
-  // volle 200-Antwort aus dem Cache nicht ab. Aus dem Precache deshalb den angefragten Teil als 206.
-  if (url.pathname.endsWith('/audio/silence.mp3')) {
+  // Audiodateien (stille Schleife, Signaltöne, Countdown-Spuren; Ton bei stummem iPhone): Safari fragt
+  // Medien in Teilen an (Range) und spielt eine volle 200-Antwort aus dem Cache nicht ab. Aus dem
+  // Precache deshalb den angefragten Teil als 206. Nur die festen Dateinamen unter audio/.
+  if (/\/audio\/(silence|tick|go|tap|end|cd-\d{1,3})\.mp3$/.test(url.pathname)) {
     event.respondWith(mediaResponse(req));
     return;
   }

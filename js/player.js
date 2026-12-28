@@ -114,7 +114,14 @@ function snapshot(end = W?.finished ?? null) {
 }
 
 // App geht in den Hintergrund: Stand sichern (iOS kann sie danach jederzeit beenden)
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && W) snapshot(); });
+// Zurück im Vordergrund (Bildschirm entsperrt): Bei gesperrtem Bildschirm ruhen die Timer meist.
+// Den Countdown sofort nachziehen statt erst beim nächsten Intervall.
+document.addEventListener('visibilitychange', () => {
+  if (!W) return;
+  if (document.visibilityState === 'hidden') return snapshot();
+  const s = W.steps[W.i];
+  if (!W.finished && !W.paused && s && (s.kind === 'rest' || s.mode === 'time')) onTick();
+});
 
 function stepWeight(s) {
   if (s.warmupSet) return W.warmWeight ?? s.weight;
@@ -604,6 +611,8 @@ function enterStep(i, { afterBeep = false } = {}) {
     W.asked.add(t.ex);
     W.paused = true;
     W.pausedLeft = (s.seconds || 0) * 1000;
+    coach.stopCountdown(); // keine Spur, solange die Nachfrage offen ist
+    W.track = false;
     render();
     snapshot();
     return askPain(t, i);
@@ -615,7 +624,11 @@ function enterStep(i, { afterBeep = false } = {}) {
   W.lastWhole = null;
   if (s.kind === 'rest' || s.mode === 'time') {
     W.endAt = Date.now() + s.seconds * 1000;
+    W.track = coach.countdown(s.seconds, trackDone); // Töne aus der Spur (auch bei gesperrtem iPhone)
     W.tick = setInterval(onTick, 200);
+  } else {
+    coach.stopCountdown();
+    W.track = false;
   }
   render();
   $('#player').scrollTop = 0;
@@ -657,14 +670,28 @@ function onTick() {
   const whole = Math.ceil(left);
   if (whole !== W.lastWhole) {
     W.lastWhole = whole;
-    if (whole <= 3 && whole >= 1) coach.beep({ freq: 660, ms: 120 });
+    // Spielt die Countdown-Spur, kommen die Töne aus ihr (nicht doppelt)
+    if (whole <= 3 && whole >= 1 && !W.track) coach.beep({ name: 'tick', freq: 660, ms: 120 });
   }
-  if (left <= 0) {
-    coach.beep({ freq: 990, ms: 350 });
-    coach.vibrate([150, 80, 150]);
-    if (s.kind === 'work' && s.mode === 'time') W.done[W.i] = s.reps ?? 1;
-    advance({ afterBeep: true });
-  }
+  // Mit Spur erst nach ihrem Nachklang weiter, damit der Schlusston nicht abgeschnitten wird
+  if (left <= (W.track ? -coach.TRACK_TAIL : 0)) timedDone(s);
+}
+
+/** Zeitschritt abgelaufen: Schlusston (falls nicht aus der Spur), Vibration, weiter. */
+function timedDone(s) {
+  const fromTrack = W.track;
+  if (!fromTrack) coach.beep({ name: 'go', freq: 990, ms: 350 });
+  coach.vibrate([150, 80, 150]);
+  if (s.kind === 'work' && s.mode === 'time') W.done[W.i] = s.reps ?? 1;
+  advance({ afterBeep: !fromTrack });
+}
+
+/** Countdown-Spur zu Ende (auch im Hintergrund, falls iOS das Ereignis zustellt). */
+function trackDone() {
+  if (!W || W.finished || W.paused || !W.track) return;
+  const s = W.steps[W.i];
+  if (!(s.kind === 'rest' || s.mode === 'time')) return;
+  if (W.endAt - Date.now() <= 1000) timedDone(s); // nur, wenn die Zeit wirklich um ist
 }
 
 function togglePause() {
@@ -673,10 +700,15 @@ function togglePause() {
   if (W.paused) {
     W.endAt = Date.now() + W.pausedLeft;
     W.paused = false;
+    W.track = coach.countdown(W.pausedLeft / 1000, trackDone); // ab der passenden Stelle weiter
   } else {
     W.pausedLeft = W.endAt - Date.now();
     W.paused = true;
     coach.stopSpeech();
+    // Angehalten: zurück auf die stille Schleife statt das Audio zu pausieren, damit iOS die
+    // Medienwiedergabe (und die Anzeige auf dem Sperrbildschirm) nicht nach einer Weile beendet
+    coach.stopCountdown();
+    W.track = false;
   }
   render();
 }
@@ -843,19 +875,22 @@ function lockInfo(s) {
     const nx = nextWorkStep(W.i + 1);
     const ex = nx && X(nx);
     info = s.prep
-      ? { title: ex.name, artist: `Gleich · Geh in Position · ${s.seconds} s`, album, image: firstImage(ex) }
-      : { title: 'Pause', artist: `Pause ${s.seconds} s${ex ? ` · Nächste: ${ex.name}` : ''}`, album, image: ex ? firstImage(ex) : '' };
+      ? { title: ex.name, artist: 'Gleich · Geh in Position', album, image: firstImage(ex) }
+      : { title: 'Pause', artist: ex ? `Pause · Nächste: ${ex.name}` : 'Pause', album, image: ex ? firstImage(ex) : '' };
   } else {
     const ex = X(s);
     const w = stepWeight(s);
     const meta = s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo} von ${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '');
-    const what = s.mode === 'time' ? `${s.seconds} s` : `${s.reps} Wdh.${s.perSide ? ' je Seite' : ''}`;
+    // Zeitübungen ohne feste Sekunden im Text: die Restzeit zeigt iOS über den Positionsstatus
+    const what = s.mode === 'time' ? '' : `${s.reps} Wdh.${s.perSide ? ' je Seite' : ''}`;
     const side = s.side ? `${s.side === 'links' ? 'Linke' : 'Rechte'} Seite` : '';
     const load = ex.load !== 'none' && !s.bw && w ? kg(w) : '';
-    info = { title: ex.name, artist: [meta, what, side, load].filter(Boolean).join(' · '), album, image: firstImage(ex) };
+    info = { title: ex.name, artist: [meta, what, side, load].filter(Boolean).join(' · ') || 'Auf Zeit', album, image: firstImage(ex) };
   }
   coach.mediaInfo(info);
   coach.mediaState(W.paused);
+  const timed = s.kind === 'rest' || s.mode === 'time';
+  coach.mediaPosition(timed ? { duration: s.seconds, left: (W.paused ? W.pausedLeft : W.endAt - Date.now()) / 1000 } : null);
 }
 
 /** Tasten des Sperrbildschirms: wie die Knöpfe im Trainer. Offenes Blatt oder Abschluss: nichts tun. */
@@ -885,7 +920,7 @@ function doAct(act) {
       break;
     case 'done':
       W.done[W.i] = W.done[W.i] ?? s.reps;
-      coach.beep({ freq: 880, ms: 100 });
+      coach.beep({ name: 'tap', freq: 880, ms: 100 });
       if (needsWeightCheck(s)) weightCheck(s);
       else advance();
       break;
@@ -920,6 +955,8 @@ function doAct(act) {
     case 'plus15':
       W.endAt += 15000;
       if (W.paused) W.pausedLeft += 15000;
+      else W.track = coach.countdown((W.endAt - Date.now()) / 1000, trackDone); // längere Spur
+      lockInfo(s); // Restzeit auf dem Sperrbildschirm
       break;
     case 'weight':
       chooseWeight(s);
@@ -1040,13 +1077,19 @@ function sheet(html, onPick, { pause = true } = {}) {
   const s = W.steps[W.i];
   const timed = s.kind === 'rest' || s.mode === 'time';
   const wasPaused = W.paused;
-  if (pause && timed && !W.paused) { W.pausedLeft = W.endAt - Date.now(); W.paused = true; coach.stopSpeech(); }
+  if (pause && timed && !W.paused) { W.pausedLeft = W.endAt - Date.now(); W.paused = true; coach.stopSpeech(); coach.stopCountdown(); W.track = false; }
   const dlg = document.createElement('div');
   dlg.className = 'sheet';
   dlg.innerHTML = `<div class="sheet-card ask" role="dialog" aria-modal="true" aria-labelledby="ask-title">${html}</div>`;
   document.body.appendChild(dlg);
   dlg.querySelector('button')?.focus();
-  const resume = () => { if (pause && timed && !wasPaused && W && W.paused) { W.endAt = Date.now() + W.pausedLeft; W.paused = false; } };
+  const resume = () => {
+    if (pause && timed && !wasPaused && W && W.paused) {
+      W.endAt = Date.now() + W.pausedLeft;
+      W.paused = false;
+      W.track = coach.countdown(W.pausedLeft / 1000, trackDone);
+    }
+  };
   dlg.onclick = (e) => {
     const b = e.target.closest('[data-q]');
     if (!b && e.target !== dlg) return;
@@ -1179,6 +1222,8 @@ const isMain = (r) => r.block.section === undefined;
 
 function finish(early = false) {
   clearInterval(W.tick);
+  coach.stopCountdown();
+  W.track = false;
   W.finished = early ? 'early' : 'done';
   snapshot();
   const results = collectResults();
@@ -1188,7 +1233,7 @@ function finish(early = false) {
   const rateable = results.filter((r) => PROGRESSIVE.includes(r.block.type) && isMain(r) && !r.sub && !pained.has(r.ex));
   const mainCount = new Set(results.filter(isMain).map((r) => r.ex)).size;
   const duration = Math.round((Date.now() - W.startedAt) / 1000);
-  coach.beep({ freq: 990, ms: 200, times: 3 });
+  coach.beep({ name: 'end', freq: 990, ms: 200, times: 3 });
   const bye = early
     ? vary('early', ['Okay, wir hören hier auf. Gut, dass du trainiert hast.', 'Training beendet. Jede Einheit zählt.'])
     : vary('bye', ['Geschafft! Richtig gutes Training heute.', 'Das war\'s. Starke Einheit!', 'Fertig! Richtig gut gemacht heute.']);

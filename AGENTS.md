@@ -45,7 +45,7 @@ js/calendar.js         Kalender-Datei (.ics) für die Trainingstage
 js/figure.js           Bilder bzw. Strichfiguren und Bildwechsel
 js/icons.js            Linien-Icons
 fonts/                 Schriften (woff2, lokal) und Lizenztexte (SIL OFL)
-audio/silence.mp3      stille Audiodatei (Ton bei stummem iPhone, siehe js/coach.js)
+audio/                 stille Schleife, Signaltöne, Countdown-Spuren (Ton bei stummem iPhone, siehe js/coach.js)
 data/exercises.js      Übungen (id, poses, Texte, Aussprache)
 data/programs.js       Trainingspläne
 data/poses.js          Strichfiguren (Platzhalter)
@@ -55,6 +55,7 @@ docs/BILD-PROMPTS.md   Bild-Prompts und Checkliste
 sw.js                  Service Worker (Offline-Cache)
 SECURITY.md            Sicherheit, Datenschutz, Meldeweg
 tools/check-codex-pr.mjs  Prüfskript für Bild-PRs (nur lokal, nicht Teil der App)
+tools/make-countdowns.mjs  erzeugt die Audiodateien unter audio/ (ffmpeg, nur lokal)
 tools/make-gate.mjs    erzeugt js/gate-config.js (Passwort per Eingabe oder stdin, nie als Argument)
 ```
 

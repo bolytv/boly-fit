@@ -174,7 +174,7 @@ export function stopSpeech() {
 
 /** Muss aus einem Tipp/Klick heraus aufgerufen werden (iOS/Android-Vorgabe). */
 export function unlock() {
-  if (mediaWanted) playSilence(); // nach einer Unterbrechung (Anruf, App-Wechsel) wieder anwerfen
+  if (mediaWanted) { playSilence(); primeSounds(); } // nach einer Unterbrechung (Anruf, App-Wechsel) wieder anwerfen
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -195,11 +195,16 @@ export function unlock() {
 // iOS spielt Web Audio (Signaltöne) im Browser als „ambient“: Der Stummschalter schaltet es stumm.
 // Mit der Einstellung „Ansagen auch im Stumm-Modus“ meldet sich die App während des Trainings als
 // Medienwiedergabe an, wie eine Musik-App: Der Stummschalter gilt dann nicht, Musik nebenher pausiert
-// dabei meist. Zwei Wege, beide nur zwischen Trainingsstart und -ende:
+// dabei meist. Alles nur zwischen Trainingsstart und -ende:
 //  1. Audio Session API (Safari ab 16.4): navigator.audioSession.type = 'playback', am Ende 'auto'.
 //  2. Für ältere iOS-Fassungen (und als Stütze für die Sprachausgabe): eine lokale, stille MP3-Datei
 //     (audio/silence.mp3, im Precache) läuft in Schleife. Solange ein <audio>-Element spielt, nutzt
 //     iOS für die ganze Seite die Kategorie Medienwiedergabe.
+//  3. Signaltöne als kurze MP3-Dateien (audio/tick.mp3 usw.) über <audio>-Elemente statt Web Audio:
+//     Am echten iPhone blieb Web Audio trotz 1. und 2. stumm, Mediendateien spielen auch bei stummem
+//     iPhone. Web Audio bleibt Rückfall, wenn play() scheitert.
+// Die Sprachausgabe (speechSynthesis) lässt sich so nicht beeinflussen; je nach iOS-Fassung bleibt
+// sie im Stumm-Modus stumm.
 // Nichts davon überträgt Daten; die Datei kommt vom eigenen Ursprung (CSP media-src 'self').
 
 let silentEl = null;
@@ -212,17 +217,43 @@ function setSessionType(type) {
   try { if (as.type !== type) as.type = type; } catch { /* nicht unterstützt */ }
 }
 
-function playSilence() {
+// Ein einziges Hintergrund-Element: stille Schleife oder Countdown-Spur (siehe countdown()).
+let track = null; // laufende Countdown-Spur: { id, onEnd } oder null
+let trackId = 0;
+
+function bgEl() {
   if (!silentEl) {
     silentEl = new Audio('audio/silence.mp3');
     silentEl.loop = true;
     silentEl.preload = 'auto';
     silentEl.setAttribute('playsinline', '');
     silentEl.setAttribute('aria-hidden', 'true');
+    silentEl.addEventListener('ended', onTrackEnded);
   }
-  if (!silentEl.paused) return;
+  return silentEl;
+}
+
+function bgPlay() {
   // Abgelehnt (keine Nutzergeste, Datei fehlt): still weiter wie bisher, beim nächsten Tippen neu
   try { silentEl.play()?.catch?.(() => {}); } catch { /* kein Audio */ }
+}
+
+/** Hintergrund-Element auf die stille Schleife stellen (ohne Neuladen, wenn sie schon läuft). */
+function toSilence() {
+  const el = bgEl();
+  track = null;
+  if (!el.loop || !/\/audio\/silence\.mp3$/.test(el.src)) {
+    el.loop = true;
+    el.src = 'audio/silence.mp3';
+  }
+}
+
+function playSilence() {
+  const el = bgEl();
+  // Eine Spur, die während der Sperre zu Ende lief, nicht von vorn spielen
+  if (!track || el.ended) toSilence();
+  if (!el.paused) return;
+  bgPlay();
   // Sperrbildschirm: ein klarer Titel statt des Dateinamens, bis der Trainer die Übung einträgt
   try {
     const ms = mediaSession();
@@ -241,12 +272,15 @@ export function mediaMode(on) {
     mediaWanted = true;
     setSessionType('playback');
     playSilence();
+    primeSounds();
     return;
   }
   mediaWanted = false;
+  for (const x of Object.values(sounds)) { x.want = false; x.el.pause(); }
+  track = null;
   if (silentEl) {
     silentEl.pause();
-    silentEl.currentTime = 0;
+    toSilence();
   }
   lastInfo = '';
   const ms = mediaSession();
@@ -256,6 +290,59 @@ export function mediaMode(on) {
     for (const a of MEDIA_ACTIONS) setAction(ms, a, null);
   }
   setSessionType('auto'); // pausierte Musik kann danach normal weiterlaufen
+}
+
+// ---------------- Countdown-Spuren ----------------
+// Bei gesperrtem iPhone ruht JavaScript meist, auch wenn Audio läuft: Töne per Timer kämen zu spät
+// oder gar nicht. Deshalb spielt das Hintergrund-Element bei Zeitschritten (Pause, Zeitübung,
+// Vorbereitung) eine vorgerenderte Spur audio/cd-<Sekunden>.mp3: Stille, dann die Töne bei 3, 2, 1 und
+// der Schlusston bei 0, danach 0,4 s Nachklang (erzeugt mit tools/make-countdowns.mjs). Die Töne kommen
+// so aus dem Audiostrom selbst. Restzeit kürzer als die Spur: ab der passenden Stelle (Media Fragment
+// #t=…), z. B. nach „Fortsetzen“ oder „+15 s“ (dann die nächstlängere Spur).
+// Die Sprachansagen brauchen JavaScript und kommen bei gesperrtem Bildschirm erst nach dem Entsperren.
+
+const COUNTDOWNS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 90, 120];
+/** Nachklang der Spur nach dem Schlusston (s): so lange wartet der Player mit dem Weiterschalten. */
+export const TRACK_TAIL = 0.4;
+
+function onTrackEnded() {
+  const t = track;
+  if (!t || !silentEl || silentEl.loop) return;
+  toSilence();
+  bgPlay();
+  t.onEnd?.(); // Schritt fertig (wenn iOS das Ereignis bei Sperre zustellt, läuft der Ablauf weiter)
+}
+
+/**
+ * Countdown-Spur für einen Zeitschritt starten. left: Restzeit in s. onEnd: Spur zu Ende.
+ * true = die Spur spielt die Countdown-Töne (der Player löst sie dann nicht zusätzlich aus);
+ * false = keine passende Spur, Schalter aus oder Signaltöne aus (der Player piept wie bisher).
+ */
+export function countdown(left, onEnd) {
+  if (!mediaWanted || !get().settings.beep || !(left > 0)) { stopCountdown(); return false; }
+  const d = COUNTDOWNS.find((x) => x >= left - 0.05);
+  if (!d) { stopCountdown(); return false; }
+  const el = bgEl();
+  const from = Math.max(0, d - left);
+  track = { id: ++trackId, onEnd };
+  el.loop = false;
+  el.src = `audio/cd-${d}.mp3${from > 0.05 ? `#t=${from.toFixed(2)}` : ''}`;
+  // Falls das Gerät das Media Fragment nicht beachtet: nach dem Laden an die Stelle springen
+  const id = track.id;
+  if (from > 0.05) {
+    el.addEventListener('loadedmetadata', () => {
+      if (track?.id === id && Math.abs(el.currentTime - from) > 0.25) { try { el.currentTime = from; } catch { /* nicht möglich */ } }
+    }, { once: true });
+  }
+  bgPlay();
+  return true;
+}
+
+/** Zurück zur stillen Schleife (Wiederholungssatz, Pause angehalten, Ende des Schritts). */
+export function stopCountdown() {
+  if (!track) return;
+  toSilence();
+  if (mediaWanted) bgPlay();
 }
 
 // ---------------- Sperrbildschirm (Media Session) ----------------
@@ -289,6 +376,21 @@ export function mediaInfo(info) {
   const artwork = info.image ? [{ src: abs(info.image), sizes: '800x800', type: 'image/webp' }, icon] : [icon];
   try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: info.title || '', artist: info.artist || '', album: info.album || '', artwork });
+  } catch { /* nicht unterstützt */ }
+}
+
+/**
+ * Countdown auf dem Sperrbildschirm: iOS zeigt Fortschritt und Restzeit selbst weiter, auch wenn
+ * JavaScript bei gesperrtem Bildschirm ruht. p: { duration, left } in Sekunden; null = kein Countdown.
+ * Angehalten: playbackState 'paused' (playbackRate 0 ist laut Spezifikation nicht erlaubt).
+ */
+export function mediaPosition(p) {
+  if (!mediaOn() || typeof navigator.mediaSession.setPositionState !== 'function') return;
+  try {
+    if (!p) { navigator.mediaSession.setPositionState(); return; }
+    const duration = Math.max(p.duration, p.left, 0.1);
+    const position = Math.min(Math.max(duration - p.left, 0), duration);
+    navigator.mediaSession.setPositionState({ duration, playbackRate: 1, position });
   } catch { /* nicht unterstützt */ }
 }
 
@@ -371,8 +473,58 @@ export function repsPhrase(ex, reps, perSide = false) {
 
 // ---------------- Töne, Vibration, Wake Lock ----------------
 
-export function beep({ freq = 880, ms = 150, times = 1, gap = 120 } = {}) {
-  if (!get().settings.beep || !audioCtx) return;
+// Signaltöne als Dateien (bei „Ansagen auch im Stumm-Modus“ während des Trainings). iOS erlaubt play()
+// ohne Tippen nur Elementen, die schon einmal aus einem Tipp heraus gespielt haben: Beim Trainingsstart
+// und bei jedem Tippen im Trainer werden die Elemente deshalb einmal stumm angespielt („entsperrt“)
+// und danach wiederverwendet.
+const SOUNDS = ['tick', 'go', 'tap', 'end'];
+const sounds = {}; // name → { el, primed, priming, want }
+
+function sound(name) {
+  if (!sounds[name]) {
+    const el = new Audio(`audio/${name}.mp3`);
+    el.preload = 'auto';
+    el.setAttribute('playsinline', '');
+    sounds[name] = { el, primed: false, priming: false, want: false };
+  }
+  return sounds[name];
+}
+
+function primeSounds() {
+  for (const name of SOUNDS) {
+    const x = sound(name);
+    if (x.primed || x.priming) continue;
+    x.priming = true;
+    x.el.muted = true;
+    const done = (ok) => {
+      x.priming = false;
+      x.primed = ok;
+      if (!x.want) { x.el.pause(); x.el.currentTime = 0; }
+      x.el.muted = false;
+    };
+    try { Promise.resolve(x.el.play()).then(() => done(true), () => done(false)); } catch { done(false); }
+  }
+}
+
+function playSound(name, opts) {
+  const x = sound(name);
+  x.want = true;
+  x.el.muted = false;
+  try { x.el.currentTime = 0; } catch { /* noch nicht geladen */ }
+  const fallback = () => { x.want = false; webBeep(opts); };
+  try { Promise.resolve(x.el.play()).catch(fallback); } catch { fallback(); }
+  x.el.onended = () => { x.want = false; };
+}
+
+/** Signalton. name: 'tick' | 'go' | 'tap' | 'end' (Datei bei Medienwiedergabe), sonst Web Audio. */
+export function beep({ name = '', freq = 880, ms = 150, times = 1, gap = 120 } = {}) {
+  if (!get().settings.beep) return;
+  if (mediaWanted && SOUNDS.includes(name)) return playSound(name, { freq, ms, times, gap });
+  webBeep({ freq, ms, times, gap });
+}
+
+function webBeep({ freq, ms, times, gap }) {
+  if (!audioCtx) return;
   for (let i = 0; i < times; i++) {
     const t = audioCtx.currentTime + (i * (ms + gap)) / 1000;
     const o = audioCtx.createOscillator();
