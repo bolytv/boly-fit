@@ -185,4 +185,10 @@ export const IMAGES_W = {
   'pushup-raised': 2,
   'pushup-pack': 2,
   'pushup-archer': 2,
+  'backpack-row': 2,
+  'squat': 2,
+  'split-squat': 2,
+  'squat-pack': 2,
+  'split-squat-pack': 2,
+  'backpack-row-one-arm': 2,
 };
