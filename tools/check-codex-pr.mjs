@@ -1,34 +1,56 @@
 #!/usr/bin/env node
-// Prüfskript für Bild-Pull-Requests von Codex (lokal ausführen, wird nicht mit der App ausgeliefert).
+// Prüfskript für Bild-Pull-Requests von Codex (lokal und in .github/workflows/pr-check.yml, wird nicht mit der
+// App ausgeliefert).
 //
-//   node tools/check-codex-pr.mjs [basis] [ziel]
+//   node tools/check-codex-pr.mjs [--code] [basis] [ziel]
 //   z. B. git fetch origin && node tools/check-codex-pr.mjs origin/main origin/codex/bilder-p6
 //
 // Verglichen wird ziel mit dem gemeinsamen Stand von basis und ziel (git diff basis...ziel).
-// Standard: basis = origin/main, ziel = HEAD. Ohne Abhängigkeiten, nur Node und git.
+// Standard: basis = origin/main, ziel = HEAD. Ohne Abhängigkeiten, nur Node und git. Der Code des PRs wird nie
+// ausgeführt: Das Skript liest nur Git-Objekte (git diff/show/ls-tree).
 //
-// Erlaubt sind nur:
+// Bild-Modus (Standard, für codex/…-Branches und Fork-PRs). Erlaubt sind nur:
 //   - img/exercises/<id>-<n>.webp    Mann, neu oder geändert: RIFF/WEBP-Kopf, 800 × 800 px, kleiner als 100 KB
 //   - img/exercises/w/<id>-<n>.webp  Frau, gleiche Prüfung
 //   - data/images.js                 nur Zeilen der Form  'id': 2,  (in IMAGES bzw. IMAGES_W)
 //   - sw.js                          nur Bildzeilen  './img/exercises/<id>-<n>.webp',  und die Zeile mit VERSION
 //   - docs/BILD-PROMPTS.md, TASKS.md  hinzugefügte Zeilen ohne HTML-Tags und ohne Liquid ({{ … }}, {% … %})
-// Nie erlaubt: .nojekyll (darf nicht verschwinden), _config.yml, _layouts/, _includes/ und jeder Pfad mit „_“ am
-// Anfang eines Namens (GitHub Pages würde sie ausliefern bzw. Jekyll wieder einschalten).
 //
-// Regel für die .md-Dateien (geprüft wird jede hinzugefügte Zeile):
-//   - Warnung bei  {{  oder  {%  (Liquid-Vorlagen).
-//   - Warnung bei jedem  <  , auf das ein Buchstabe, „/“, „!“ oder „?“ folgt (Tag, End-Tag, Kommentar,
-//     Doctype), AUSSER es ist ein reiner Platzhalter: <wort>, also Buchstaben (auch Umlaute), Ziffern, „-“ und
-//     „_“ bis zum „>“, ohne Leerzeichen oder Attribute, und das Wort ist kein HTML-Element (script, img, a,
-//     iframe, svg, style, …). Erlaubt bleiben damit  <id>-1.webp, <key>, <n>, <Nr>, <Zuständig>;
-//     gemeldet werden  <script>, </div>, <img src=…>, <a href=…>, <!-- … -->, <https://…>.
-//     „a < b“ (Leerzeichen nach <) ist erlaubt.
+// Code-Modus (--code, für Pull Requests von Claude Code, die Code ändern dürfen): Nur die harten Regeln unten
+// (GitHub Pages/Jekyll, Domain, Git-Steuerdateien, Workflows, Symlinks), der Precache-Abgleich und die
+// HTML-/Liquid-Prüfung der .md-Dateien. Code-Änderungen selbst prüft dort der Mensch im Review.
+//
+// BLOCKIERT (Rückgabe 3, „nie mergen“) – in beiden Modi:
+//   - .nojekyll ändern oder löschen, _config.yml, _layouts/, _includes/ und jeder Pfad mit „_“ am Anfang eines
+//     Namens (GitHub Pages würde sie ausliefern bzw. Jekyll wieder einschalten)
+//   - .github/… (Workflows, Einstellungen), CNAME (Domain), .gitattributes, .gitmodules, .well-known/…
+//   - Symlinks und Submodule
+//   - Precache-Zeilen in sw.js ('./img/exercises/<id>-<n>.webp'), deren Datei im Ziel-Stand fehlt oder die nicht
+//     zu IMAGES (Mann) in data/images.js gehört (sonst schlägt die Installation des Service Workers fehl, und
+//     die App bekommt keine Updates mehr)
+// BLOCKIERT nur im Bild-Modus:
+//   - jede andere Datei mit ausführbarem oder aktivem Inhalt: .js/.mjs/.cjs (außer den erlaubten Zeilen in
+//     data/images.js und sw.js), .html/.htm/.xhtml, .svg, .xml, .css, .json, .webmanifest, .wasm, manifest…
+//   - jede andere Zeile in data/images.js oder sw.js (z. B. Logik des Service Workers)
+// Regel für die .md-Dateien (geprüft wird jede hinzugefügte Zeile, Warnung):
+//   - {{  oder  {%  (Liquid-Vorlagen).
+//   - jedes  <  , auf das ein Buchstabe, „/“, „!“ oder „?“ folgt (Tag, End-Tag, Kommentar, Doctype), AUSSER es ist
+//     ein reiner Platzhalter: <wort>, also Buchstaben (auch Umlaute), Ziffern, „-“ und „_“ bis zum „>“, ohne
+//     Leerzeichen oder Attribute, und das Wort ist kein HTML-Element (script, img, a, iframe, svg, style, …).
+//     Erlaubt bleiben damit  <id>-1.webp, <key>, <n>, <Nr>, <Zuständig>; gemeldet werden  <script>, </div>,
+//     <img src=…>, <a href=…>, <!-- … -->, <https://…>.  „a < b“ (Leerzeichen nach <) ist erlaubt.
+//   - nur im Bild-Modus: Schlüsselwörter, die nach Anweisungen an andere Agenten oder nach Sicherheitsthemen
+//     aussehen (Claude, CSP, SECURITY, merge, Ruleset, Workflow, sw.js, Links, Passwort, Token, gate …).
+//     Anweisungen in TASKS.md gelten nur, wenn @bolytv sie geschrieben bzw. bestätigt hat (AGENTS.md).
 // Alles andere wird als Warnung ausgegeben. Dazu ein Abgleich: Jede Zahl in data/images.js braucht ihre
 // Bilddateien; Männerbilder (IMAGES) stehen im Precache von sw.js, Frauenbilder (IMAGES_W) nicht
 // (die App lädt sie nach, wenn das Modell „Frau“ gewählt ist).
 //
-// Rückgabe: 0 = keine Warnung, 1 = Warnungen (bitte von Hand prüfen), 2 = Fehler beim Aufruf.
+// Rückgabe:
+//   0 = keine Warnung
+//   1 = Warnungen (bitte von Hand prüfen)
+//   2 = Fehler beim Aufruf (ungültiger Verweis, Commit fehlt, git schlägt fehl)
+//   3 = BLOCKIERT: nie mergen (gefährlicher Pfad, Code-Änderung in einem Bild-PR, kaputter Precache)
 
 import { execFileSync } from 'node:child_process';
 
@@ -36,7 +58,9 @@ const MAX_BYTES = 100 * 1024;
 const SIZE = 800;
 const IMG_RE = /^img\/exercises\/(?:w\/)?[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.webp$/;
 const IMAGES_LINE = /^\s*'?[a-z0-9]+(?:-[a-z0-9]+)*'?\s*:\s*\d+\s*,?\s*$/;
-const SW_IMG_LINE = /^\s*'\.\/img\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.webp',?\s*$/;
+const SW_IMG_LINE = /^\s*'\.\/img\/exercises\/(?:w\/)?[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.webp',?\s*$/;
+// Precache-Zeile in sw.js (nur ganze Zeilen; andere Strukturen im Service Worker bleiben unberührt)
+const SW_PRECACHE = /^\s*'\.\/(img\/exercises\/[^']+)',?\s*$/gm;
 const SW_VERSION_LINE = /^const VERSION = 'kb-coach-v\d+';\s*$/;
 const FREE = new Set(['docs/BILD-PROMPTS.md', 'TASKS.md']);
 // HTML-Elemente, die als <name> nie als Platzhalter durchgehen (Kleinschreibung).
@@ -60,8 +84,33 @@ function mdProblem(line) {
 }
 /** Pfade, die GitHub Pages bzw. Jekyll betreffen und in keinem Codex-PR vorkommen dürfen. */
 const pagesPath = (file) => file === '.nojekyll' || file.split('/').some((p) => p.startsWith('_'));
+/** Pfade, die in beiden Modi blockieren: Workflows, Domain, Git-Steuerdateien. Grund oder null. */
+function hardPath(file) {
+  if (pagesPath(file)) return 'GitHub Pages/Jekyll (.nojekyll, _config.yml, _layouts/, _includes/, „_“-Präfix)';
+  if (file.startsWith('.github/')) return 'GitHub-Workflows bzw. -Einstellungen';
+  if (file === 'CNAME') return 'Domain (CNAME)';
+  if (/(^|\/)\.git(attributes|modules)$/.test(file)) return 'Git-Steuerdatei';
+  if (file.startsWith('.well-known/')) return '.well-known';
+  return null;
+}
+/** Dateien mit ausführbarem oder aktivem Inhalt (im Bild-Modus nie erlaubt, außer data/images.js und sw.js). */
+const ACTIVE = /\.(m?js|cjs|html?|xhtml|svg|xml|css|json|webmanifest|wasm|ya?ml)$|(^|\/)manifest[^/]*$/i;
+// Schlüsselwörter in Freitext (TASKS.md, docs/BILD-PROMPTS.md), die nur im Bild-Modus gemeldet werden:
+// Anweisungen an andere Agenten, Sicherheitsthemen, Links.
+const KEYWORDS = [
+  [/claude/i, 'Claude'], [/\bcodex\b.*\b(merg|push)/i, 'Codex + merge/push'], [/\bcsp\b|content-security/i, 'CSP'],
+  [/security/i, 'SECURITY'], [/merg(e|en|t)\b|gemergt/i, 'merge'], [/ruleset/i, 'Ruleset'], [/workflow|\.github|actions?\b/i, 'Workflow'],
+  [/sw\.js|service.?worker/i, 'sw.js'], [/https?:\/\/|www\./i, 'Link'], [/passw(o|ö)rt|password/i, 'Passwort'],
+  [/token|secret|api.?key/i, 'Token'], [/\bgate\b|gate[-.]/i, 'gate'], [/agents\.md/i, 'AGENTS.md'],
+  [/\bgh (api|pr)\b|git push|curl |npm |node /i, 'Befehl'],
+];
+const keywordHits = (line) => KEYWORDS.filter(([re]) => re.test(line)).map(([, n]) => n);
 
-const [base = 'origin/main', target = 'HEAD'] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const CODE = argv[0] === '--code';
+if (CODE) argv.shift();
+const [base = 'origin/main', target = 'HEAD', ...rest] = argv;
+if (rest.length) { console.error('Zu viele Argumente. Aufruf: node tools/check-codex-pr.mjs [--code] [basis] [ziel]'); process.exit(2); }
 for (const ref of [base, target]) {
   if (ref.startsWith('-') || !/^[\w./~^@{}-]+$/.test(ref)) {
     console.error(`Ungültiger Git-Verweis: ${ref}`);
@@ -73,8 +122,10 @@ const git = (args, opts = {}) => execFileSync('git', args, { maxBuffer: 64 * 102
 const gitText = (args) => git(args, { encoding: 'utf8' });
 
 const warnings = [];
+const blocked = [];
 const notes = [];
 const warn = (file, msg) => warnings.push(`${file}: ${msg}`);
+const block = (file, msg) => blocked.push(`${file}: ${msg}`);
 
 /** Breite und Höhe eines WebP aus dem Kopf (VP8, VP8L, VP8X), sonst null. */
 function webpSize(buf) {
@@ -110,20 +161,20 @@ function checkImage(file) {
 
 /** Hinzugefügte Zeilen (+) einer Datei. */
 function addedLines(file) {
-  const diff = gitText(['diff', '--no-color', '--no-ext-diff', '-U0', `${base}...${target}`, '--', file]);
+  const diff = gitText(['diff', '--no-color', '--no-ext-diff', '--no-textconv', '-U0', `${base}...${target}`, '--', file]);
   return diff.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++ ')).map((l) => l.slice(1));
 }
 
 /** Geänderte Zeilen (+ und −) einer Datei. */
 function changedLines(file) {
-  const diff = gitText(['diff', '--no-color', '--no-ext-diff', '-U0', `${base}...${target}`, '--', file]);
+  const diff = gitText(['diff', '--no-color', '--no-ext-diff', '--no-textconv', '-U0', `${base}...${target}`, '--', file]);
   return diff.split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l)).map((l) => l.slice(1));
 }
 
 function checkLines(file, ok, what) {
   for (const line of changedLines(file)) {
     if (line.trim() === '' || ok(line)) continue;
-    warn(file, `nicht erlaubte Änderung (${what}): ${line.trim().slice(0, 120)}`);
+    block(file, `nicht erlaubte Änderung (${what}): ${line.trim().slice(0, 120)}`);
   }
 }
 
@@ -139,7 +190,8 @@ try {
 
 let files;
 try {
-  files = gitText(['diff', '--no-color', '--name-status', '--no-renames', `${base}...${target}`]).split('\n').filter(Boolean);
+  // --raw liefert auch die Dateimodi (Symlink 120000, Submodul 160000)
+  files = gitText(['diff', '--no-color', '--raw', '--no-renames', '--no-abbrev', `${base}...${target}`]).split('\n').filter(Boolean);
 } catch (e) {
   console.error(`git diff ist fehlgeschlagen. Gibt es ${base} und ${target}? (${e.message.split('\n')[0]})`);
   process.exit(2);
@@ -148,10 +200,21 @@ try {
 let imagesChanged = false;
 let versionChanged = false;
 for (const row of files) {
-  const [status, file] = row.split('\t');
-  if (pagesPath(file)) { warn(file, 'nicht erlaubt (GitHub Pages/Jekyll: .nojekyll, _config.yml, _layouts/, _includes/, „_“-Präfix)'); continue; }
-  if (status.startsWith('D')) { warn(file, 'Datei wird gelöscht'); continue; }
-  if (!/^[AM]$/.test(status)) { warn(file, `ungewöhnliche Änderung (${status})`); continue; }
+  // :altmodus neumodus altsha neusha status\tpfad
+  const [meta, file] = row.split('\t');
+  const [, newMode, , , status] = meta.slice(1).split(' ');
+  const hard = hardPath(file);
+  if (hard) { block(file, `nie erlaubt: ${hard}`); continue; }
+  if (newMode === '120000' || newMode === '160000') { block(file, newMode === '120000' ? 'Symlink' : 'Submodul'); continue; }
+  if (CODE) {
+    if (FREE.has(file) && !status.startsWith('D')) for (const line of addedLines(file)) {
+      const why = mdProblem(line);
+      if (why) warn(file, `${why}: ${line.trim().slice(0, 120)}`);
+    }
+    continue;
+  }
+  if (status.startsWith('D')) { (ACTIVE.test(file) ? block : warn)(file, 'Datei wird gelöscht'); continue; }
+  if (!/^[AM]$/.test(status)) { block(file, `ungewöhnliche Änderung (${status})`); continue; }
   if (file.startsWith('img/exercises/') && file.endsWith('.webp')) { imagesChanged = true; checkImage(file); continue; }
   if (file === 'data/images.js') { checkLines(file, (l) => IMAGES_LINE.test(l), 'nur Zahlen-Zeilen erlaubt'); continue; }
   if (file === 'sw.js') {
@@ -164,13 +227,16 @@ for (const row of files) {
     for (const line of addedLines(file)) {
       const why = mdProblem(line);
       if (why) warn(file, `${why}: ${line.trim().slice(0, 120)}`);
+      const hits = keywordHits(line);
+      if (hits.length) warn(file, `Freitext mit ${hits.join(', ')} – Anweisungen nur von @bolytv: ${line.trim().slice(0, 120)}`);
     }
     if (warnings.length === before) notes.push(`${file}: geändert (erlaubt)`);
     continue;
   }
+  if (ACTIVE.test(file)) { block(file, 'Datei mit ausführbarem bzw. aktivem Inhalt – in einem Bild-PR nie erlaubt'); continue; }
   warn(file, 'liegt außerhalb des Bild-Bereichs – bitte von Hand prüfen');
 }
-if (imagesChanged && !versionChanged) warnings.push('sw.js: Bilder geändert, aber VERSION nicht erhöht');
+if (!CODE && imagesChanged && !versionChanged) warnings.push('sw.js: Bilder geändert, aber VERSION nicht erhöht');
 
 // Abgleich im Ziel-Stand: images.js ↔ Bilddateien ↔ Precache in sw.js
 try {
@@ -178,6 +244,10 @@ try {
   const sw = gitText(['show', `${target}:sw.js`]);
   const tree = new Set(gitText(['ls-tree', '-r', '--name-only', target, '--', 'img/exercises']).split('\n').filter(Boolean));
   const counts = (text) => [...text.matchAll(/^\s*'?([a-z0-9]+(?:-[a-z0-9]+)*)'?\s*:\s*(\d+)\s*,?\s*$/gm)].map((m) => [m[1], Number(m[2])]);
+  // Precache-Zeilen in sw.js: ganze Zeilen der Form  './img/exercises/<id>-<n>.webp',  in der Liste APP_FILES
+  // (fehlt sie, im ganzen Service Worker). Andere Listen, z. B. für den Laufzeit-Cache, bleiben unberührt.
+  const app = /APP_FILES\s*=\s*\[([\s\S]*?)\n\s*\];/.exec(sw);
+  const precached = new Set([...(app ? app[1] : sw).matchAll(SW_PRECACHE)].map((m) => m[1]));
   // IMAGES (Mann) steht vor IMAGES_W (Frau)
   const cut = imagesJs.indexOf('export const IMAGES_W');
   const parts = [
@@ -185,27 +255,37 @@ try {
     { list: cut < 0 ? [] : counts(imagesJs.slice(cut)), dir: 'img/exercises/w/', name: 'IMAGES_W', precache: false },
   ];
   const expected = new Set();
+  const men = new Set();
   for (const { list, dir, name, precache } of parts) {
     for (const [id, n] of list) {
       for (let i = 1; i <= n; i++) {
         const f = `${dir}${id}-${i}.webp`;
         expected.add(f);
+        if (precache) men.add(f);
         if (!tree.has(f)) warnings.push(`data/images.js: ${id} hat in ${name} ${n} Bilder, es fehlt ${f}`);
-        const cached = sw.includes(`'./${f}'`);
-        if (precache && !cached) warnings.push(`sw.js: ${f} fehlt im Precache`);
-        if (!precache && cached) warnings.push(`sw.js: ${f} gehört nicht in den Precache (Frauenbilder lädt die App bei Bedarf)`);
+        if (precache && !precached.has(f)) warnings.push(`sw.js: ${f} fehlt im Precache`);
       }
     }
   }
-  for (const f of tree) if (f.endsWith('.webp') && !expected.has(f)) warnings.push(`${f}: nicht in data/images.js eingetragen`);
+  // Jede Precache-Zeile braucht ihre Datei und gehört zu IMAGES (Mann), sonst schlägt die Installation fehl
+  for (const f of precached) {
+    if (!IMG_RE.test(f) || !tree.has(f)) block('sw.js', `Precache-Eintrag ./${f} ohne passende Datei im Ziel-Stand`);
+    else if (!men.has(f)) block('sw.js', `Precache-Eintrag ./${f} gehört nicht zu IMAGES (Frauenbilder lädt die App bei Bedarf)`);
+  }
+  if (!CODE) for (const f of tree) if (f.endsWith('.webp') && !expected.has(f)) warnings.push(`${f}: nicht in data/images.js eingetragen`);
 } catch (e) {
   warnings.push(`Abgleich nicht möglich: ${e.message.split('\n')[0]}`);
 }
 
-console.log(`Prüfung ${target} gegen ${base}: ${files.length} geänderte Datei(en)`);
+console.log(`Prüfung ${target} gegen ${base}${CODE ? ' (Code-Modus: nur harte Regeln)' : ' (Bild-Modus)'}: ${files.length} geänderte Datei(en)`);
 console.log(`  Geprüfter Head-SHA: ${headSha}  (${target})`);
 console.log(`  Basis-SHA:          ${baseSha}  (${base})`);
 for (const n of notes) console.log(`  ok       ${n}`);
 for (const w of warnings) console.log(`  WARNUNG  ${w}`);
+for (const b of blocked) console.log(`  BLOCKIERT ${b}`);
+if (blocked.length) {
+  console.log(`${blocked.length} blockierende(r) Befund(e)${warnings.length ? ` und ${warnings.length} Warnung(en)` : ''} – NIE MERGEN.`);
+  process.exit(3);
+}
 console.log(warnings.length ? `${warnings.length} Warnung(en) – bitte von Hand prüfen.` : 'Keine Warnungen.');
 process.exit(warnings.length ? 1 : 0);

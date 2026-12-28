@@ -2,7 +2,7 @@
 // und berechnet nach dem Training die Steigerungs-Vorschläge.
 import { EX, MUSCLES } from '../data/exercises.js';
 import { WARMUP, COOLDOWN } from '../data/programs.js';
-import { exState, lightest, nextBell, get } from './store.js';
+import { exState, lightest, nextBell, get, hasBells } from './store.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -32,7 +32,8 @@ export function levelOf(exId) {
 }
 
 /**
- * Übung in einer bestimmten Stufe: Name, Aussprache, Bilder und Seitigkeit der Stufe.
+ * Übung in einer bestimmten Stufe: Name, Aussprache, Bilder und Seitigkeit der Stufe, dazu Anleitung (steps),
+ * Trainer-Hinweise (cues) und typische Fehler (mistakes), wenn die Stufe eigene hat, sonst die der Übung.
  * Übungen ohne Stufen kommen unverändert zurück.
  */
 export function exAt(exId, level = levelOf(exId)) {
@@ -50,6 +51,10 @@ export function exAt(exId, level = levelOf(exId)) {
     img: L.img ?? ex.id,
     level: lv,
     hint: L.hint,
+    steps: L.steps ?? ex.steps,
+    cues: L.cues ?? ex.cues,
+    mistakes: L.mistakes ?? ex.mistakes,
+    secPerRep: L.secPerRep,
     baseName: ex.name,
   };
 }
@@ -181,10 +186,12 @@ function withGear(workout) {
  * Einheit für eine Planwoche: Blöcke mit fromWeek/toWeek gibt es nur in diesen Wochen
  * (z. B. im Plan „Aufbau“ der Snatch erst ab Woche 3, vorher der High Pull).
  * week null: alle Blöcke (Planübersicht). Dazu Matten-Varianten für fehlende Hilfsmittel (withGear).
+ * Ohne eingetragene Kettlebell entfallen Blöcke mit needsKb (Mobilität: Koffer-Tragen).
  * Einheiten ohne solche Blöcke kommen unverändert zurück.
  */
 export function forWeek(workout, week) {
-  const w = withGear(workout);
+  let w = withGear(workout);
+  if (!hasBells() && w.blocks.some((b) => b.needsKb)) w = { ...w, blocks: w.blocks.filter((b) => !b.needsKb) };
   if (week === null || week === undefined || !w.blocks.some((b) => b.fromWeek || b.toWeek)) return w;
   return { ...w, blocks: w.blocks.filter((b) => (!b.fromWeek || week >= b.fromWeek) && (!b.toWeek || week <= b.toWeek)) };
 }
@@ -194,6 +201,9 @@ export function forWeek(workout, week) {
 // Blöcke des Haupttrainings (ohne Aufwärmen, Cool-down und Pausen)
 const MAIN_BLOCKS = ['sets', 'ladder', 'emom', 'interval', 'circuit', 'timed', 'pair'];
 const twoThirds = (n) => Math.max(1, Math.round((n * 2) / 3));
+
+/** Intervall mit einseitiger Übung (in der aktuellen Stufe)? Dann wechselt die Seite je Durchgang. */
+const intervalOneSided = (b) => b.exercises.some((id) => exAt(id, blockLevel({}, id))?.unilateral);
 
 /** Einen Block kürzen: f bildet die Anzahl Sätze, Runden bzw. Leitern auf die neue Anzahl ab. */
 function reduceBlock(b, f, mode) {
@@ -209,8 +219,10 @@ function reduceBlock(b, f, mode) {
     // EMOM: ein Drittel weniger Minuten (auch in der Kurzfassung – eine Minute weniger spart kaum Zeit)
     case 'emom': return { ...b, minutes: Math.max(3, twoThirds(b.minutes)) };
     case 'interval': {
-      // ganze Durchgänge, damit alle Übungen gleich oft drankommen
-      const k = b.exercises.length;
+      // ganze Durchgänge, damit alle Übungen gleich oft drankommen. Mit einseitiger Übung (Seite wechselt
+      // je Durchgang, siehe build) immer zwei Durchgänge zusammen, damit links und rechts gleich lang bleiben.
+      const k = b.exercises.length * (intervalOneSided(b) ? 2 : 1);
+      if (b.rounds <= k) return b;
       const n = mode === 'short' ? b.rounds - k : Math.round((b.rounds * 2) / 3 / k) * k;
       return { ...b, rounds: Math.max(k, n) };
     }
@@ -222,6 +234,7 @@ function reduceBlock(b, f, mode) {
  * Einheit anpassen: Kurzfassung (Kurzcheck „müde“ oder „Wenig Zeit“) und Entlastungswoche.
  *  - Kurzfassung: je Übung ein Satz (Runde, Leiter) weniger, mindestens 1; die letzte Hauptübung entfällt.
  *  - Entlastungswoche: rund ein Drittel weniger Sätze (Runden, Leitern, EMOM-Minuten).
+ * Intervalle werden in ganzen Durchgängen gekürzt, mit einseitiger Übung in Doppel-Durchgängen (links und rechts gleich).
  * Gewicht, Stufe und Ziel bleiben gleich. Aufwärmen, Aufwärmsatz und Cool-down bleiben unverändert.
  * Die Mobilitätseinheit wird nie angepasst.
  */
@@ -318,13 +331,15 @@ const roundsLeft = (b) => (b.type === 'pair' ? b.rounds : b.type === 'ladder' ? 
 const oneSided = (b) => blockExercises(b).some((id) => exAt(id, blockLevel(b.type === 'pair' ? b.items.find((i) => i.ex === id) : b, id))?.unilateral);
 
 /**
- * Hält das Haupttraining unter workout.maxTraining Minuten (Körpergewicht-Plan: 20).
- * Höhere Stufen kosten Zeit, vor allem einseitige (jede Wiederholung pro Seite). Liegt die Schätzung
+ * Hält das Haupttraining möglichst unter workout.maxTraining Minuten (Körpergewicht-Plan: 20).
+ * Höhere Stufen kosten Zeit, vor allem einseitige (jede Wiederholung pro Seite) und langsame (secPerRep,
+ * z. B. Tempo-Kniebeuge), ebenso das langsamere Tempo einer empfohlenen Variante. Liegt die Schätzung
  * darüber, fällt Schritt für Schritt eine Runde (Supersatz, Intervall-Paar) bzw. eine Leiter weg:
  *  1. zuerst Blöcke mit einseitiger Stufe, dann die übrigen,
  *  2. jeweils der Block, der bisher am wenigsten gekürzt wurde,
  *  3. bei Gleichstand der längste.
- * Jeder Block behält mindestens 2 Runden bzw. 2 Leitern. Das Ziel für die Steigerung bleibt gleich.
+ * Jeder Block behält mindestens 2 Runden bzw. 2 Leitern – auf den höchsten Stufen kann die Schätzung deshalb
+ * über dem Deckel bleiben. Das Ziel für die Steigerung bleibt gleich.
  * Gekürzte Blöcke tragen less (Anzahl Runden bzw. Leitern weniger). Einheiten ohne maxTraining
  * (alle Kettlebell-Pläne) kommen unverändert zurück.
  */
@@ -334,12 +349,12 @@ export function fitWorkout(workout) {
   const w = { ...workout, blocks: workout.blocks.map((b) => (b.type === 'pair' || b.type === 'ladder' ? { ...b } : b)) };
   for (let guard = 0; guard < 50; guard++) {
     const { steps, blocks } = build(w);
-    if (partsOf(steps).Training <= limit) break;
+    if (partsOf(steps, blocks).Training <= limit) break;
     // geschätzte Sekunden je Block (Pausen innerhalb des Blocks eingeschlossen)
     const secs = new Map();
     steps.forEach((s, i) => {
       const b = blocks[s.bi ?? steps[i + 1]?.bi];
-      if (b) secs.set(b, (secs.get(b) ?? 0) + stepSeconds(s));
+      if (b) secs.set(b, (secs.get(b) ?? 0) + stepSeconds(s, blocks));
     });
     const pick = w.blocks
       .filter((b) => roundsLeft(b) > MIN_ROUNDS)
@@ -499,7 +514,8 @@ function build(workout) {
   return { steps: addTransitions(steps), blocks };
 }
 
-// Sekunden pro Wiederholung (gemessen an ruhigem, sauberem Tempo); sonst 2,5 s
+// Sekunden pro Wiederholung (gemessen an ruhigem, sauberem Tempo); sonst 2,5 s.
+// Stufen mit eigener Tempo- oder Haltevorgabe tragen secPerRep (data/exercises.js), das hat Vorrang.
 const TEMPO = { swing: 1.8, 'one-arm-swing': 1.8, 'high-pull': 2, snatch: 2.2, getup: 35, windmill: 5, 'glute-bridge': 3, 'dead-bug': 3, 'dead-bug-bw': 3,
   bridge: 3, 'back-extension': 3, 'pike-pushup': 3, ytw: 6, 'split-squat': 3,
   'dead-stop-swing': 3.5, 'half-getup': 15, 'bulgarian-split-squat': 3,
@@ -507,10 +523,39 @@ const TEMPO = { swing: 1.8, 'one-arm-swing': 1.8, 'high-pull': 2, snatch: 2.2, g
   'pi-roll-up': 6, 'pi-ball-rollback': 5, 'pi-bridge': 5, 'pi-ring-bridge': 5, 'pi-toe-tap': 3.5, 'pi-swimming': 3.5,
   'pi-side-kick': 3, 'pi-ring-sidelift': 4, 'pi-clam': 3, 'pi-band-clam': 3, 'pi-leg-circles': 5, 'pi-spine-twist': 5 };
 
-/** Geschätzte Dauer eines Schritts in Sekunden (bei Wdh.: Ansage, Griff, ggf. Seitenwechsel). */
-export function stepSeconds(s) {
+/**
+ * Sekunden je Wiederholung einer Übung in einer Stufe: Tempo der Stufe (secPerRep, z. B. Tempo-Kniebeuge:
+ * 3 s ab, 2 s halten, 1 s hoch), sonst das der Übung (TEMPO), sonst 2,5 s.
+ */
+export function secPerRep(exId, level = null) {
+  const lv = EX[exId]?.levels && level !== null && level !== undefined ? exAt(exId, level) : null;
+  return lv?.secPerRep ?? TEMPO[exId] ?? 2.5;
+}
+
+/**
+ * Sekunden je Wiederholung für eine Variante (atTop/variantFor), die der Trainer an der schwersten Kettlebell
+ * bzw. höchsten Stufe empfiehlt: „Pause am Umkehrpunkt“ und „3 s ablassen“ je etwa 2 s mehr, Pilates
+ * „Noch langsamer“ (vier Zählzeiten hin, vier zurück) mindestens 9 s. Stufen mit eigenem Tempo (secPerRep)
+ * enthalten ihre Pause bzw. ihr Tempo schon. „Mehr Dichte“ verlängert nichts.
+ */
+function variantSeconds(s, base, blocks) {
+  if (!blocks || s.section !== 'Training' || s.rampBlock) return base;
+  const vb = s.blk ?? blocks[s.bi];
+  if (!vb?.ex || !atTop(vb)) return base;
+  if (exAt(s.ex, s.level)?.secPerRep) return base;
+  const v = variantFor(s.ex);
+  if (v.key === 'dichte') return base;
+  return EX[s.ex]?.cat === 'pilates' ? Math.max(base, 9) : base + 2;
+}
+
+/**
+ * Geschätzte Dauer eines Schritts in Sekunden (bei Wdh.: Ansage, Griff, ggf. Seitenwechsel).
+ * blocks (aus build): dann zählt auch das langsamere Tempo einer empfohlenen Variante mit.
+ */
+export function stepSeconds(s, blocks = null) {
   if (s.kind === 'rest' || s.mode === 'time') return s.seconds;
-  return s.reps * (TEMPO[s.ex] ?? 2.5) * (s.perSide ? 2 : 1) + (s.perSide ? 5 : 0) + 6;
+  const rep = variantSeconds(s, secPerRep(s.ex, s.level), blocks);
+  return s.reps * rep * (s.perSide ? 2 : 1) + (s.perSide ? 5 : 0) + 6;
 }
 
 /**
@@ -518,13 +563,14 @@ export function stepSeconds(s) {
  * Pausen zählen zum Abschnitt, in dem sie liegen; die Pause beim Abschnittswechsel nur zur Gesamtdauer.
  */
 export function estimateParts(workout) {
-  return partsOf(buildSteps(workout).steps);
+  const { steps, blocks } = buildSteps(workout);
+  return partsOf(steps, blocks);
 }
 
-function partsOf(steps) {
+function partsOf(steps, blocks = null) {
   const parts = { Aufwärmen: 0, Training: 0, 'Cool-down': 0, gesamt: 0 };
   steps.forEach((s, i) => {
-    const sec = stepSeconds(s);
+    const sec = stepSeconds(s, blocks);
     parts.gesamt += sec;
     const sec0 = s.section || (steps[i - 1]?.section === steps[i + 1]?.section ? steps[i + 1].section : null);
     if (sec0) parts[sec0] += sec;
@@ -595,7 +641,10 @@ export function suggestions(results) {
     const field = b.type === 'sets' ? 'reps' : b.type === 'emom' ? 'emom' : 'ladders';
     const [lo, hi] = b.type === 'ladder' ? b.ladders : b.reps;
     const unit = field === 'ladders' ? 'Leitern' : field === 'emom' ? 'Wdh. pro Minute' : 'Wdh.';
-    const allHit = b.type === 'sets' || b.type === 'emom' ? r.done.every((d, i) => d >= (r.targets?.[i] ?? r.target)) : true;
+    // Jeder Satz (jede EMOM-Minute, jede Sprosse) gegen seine eigene Vorgabe. Leitern: Ziel ist die Sprosse,
+    // nicht die Anzahl Leitern (r.target); fehlt targets, gilt die Sprosse aus dem Plan.
+    const goalAt = (i) => (b.type === 'ladder' ? r.targets?.[i] ?? b.rungs[i % b.rungs.length] : r.targets?.[i] ?? r.target);
+    const allHit = r.done.every((d, i) => d >= goalAt(i));
     const st = exState(b.ex);
     const ramp = !levels && ex.load !== 'none' && !b.bw && st.ramp ? { ...st.ramp } : null;
     const cur = { weight: r.weight, value: r.target };
@@ -675,6 +724,8 @@ export function suggestions(results) {
             ? `Oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`
             : ex.load === 'none'
             ? 'Ziel erreicht – bleib dran.'
+            : !cur.weight && !hasBells()
+            ? 'Oberes Ziel erreicht. Mit einer Kettlebell geht es weiter: Trag sie unter Mehr › Meine Kettlebells ein.'
             : `Schwerste Kettlebell und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
         }
       }

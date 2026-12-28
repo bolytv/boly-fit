@@ -46,7 +46,9 @@ const DEFAULT = {
   deload: { since: '', until: '', snooze: '' },
   history: [], // je Training u. a. short (Kurzfassung), deload (Entlastungswoche), feel ('fit' | 'normal' | 'muede'),
   //             pain: [exId…] (Beschwerden, „Tut weh“); je Eintrag u. a. rating ('leicht' | 'gut' | 'schwer' | 'weh'),
-  //             pain: true (Beschwerden bzw. leichtere Variante), part: 'warm' | 'cool' (Aufwärmen, Cool-down)
+  //             pain: true (Beschwerden bzw. leichtere Variante), part: 'warm' | 'cool' (Aufwärmen, Cool-down),
+  //             optional setWeights / setLevels / setSides: je Satz, wenn sich das innerhalb der Übung geändert hat.
+  //             Ob ein Eintrag als Training zählt, berechnet trained() in stats.js (nicht gespeichert).
 };
 
 // Zuletzt erfolgreich geschriebener Stand (JSON). Schlägt das Speichern fehl, kehrt der Zustand im
@@ -103,6 +105,8 @@ const PARTS = ['warm', 'cool'];
 const MODELS = ['m', 'w'];
 const GEAR_IDS = GEAR.map((g) => g.id);
 const EQUIP_IDS = EQUIP.map((e) => e.id);
+// Ziele der Einrichtung (Namen in GOALS in js/app.js). Unbekannte Einträge werden verworfen.
+const GOAL_IDS = ['technik', 'kraft', 'kondition', 'mobil'];
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 /** Liste bekannter Übungs-IDs (ohne Doppelte, höchstens n). */
 const exIds = (v, n = 50) => [...new Set(arr(v).filter((id) => typeof id === 'string' && Object.hasOwn(EX, id)))].slice(0, n);
@@ -121,8 +125,11 @@ function normalize(input) {
 
   const profile = { ...DEFAULT.profile, ...obj(s.profile) };
   profile.onboarded = profile.onboarded === true;
-  profile.bells = [...new Set(arr(profile.bells).filter(isWeight))];
-  if (!profile.bells.length) profile.bells = [...DEFAULT.profile.bells];
+  // Kettlebells: eine leere Liste ist erlaubt („Ich starte ohne Kettlebell“, letzte entfernt).
+  // Kein Array oder nur ungültige Einträge (fremde Daten): wie bisher die Standardwerte.
+  const rawBells = arr(profile.bells);
+  profile.bells = [...new Set(rawBells.filter(isWeight))];
+  if (!profile.bells.length && (rawBells.length || !Array.isArray(obj(s.profile).bells))) profile.bells = [...DEFAULT.profile.bells];
   const toDays = (v) => [...new Set(arr(v).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
   profile.days = toDays(profile.days);
   // Trainingstage vor dem Körpergewicht-Plan (kommen beim Wechsel zurück zu einem Kettlebell-Plan); optional
@@ -130,7 +137,7 @@ function normalize(input) {
     profile.kbDays = toDays(profile.kbDays);
     if (!profile.kbDays.length) delete profile.kbDays;
   }
-  profile.goals = arr(profile.goals).filter((g) => typeof g === 'string');
+  profile.goals = [...new Set(arr(profile.goals).filter((g) => GOAL_IDS.includes(g)))];
   // Pilates-Hilfsmittel: nur bekannte, ohne Doppelte (ältere Stände ohne Feld: keins)
   profile.gear = [...new Set(arr(profile.gear).filter((g) => GEAR_IDS.includes(g)))];
   // Weiteres Equipment: nur bekannte, ohne Doppelte; kein Array (ältere Stände, fremde Daten): alles vorhanden
@@ -199,6 +206,12 @@ function normalize(input) {
       if ('pain' in o && o.pain !== true) delete o.pain;
       if ('part' in o && !PARTS.includes(o.part)) delete o.part;
       if ('level' in o && !isLevel(o.level, EX[o.ex]?.levels?.length ?? 0)) delete o.level;
+      // Optional je Satz (neuere Einträge, nur bei Wechsel innerhalb der Übung): Gewicht, Stufe, Seitigkeit.
+      // Nur gültig mit genau so vielen Werten wie Sätzen, sonst gelten weight, level und perSide (wie bei älteren Einträgen).
+      const perSet = (f, ok) => { if (f in o && !(Array.isArray(o[f]) && Array.isArray(o.sets) && o[f].length === o.sets.length && o[f].every(ok))) delete o[f]; };
+      perSet('setWeights', (w) => isWeight(w) || w === 0);
+      perSet('setLevels', (lv) => lv === null || isLevel(lv, EX[o.ex]?.levels?.length ?? 0));
+      perSet('setSides', (p) => typeof p === 'boolean');
       return o;
     }),
   }));
@@ -272,16 +285,24 @@ export function replaceAll(newState) {
   return save();
 }
 
-/** „Alle Daten löschen“: Zustand zurücksetzen. Die Freischaltung geht mit; beim nächsten Start fragt die App neu. */
+/**
+ * „Alle Daten löschen“: Zustand zurücksetzen, dazu den Zwischenstand eines laufenden Trainings und den
+ * Sitzungsspeicher (Übungsfilter, technischer Zeitstempel). Die Freischaltung geht mit; beim nächsten Start
+ * fragt die App neu.
+ */
 export function resetAll() {
   state = structuredClone(DEFAULT);
   save();
+  clearLive();
   try { localStorage.removeItem(GATE_KEY); } catch { /* nicht verfügbar */ }
+  try { sessionStorage.clear(); } catch { /* nicht verfügbar */ }
 }
 
 // ---------- Kettlebells & Gewichte ----------
 
 export const bells = () => [...state.profile.bells].sort((a, b) => a - b);
+/** Mindestens eine Kettlebell eingetragen? (Leer: „Ich starte ohne Kettlebell“ oder alle entfernt.) */
+export const hasBells = () => state.profile.bells.length > 0;
 
 export function defaultWeight(exId) {
   const ex = EX[exId];
@@ -307,9 +328,10 @@ export function exState(exId) {
   const s = state.ex[exId];
   const bodyweight = s.weight === 0 && EX[exId]?.bodyweightStart; // bewusst ohne Kettlebell
   if (EX[exId]?.load !== 'none' && !bodyweight && (!s.weight || !state.profile.bells.includes(s.weight))) {
-    // Kettlebell wurde entfernt → passende vorhandene wählen
+    // Kettlebell wurde entfernt → passende vorhandene wählen; noch kein Gewicht (angelegt, als keine
+    // Kettlebell eingetragen war) → Startgewicht der Übung statt der leichtesten
     const b = bells();
-    if (b.length) s.weight = b.reduce((best, x) => (Math.abs(x - s.weight) < Math.abs(best - s.weight) ? x : best), b[0]);
+    if (b.length) s.weight = !s.weight ? defaultWeight(exId) : b.reduce((best, x) => (Math.abs(x - s.weight) < Math.abs(best - s.weight) ? x : best), b[0]);
   }
   // Zwischenstufe: Ziel-Kettlebell entfernt oder nicht mehr schwerer → Zwischenstufe entfällt
   if (s.ramp && (!state.profile.bells.includes(s.ramp.to) || s.ramp.to <= (s.weight || 0))) delete s.ramp;
@@ -359,6 +381,7 @@ export function normalizeLive(input, now = Date.now()) {
     i: o.i,
     n: o.n,
     done: {},
+    sets: {},
     weights: {},
     levels: {},
     rampWeights: {},
@@ -368,6 +391,13 @@ export function normalizeLive(input, now = Date.now()) {
   };
   if (o.end === 'early' || o.end === 'done') live.end = o.end;
   for (const [k, v] of Object.entries(obj(o.done))) if (int(Number(k), 0, MAX_STEPS) && int(v, 0, 999)) live.done[Number(k)] = v;
+  // Je erledigtem Satz: Gewicht (w), Stufe (lv, null = keine), pro Seite (ps), gelaufene Sekunden (sec, optional).
+  // Ältere Zwischenstände ohne sets: Der Trainer nimmt wie bisher das Gewicht aus dem Training.
+  for (const [k, x] of Object.entries(obj(o.sets))) {
+    const e = obj(x);
+    if (!(Number(k) in live.done) || !(isWeight(e.w) || e.w === 0) || !(e.lv === null || isLevel(e.lv)) || typeof e.ps !== 'boolean') continue;
+    live.sets[Number(k)] = { w: e.w, lv: e.lv, ps: e.ps, ...(int(e.sec, 0, 24 * 3600) ? { sec: e.sec } : {}) };
+  }
   for (const f of ['weights', 'rampWeights']) {
     for (const [id, w] of Object.entries(obj(o[f]))) if (Object.hasOwn(EX, id) && (isWeight(w) || w === 0)) live[f][id] = w;
   }

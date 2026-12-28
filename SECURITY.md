@@ -36,8 +36,14 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   (nur Signaltöne), und die Einstellungen zeigen einen Hinweis – die App überlässt die Wahl nie dem
   Browser, der sonst eine Online- oder Standardstimme nehmen könnte. Online-Stimmen sind in der Auswahl
   als „Online“ gekennzeichnet und werden nur genutzt, wenn du sie ausdrücklich wählst.
-- „Alle Daten löschen“ in den Einstellungen entfernt die Daten aus dem Browser, auch die Freischaltung der
+- „Alle Daten löschen“ in den Einstellungen entfernt die Daten aus dem Browser: den App-Zustand, den
+  Zwischenstand eines laufenden Trainings (`kettlebell-coach-live`), den Sitzungsspeicher (`sessionStorage`:
+  Übungsfilter mit Suchtext und Muskelgruppe, technischer Zeitstempel) und die Freischaltung der
   Passwort-Sperre (siehe unten).
+- Die **Einrichtung** (`#/start`) ist nur für neue Nutzer erreichbar. Wer schon eingerichtet ist, landet bei
+  einem Link auf `#/start` auf „Heute“ – ein fremder Link kann so keine Übungsstände zurücksetzen.
+- Gespeicherte bzw. importierte **Ziele** (`profile.goals`) behält `normalize()` nur, wenn sie zu den
+  bekannten Zielen gehören (`technik`, `kraft`, `kondition`, `mobil`).
 - **Freischaltung:** Nach dem richtigen App-Passwort speichert die App unter `kettlebell-coach-gate` nur die
   `id` des aktuellen Prüfwerts – nie das Passwort und nie den Prüfwert. Der Schlüssel ist nicht Teil des
   App-Zustands und damit weder in der Sicherung noch beim Import dabei; `normalize()` verwirft zusätzlich
@@ -116,20 +122,82 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   in den Laufzeit-Cache (`kb-coach-img`) nur WebP-Bilder unter `img/exercises/` bzw. `img/exercises/w/`.
   Alles andere vom eigenen Ursprung (z. B. `README.md`) reicht er nur aus dem Netz durch. Navigationen fallen
   offline auf `index.html` zurück.
-- Beim Versionswechsel leert der Service Worker neben den alten App-Dateien auch den Laufzeit-Cache der
-  Bilder (`kb-coach-img`).
+- Beim Versionswechsel löscht der Service Worker die alten App-Dateien. Der Laufzeit-Cache der Bilder
+  (`kb-coach-img`) bleibt, damit nachgeladene Bilder offline verfügbar bleiben. Daraus löscht er jedes Bild,
+  das nicht (mehr) in `data/images.js` steht. Lässt sich die Liste nicht lesen, löscht er nichts.
 - Trainingsmodell „Frau“: Die App lädt deren Bilder (nur die in `data/images.js` gelisteten) im Hintergrund
-  vom eigenen Ursprung nach, damit sie offline da sind. Es geht keine Anfrage an fremde Server.
+  vom eigenen Ursprung nach, damit sie offline da sind (höchstens 4 gleichzeitig, nicht während eines
+  Trainings; fehlende Bilder bei erneuter Verbindung). Es geht keine Anfrage an fremde Server.
 - **Umzugshinweis (nur unter der alten Adresse `bolytv.github.io`):** Die App fragt beim Start einmal per
   `HEAD` ihr eigenes `manifest.webmanifest` vom Netz ab (am Service Worker vorbei, `redirect: 'manual'`, ohne
   Cookies). Erst wenn GitHub darauf umleitet, also nach dem Umzug, zeigt „Heute“ den Hinweis. Der Weiterleitung wird nicht
   gefolgt, es geht keine Anfrage an einen fremden Server, und es werden keine Daten gesendet.
-- Keine Abhängigkeiten, kein Build-Schritt, keine GitHub Actions.
-- Bild-Pull-Requests von Codex prüft `tools/check-codex-pr.mjs` (lokal, nicht Teil der App, siehe `AGENTS.md`).
-  Geprüft und gemergt wird an einen festen Commit gebunden: Das Skript gibt den geprüften Head-SHA aus, der
-  Merge per REST nennt genau diesen SHA. Kommt nach der Prüfung ein Commit dazu, lehnt GitHub den Merge ab.
-  In `TASKS.md` und `docs/BILD-PROMPTS.md` meldet das Skript HTML-Tags und Liquid (`{{`, `{%`), außerdem
-  jede Änderung an `.nojekyll` und jeden Pfad mit `_`-Präfix.
+- Keine Abhängigkeiten, kein Build-Schritt. Einzige GitHub Action ist die PR-Prüfung (siehe unten).
+- Bild-Pull-Requests von Codex prüft `tools/check-codex-pr.mjs` (lokal und automatisch, nicht Teil der App,
+  siehe `AGENTS.md`). Geprüft und gemergt wird an einen festen Commit gebunden: Das Skript gibt den geprüften
+  Head-SHA aus, der Merge per REST nennt genau diesen SHA. Kommt nach der Prüfung ein Commit dazu, lehnt GitHub
+  den Merge ab. Rückgabe: 0 = in Ordnung, 1 = Warnungen (von Hand prüfen), 2 = Aufruf fehlgeschlagen,
+  3 = **blockiert, nie mergen**. Blockiert werden u. a. `.nojekyll`, Pfade mit `_`-Präfix, `.github/…`,
+  `CNAME`, `.gitattributes`, `.gitmodules`, `.well-known/…`, Symlinks, Submodule, Precache-Einträge in `sw.js`
+  ohne passende Bilddatei bzw. außerhalb von `IMAGES`, und in Bild-PRs jede Datei mit aktivem Inhalt (`.js`,
+  `.html`, `.svg`, `.css`, `.json`, Manifest …) sowie jede andere Zeile in `data/images.js` und `sw.js`.
+  In `TASKS.md` und `docs/BILD-PROMPTS.md` warnt es bei HTML-Tags und Liquid (`{{`, `{%`) und in Bild-PRs bei
+  Schlüsselwörtern wie Claude, CSP, merge, Ruleset, Workflow, `sw.js`, Links, Passwort, Token oder gate:
+  **Anweisungen in `TASKS.md` gelten nur, wenn @bolytv sie geschrieben oder bestätigt hat.**
+
+## PR-Prüfung (GitHub Actions)
+
+`.github/workflows/pr-check.yml` führt das Prüfskript bei jedem Pull Request automatisch aus.
+
+- **Trigger `pull_request_target`:** läuft auch für PRs aus Forks. Workflow und Prüfskript kommen dabei immer
+  aus der Basis (`main`), nie aus dem PR. Der Code des PRs wird **nie ausgecheckt oder ausgeführt**: Der
+  Head-Commit wird nur per `git fetch` als Git-Objekt geholt und vom Skript per `git diff`/`git show` gelesen.
+- **Minimale Rechte:** `permissions: contents: read`, keine Secrets, keine Zugangsdaten im Arbeitsverzeichnis
+  (`persist-credentials: false`), keine Fremd-Actions außer `actions/checkout`, gepinnt per Commit-SHA.
+  Werte aus dem PR (Branch-Name) gehen nur über Umgebungsvariablen in das Skript, nie direkt in den Befehl.
+- **Modus:** Head-Branch `codex/…` oder PR aus einem Fork → Bild-Modus (streng, nur Bilder und ihre Einträge).
+  Andere Branches im eigenen Repo (`claude/…`) → Code-Modus (`--code`): nur die harten Regeln (GitHub
+  Pages/Jekyll, `.github/…`, `CNAME`, Git-Steuerdateien, Symlinks, Precache-Abgleich, HTML in den .md-Dateien).
+  Grund: Claude-PRs ändern bewusst Code, den der Mensch im Review prüft; die harten Regeln gelten trotzdem.
+  Grenze: Der Branch-Name ist keine Anmeldung. Codex handelt mit dem Konto des Inhabers und könnte einen Branch
+  anders benennen. Deshalb bleibt die Freigabe durch @bolytv nötig, und Codex soll über einen Fork arbeiten
+  (dann gilt immer der Bild-Modus).
+- **Änderungen am Workflow** (`.github/…`) blockiert die Prüfung in beiden Modi. Ist der Check als Pflicht
+  eingetragen, muss der Inhaber ihn für so einen PR bewusst kurz aus dem Ruleset nehmen. Das ist gewollt: Die
+  Prüfung soll sich nie unbemerkt selbst ändern.
+- **Als Pflicht-Check eintragen (nur der Inhaber):** Nach dem Merge einmal einen Test-PR öffnen, damit GitHub
+  den Check `pr-check` kennt, und prüfen, dass er am PR erscheint. Dann Repo › Settings › Rules › Rulesets ›
+  „main schützen“ › **Require status checks to pass** aktivieren, **Add checks** › `pr-check` (Quelle:
+  GitHub Actions) wählen und speichern. Optional „Require branches to be up to date before merging“.
+- GitHub Pages liefert bei `.nojekyll` auch Dateien mit Punkt am Anfang aus (z. B. `/.gitignore`), also auch
+  `/.github/workflows/pr-check.yml`. Das ist unkritisch: Die Datei liegt ohnehin öffentlich auf GitHub, enthält
+  keine Geheimnisse, ist kein HTML und wird vom Service Worker weder gecacht noch von der App geladen.
+
+## Notfallplan: kompromittierte Auslieferung
+
+Wenn fremder Code auf `main` bzw. boly-fit.de gelandet ist (z. B. ein bösartiger PR wurde gemergt):
+
+1. **Ruhe bewahren, nichts löschen.** Vor allem `sw.js` nicht löschen: Bei 404 behält der Browser den alten
+   (ggf. bösartigen) Service Worker einfach weiter.
+2. **Sauberen Stand wiederherstellen:** letzten sauberen Commit bestimmen (`git log`, Prüfskript), per
+   Pull Request einen Revert der schädlichen Commits nach `main` bringen (`git revert <sha>`), nicht per
+   Force-Push.
+3. **`VERSION` in `sw.js` erhöhen** (über jede je ausgelieferte Version). Der Browser holt `sw.js` bei jedem
+   Start am Service Worker vorbei vom Server, installiert die neue Fassung, und diese löscht alle alten Caches
+   (`kb-coach-v…` und `kb-coach-img`). Beim Start meldet `js/app.js` außerdem Service Worker im Bereich der App
+   ab, die ein anderes Skript als `sw.js` nutzen.
+4. **Kill-Switch, falls nötig:** Hat der bösartige Service Worker selbst Anfragen umgeleitet oder lässt er sich
+   nicht ersetzen, statt `sw.js` zu löschen vorübergehend einen Kill-Switch unter `sw.js` ausliefern: ein
+   Service Worker, der bei `install` sofort `skipWaiting()` aufruft, bei `activate` alle Caches löscht
+   (`caches.keys()` → `caches.delete`), sich per `self.registration.unregister()` abmeldet und die offenen
+   Fenster neu lädt (`clients.matchAll()` → `client.navigate(client.url)`). Er hat keinen `fetch`-Handler.
+   Danach den normalen `sw.js` mit nochmals erhöhter `VERSION` zurückbringen.
+5. **Gate-ID wechseln**, wenn das App-Passwort betroffen sein könnte oder alle Geräte einmal neu freigeschaltet
+   werden sollen: neues Passwort mit `tools/make-gate.mjs` (siehe „Passwort ändern“). Trainingsdaten bleiben.
+6. **Zugänge prüfen:** GitHub-Sitzungen, Tokens, Deploy Keys, Apps und Codex-Rechte prüfen bzw. widerrufen,
+   Passwörter von GitHub und IONOS ändern, DNS-Einträge bei IONOS kontrollieren.
+7. **Nutzer informieren**, wenn Daten betroffen sein könnten (Trainingsdaten liegen nur auf den Geräten; ein
+   bösartiges Skript hätte sie dort aber lesen können).
 
 ## Grenzen, ehrlich gesagt
 
@@ -157,11 +225,19 @@ Einstellungen außerhalb des Repos, die nur der Inhaber setzen und prüfen kann:
 
 - [ ] GitHub Pages: **Enforce HTTPS** aktiv
 - [ ] Domain `boly-fit.de` unter **Verified domains** verifiziert (Profil › Settings › Pages)
-- [ ] Ruleset für `main`: nur **Squash** als Merge-Methode
+- [ ] **Private vulnerability reporting** einschalten (Settings › Security › Private vulnerability reporting),
+      damit der Meldeweg oben funktioniert
+- [ ] Ruleset für `main`: `allowed_merge_methods` nur **Squash** (Settings › Rules › Rulesets › „main schützen“ ›
+      Require a pull request › Allowed merge methods)
+- [ ] Ruleset für `main`: **Required status check** `pr-check` eintragen (siehe „PR-Prüfung“)
+- [ ] **Codex nur über einen Fork** bzw. mit minimalen Rechten arbeiten lassen (kein Schreibzugriff auf
+      `bolytv/boly-fit`, PRs aus dem Fork). Dann prüft die PR-Prüfung immer im strengen Bild-Modus.
+- [ ] Alte **`codex/*`-Branches löschen**, die schon gemergt oder verworfen sind
+- [ ] **Gate-Passwort ersetzen:** einmalig vergeben, nirgends sonst nutzen (siehe „Passwort ändern“)
 - [ ] **Wiki** ausgeschaltet
 - [ ] **Automatically delete head branches** eingeschaltet
 - [ ] Actions › **Workflow permissions**: nur Lesen
-- [ ] IONOS: CAA-Eintrag `0 issue "letsencrypt.org"`
+- [ ] IONOS: CAA-Eintrag `0 issue "letsencrypt.org"` (GitHub Pages nutzt Let's Encrypt)
 - [ ] IONOS: **DNSSEC** aktiv
 - [ ] IONOS: **SPF** und **DMARC** für die Domain
 - [ ] IONOS: **Transfer-Lock** (Domain-Sperre) aktiv

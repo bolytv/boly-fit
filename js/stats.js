@@ -18,6 +18,48 @@ export function planDone(pid) {
   return !!p && planTotal(p) > 0 && !!pr && pr.done >= planTotal(p);
 }
 
+// ---------- Zählregel und Sätze ----------
+
+/**
+ * Zählt ein Training (Planfortschritt, Wochenziel, Serie, Entlastungswoche, Verlaufszahlen)?
+ * Regel: Im Haupttraining wurde tatsächlich etwas erbracht – mindestens ein Satz mit mehr als 0 Wdh.
+ * oder eine Zeitübung mit gelaufener Zeit. Aufwärmen und Cool-down (part) zählen dafür nicht.
+ * Gilt für vollständige wie vorzeitig beendete Trainings gleich. Ältere Einträge ohne part: jeder Eintrag zählt.
+ */
+export function trained(h) {
+  return (h?.entries ?? []).some((en) => !en.part && ((en.sets ?? []).some((r) => num(r) > 0) || num(en.seconds) > 0));
+}
+
+/**
+ * Sätze eines Verlaufseintrags (oder Ergebnisses) einzeln: [{ reps, weight, level, perSide }].
+ * Neue Einträge tragen setWeights / setLevels / setSides, wenn sich Gewicht, Stufe oder Seitigkeit
+ * innerhalb der Übung geändert haben. Fehlen sie (ältere Einträge, kein Wechsel), gelten weight, level und perSide.
+ */
+export function setsOf(en, reps = en.sets ?? []) {
+  const per = (a) => (Array.isArray(a) && a.length === reps.length ? a : null);
+  const ws = per(en.setWeights), ls = per(en.setLevels), ps = per(en.setSides);
+  const lv = Number.isInteger(en.level) ? en.level : null;
+  return reps.map((r, i) => ({
+    reps: num(r),
+    weight: ws ? num(ws[i]) : num(en.weight),
+    level: ls ? (Number.isInteger(ls[i]) ? ls[i] : null) : lv,
+    perSide: ps ? ps[i] === true : !!en.perSide,
+  }));
+}
+
+/** Volumen eines Eintrags in kg: je Satz Wdh. × Gewicht (pro Seite doppelt). */
+export const entryVolume = (en) => setsOf(en).reduce((t, x) => t + x.reps * x.weight * (x.perSide ? 2 : 1), 0);
+
+/** Bester Satz eines Eintrags bzw. Ergebnisses als { weight, level, top } (siehe better). */
+function bestSet(en, exId, reps) {
+  let best = null;
+  for (const x of setsOf(en, reps)) {
+    const v = { weight: x.weight, level: x.level, top: x.reps };
+    if (!best || better(v, best, exId)) best = v;
+  }
+  return best;
+}
+
 // Blöcke mit Wiederholungen, die für Fortschritt zählen (keine Zeitübungen, kein Aufwärmsatz – der wird nie gespeichert)
 const REP_TYPES = ['sets', 'ladder', 'emom'];
 
@@ -29,7 +71,8 @@ function sessionValues(h, types = REP_TYPES) {
   const out = new Map();
   for (const en of h.entries) {
     if (!Object.hasOwn(EX, en.ex) || (en.type !== undefined && !types.includes(en.type)) || !en.sets?.length) continue; // ohne type: ältere Einträge mit Sätzen
-    const v = { weight: num(en.weight), level: Number.isInteger(en.level) ? en.level : null, top: Math.max(...en.sets.map(num)), ladder: en.type === 'ladder' };
+    // Je Satz mit dem Gewicht bzw. der Stufe dieses Satzes (Wechsel mitten in der Übung)
+    const v = { ...bestSet(en, en.ex), ladder: en.type === 'ladder' };
     const old = out.get(en.ex);
     if (!old || better(v, old, en.ex)) out.set(en.ex, v);
   }
@@ -55,7 +98,7 @@ export function planSummary(pid) {
   const pr = st.progress[pid];
   const since = Date.parse(pr.startedAt) || 0;
   const sessions = st.history
-    .filter((h) => h.programId === pid && Date.parse(h.date) >= since - 60000)
+    .filter((h) => h.programId === pid && trained(h) && Date.parse(h.date) >= since - 60000)
     .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
   const first = new Map();
   const last = new Map();
@@ -88,7 +131,7 @@ export function planSummary(pid) {
 }
 
 /** Mit Kettlebell trainiert? (Verlauf außerhalb des Körpergewicht-Plans mit Gewicht) */
-const usedKettlebell = () => get().history.some((h) => h.programId !== 'koerpergewicht' && h.entries.some((en) => num(en.weight) > 0));
+const usedKettlebell = () => get().history.some((h) => h.programId !== 'koerpergewicht' && trained(h) && h.entries.some((en) => num(en.weight) > 0));
 
 /**
  * Empfehlung für den nächsten Plan nach dem Abschluss (eine, einfach):
@@ -162,7 +205,7 @@ export function newRecords(results, max = 2) {
   const cur = new Map();
   for (const r of results) {
     if (!Object.hasOwn(EX, r.ex) || r.mode !== 'reps' || !r.done.length || !RECORD_TYPES.includes(r.block.type)) continue;
-    const v = { ex: r.ex, weight: num(r.weight), level: Number.isInteger(r.level) ? r.level : null, top: Math.max(...r.done.map(num)), perSide: !!r.perSide };
+    const v = { ex: r.ex, ...bestSet(r, r.ex, r.done), perSide: !!r.perSide };
     const o = cur.get(r.ex);
     if (!o || better(v, o, r.ex)) cur.set(r.ex, v);
   }

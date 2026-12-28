@@ -1,11 +1,11 @@
 import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
-import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady } from './figure.js';
-import { get, update, save, exState, bells, programProgress, resetAll, loadLive, clearLive } from './store.js';
+import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady, onImageStatus, imageStatus } from './figure.js';
+import { get, update, save, exState, bells, hasBells, programProgress, resetAll, loadLive, clearLive } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
-import { planSummary, recommend, REASON, exerciseSeries, bests } from './stats.js';
+import { planSummary, recommend, REASON, exerciseSeries, bests, trained } from './stats.js';
 import { startWorkout, TIP_SESSIONS } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -36,6 +36,11 @@ const GOALS = [
 const kg = (w) => (w ? `${String(w).replace('.', ',')} kg` : 'ohne Kettlebell');
 /** Gewicht einer Übung als Text: Übungen ohne Kettlebell heißen „Körpergewicht“, sonst kg bzw. „ohne Kettlebell“. */
 const loadTxt = (exId, w) => (EX[exId]?.load === 'none' ? 'Körpergewicht' : kg(w));
+/** Gewicht eines Verlaufseintrags: bei Wechsel innerhalb der Übung alle Gewichte in Satzreihenfolge („12 / 16 kg“). */
+const entryKg = (en) => {
+  const ws = Array.isArray(en.setWeights) ? [...new Set(en.setWeights)] : [];
+  return ws.length > 1 ? `${ws.map((w) => (w ? String(w).replace('.', ',') : 'ohne')).join(' / ')} kg` : null;
+};
 const dateStr = (iso) => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 const mins = (s) => `${Math.round(s / 60)} min`;
 // Stufe als Text (Index → „Stufe 3“)
@@ -49,6 +54,18 @@ function modelHtml() {
   const cur = get().settings.model;
   return `<div class="seg two" id="model" role="group" aria-label="Trainingsmodell">${MODEL_OPTS.map(([k, t]) => `<button data-model="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>`;
 }
+
+/** Stand „Bilder offline“ unter Mehr › Trainingsmodell (js/figure.js meldet jeden Fortschritt). */
+function showImageStatus({ model, done, total, loading, offline }) {
+  const el = $('#img-status');
+  if (!el) return;
+  if (model !== 'w') { el.textContent = ''; $('#img-load').hidden = true; return; } // Mann: Bilder im Precache, nichts zu laden
+  const full = done >= total;
+  el.textContent = full ? `Alle ${total} Bilder offline verfügbar.`
+    : `Bilder offline: ${done} von ${total}${loading ? ' …' : offline ? '. Der Rest lädt, sobald du wieder online bist.' : '.'}`;
+  $('#img-load').hidden = full || loading || offline;
+}
+let imageStatusBound = false;
 
 function bindModel(root = document, onChange = null) {
   if (!$('#model', root)) return;
@@ -103,6 +120,8 @@ function route() {
   const st = get();
   let [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
   if (!st.profile.onboarded && name !== 'start') return (location.hash = '#/start');
+  // Einrichtung nur für neue Nutzer: Ein (fremder) Link auf #/start darf eingerichtete Stände nicht zurücksetzen.
+  if (st.profile.onboarded && name === 'start') return (location.hash = '#/heute');
   if (!Object.hasOwn(routes, name)) name = 'heute';
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === name || (name === 'plan' && a.dataset.tab === 'plaene') || (name === 'uebung' && a.dataset.tab === 'uebungen')));
   document.body.classList.toggle('no-tabs', name === 'start');
@@ -224,6 +243,7 @@ const deloadFor = (pid) => pid !== 'mobilitaet' && deloadActive();
  * Bei „müde“ oder „Wenig Zeit“ startet die Kurzfassung (adjustWorkout in workout.js).
  */
 function begin(pid, wIndex) {
+  if (!bellsReady(pid)) return askBells(pid, () => begin(pid, wIndex)); // Kettlebell-Plan ohne Kettlebell
   const program = Object.hasOwn(PROGRAM, pid) && PROGRAM[pid];
   const week = planWeek(program, programProgress(pid).done);
   const base = forWeek(program.workouts[wIndex], week);
@@ -257,6 +277,37 @@ function resumeHtml(live) {
     <div class="pl-row"><button class="btn primary small" id="resume">Fortsetzen</button><button class="btn ghost small" id="resume-drop">Verwerfen</button></div>
   </section>`;
 }
+
+/** Kettlebell-Plan? Alle Pläne außer Körpergewicht, Pilates (bw) und Mobilität (kbOptional). */
+const kbPlan = (pid) => Object.hasOwn(PROGRAM, pid) && !PROGRAM[pid].bw && !PROGRAM[pid].kbOptional;
+/** Kann der Plan so starten? Kettlebell-Pläne brauchen mindestens eine eingetragene Kettlebell. */
+const bellsReady = (pid) => !kbPlan(pid) || hasBells();
+
+/**
+ * Noch keine Kettlebell eingetragen (Start ohne Kettlebell oder alle entfernt), aber ein Kettlebell-Plan
+ * soll aktiv werden oder starten: erst kurz nach den Kettlebells fragen, dann geht es weiter (then).
+ */
+function askBells(pid, then) {
+  const dlg = document.createElement('div');
+  dlg.className = 'sheet';
+  dlg.innerHTML = `<div class="sheet-card kb-ask" role="dialog" aria-labelledby="kb-title">
+    <h3 id="kb-title">Welche Kettlebells hast du?</h3>
+    <p class="muted small">„${PROGRAM[pid].short}“ ist ein Kettlebell-Plan. Trag deine Kettlebells ein, dann wählt der Trainer passende Startgewichte.</p>
+    <div id="kb-bells"></div>
+    <button class="btn primary xl" id="kb-go" disabled>Weiter</button>
+    <button class="link" id="kb-cancel">Abbrechen</button>
+  </div>`;
+  document.body.appendChild(dlg);
+  const go = $('#kb-go', dlg);
+  bellEditor($('#kb-bells', dlg), () => (go.disabled = !hasBells()));
+  const close = () => dlg.remove();
+  dlg.onclick = (e) => {
+    if (e.target === dlg || e.target.closest('#kb-cancel')) return close();
+    if (e.target.closest('#kb-go') && hasBells()) { close(); then(); }
+  };
+}
+
+const whenBells = (pid, then) => (bellsReady(pid) ? then() : askBells(pid, then));
 
 /** Kurzcheck als Bottom-Sheet: schlicht, eine Zeile Info zur Dauer, „Los geht's“ startet sofort. */
 function quickCheck(base, deload, go) {
@@ -312,7 +363,7 @@ function weekDone() {
   const monday = new Date(now);
   monday.setHours(0, 0, 0, 0);
   monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  return get().history.filter((h) => new Date(h.date) >= monday);
+  return get().history.filter((h) => new Date(h.date) >= monday && trained(h));
 }
 
 // ---------------- Datensicherung ----------------
@@ -419,7 +470,7 @@ function renderToday() {
   if (summary) {
     const rec = recommend(program.id);
     $('#again').onclick = () => { update((s) => (s.progress[program.id] = { done: 0, startedAt: new Date().toISOString() })); route(); };
-    $('#switch') && ($('#switch').onclick = () => {
+    $('#switch') && ($('#switch').onclick = () => whenBells(rec, () => {
       update((s) => {
         activateProgram(s, rec);
         // schon einmal abgeschlossen (z. B. Kraft ↔ Kondition): von vorne beginnen
@@ -428,7 +479,7 @@ function renderToday() {
       });
       if (dayNote) location.hash = `#/plan/${rec}`; // Trainingstage wurden umgestellt: Hinweis auf der Planseite
       else route();
-    });
+    }));
   }
   $('#mob') && ($('#mob').onclick = () => begin('mobilitaet', 0));
   $('#deload-yes') && ($('#deload-yes').onclick = () => { acceptDeload(); route(); });
@@ -453,7 +504,7 @@ function introHtml() {
     <ul class="plain intro-list">
       <li><b>Satz</b><span>Eine Runde einer Übung am Stück, danach Pause. „3 × 8“ heißt: 3 Sätze mit je 8 Wiederholungen.</span></li>
       <li><b>Wdh.</b><span>Wiederholungen – wie oft du die Bewegung in einem Satz machst.</span></li>
-      <li><b>pro Seite</b><span>Erst alle Wiederholungen mit links, dann alle mit rechts.</span></li>
+      <li><b>pro Seite</b><span>Die Zahl gilt für jede Seite: meist erst alle Wiederholungen mit links, dann alle mit rechts. Bei manchen Übungen wechselst du ab – das steht dann dabei.</span></li>
     </ul>
     <button class="btn ghost small" id="intro-ok">Verstanden</button>
   </section>`;
@@ -483,7 +534,7 @@ function skippedDay(st) {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - k);
-    if (st.profile.days.includes(d.getDay())) return !st.history.some((h) => new Date(h.date) >= d);
+    if (st.profile.days.includes(d.getDay())) return !st.history.some((h) => new Date(h.date) >= d && trained(h));
   }
   return false;
 }
@@ -622,11 +673,11 @@ function renderProgram(pid) {
     ${pr.done ? `<button class="link" id="reset">Fortschritt in diesem Plan zurücksetzen (${pr.done} Einheiten)</button>` : ''}
   `;
   dayNote = ''; // nur einmal zeigen
-  $('#activate') && ($('#activate').onclick = () => {
+  $('#activate') && ($('#activate').onclick = () => whenBells(pid, () => {
     update((s) => activateProgram(s, pid));
     route();
     $('#daynote')?.scrollIntoView({ block: 'center' }); // Hinweis zu den Trainingstagen sichtbar machen
-  });
+  }));
   view().querySelectorAll('[data-start]').forEach((b) => (b.onclick = () => begin(pid, Number(b.dataset.start))));
   $('#reset') && ($('#reset').onclick = () => {
     if (confirm('Zähler für diesen Plan auf 0 setzen? (Verlauf und Gewichte bleiben erhalten)')) {
@@ -699,7 +750,7 @@ function renderExercise(id) {
   if (!e) return (location.hash = '#/uebungen');
   const s = exState(id);
   const lv = levelOf(id);
-  const cur = exAt(id, lv); // Stufen-Übung: Bilder der aktuellen Stufe
+  const cur = exAt(id, lv); // Stufen-Übung: Bilder, Anleitung und Hinweise der aktuellen Stufe
   const hist = get().history.flatMap((h) => h.entries.filter((en) => en.ex === id && en.sets?.length).map((en) => ({ ...en, date: h.date }))).slice(0, 8);
   view().innerHTML = `
     <header class="top"><a href="#/uebungen" class="back">‹ Zurück</a><h1>${e.name}</h1><p class="muted small">${e.en} · ${e.muscles}</p>
@@ -711,12 +762,12 @@ function renderExercise(id) {
       <ol class="levels">${e.levels.map((l, i) => `<li><button class="${i === lv ? 'on' : ''}" data-lv="${i}"><b>${i + 1} · ${l.name}</b><small>${l.hint}</small></button></li>`).join('')}</ol>
       ${e.levels.some((l) => /Rucksack/.test(l.name + l.hint)) ? `<p class="muted small">${PACK_HINT}</p>` : ''}</section>` : ''}
     ${e.load !== 'none' ? `<section class="card row-between"><div><small class="muted">Dein Gewicht</small><br><b>${s.weight ? kg(s.weight) : 'ohne Kettlebell'}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}</div>
-      <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}</div></section>` : ''}
-    <section class="card"><h3>So geht's</h3><ol>${e.steps.map((x) => `<li>${x}</li>`).join('')}</ol></section>
-    <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${e.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
+      <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}${hasBells() ? '' : '<a class="chip" href="#/einstellungen">Kettlebells eintragen</a>'}</div></section>` : ''}
+    <section class="card"><h3>So geht's</h3><ol>${cur.steps.map((x) => `<li>${x}</li>`).join('')}</ol></section>
+    <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${cur.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
       <button class="btn ghost small" id="speak">Vorlesen</button></section>
-    <section class="card warn"><h3>Typische Fehler</h3><ul>${e.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>
-    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : loadTxt(id, h.weight)}</span></li>`).join('')}</ul></section>` : ''}
+    <section class="card warn"><h3>Typische Fehler</h3><ul>${cur.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>
+    ${hist.length ? `<section class="card"><h3>Dein Verlauf</h3>${progressChart(id)}<ul class="plain">${hist.map((h) => `<li><span>${dateStr(h.date)}</span><span>${h.sets.join(' · ')} Wdh. · ${Number.isInteger(h.level) ? stufe(h.level) : entryKg(h) ?? loadTxt(id, h.weight)}</span></li>`).join('')}</ul></section>` : ''}
   `;
   view().querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { update(() => (exState(id).weight = Number(b.dataset.w))); route(); }));
   // Stufe wechseln: Ziel wieder unten beginnen, Fehlversuche zurücksetzen
@@ -727,7 +778,7 @@ function renderExercise(id) {
     route();
   }));
   $('.back').onclick = (ev) => { if (inAppNav > 0) { ev.preventDefault(); history.back(); } };
-  $('#speak').onclick = () => { coach.unlock(); coach.say(`${coach.spokenName(e)}. ${e.cues.join(' ')}`, { interrupt: true }); };
+  $('#speak').onclick = () => { coach.unlock(); coach.say(`${coach.spokenName(cur)}. ${cur.cues.join(' ')}`, { interrupt: true }); };
 }
 
 // ---------------- Verlaufsgrafik (Übungsseite) ----------------
@@ -788,14 +839,14 @@ function renderHistory() {
   view().innerHTML = `
     <header class="top"><h1>Verlauf</h1></header>
     <section class="stats">
-      <div><b>${h.length}</b><small>Trainings</small></div>
+      <div><b>${h.filter(trained).length}</b><small>Trainings</small></div>
       <div><b>${goal.g.done}/${goal.g.goal}</b><small>diese Woche</small></div>
       <div><b>${monthMinutes(h)}</b><small>Minuten diesen Monat</small></div>
     </section>
     ${goal.streak ? `<p class="hint center">${goal.streak}</p>` : ''}
     ${h.length ? h.map((x) => `
       <details class="card hist">
-        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}${x.pain ? ' · Beschwerden' : ''}</small></div></summary>
+        <summary><div><b>${x.workoutName}</b><br><small class="muted">${dateStr(x.date)} · ${mins(x.duration)}${x.volume ? ` · ${x.volume.toLocaleString('de-DE')} kg` : ''}${x.short ? ' · Kurzfassung' : ''}${x.deload ? ' · Entlastungswoche' : ''}${x.early ? ' · vorzeitig beendet' : ''}${trained(x) ? '' : ' · zählt nicht'}${x.pain ? ' · Beschwerden' : ''}</small></div></summary>
         <ul class="plain">${histLines(x)}</ul>
         <button class="link danger" data-del="${x.id}">Eintrag löschen</button>
       </details>`).join('') : '<p class="muted">Noch keine Trainings. Dein erstes wartet unter „Heute“.</p>'}
@@ -808,7 +859,7 @@ function renderHistory() {
 /** Trainingsminuten im laufenden Kalendermonat. */
 function monthMinutes(h) {
   const now = new Date();
-  const sec = h.filter((x) => { const d = new Date(x.date); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); })
+  const sec = h.filter((x) => { const d = new Date(x.date); return trained(x) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); })
     .reduce((t, x) => t + (x.duration || 0), 0);
   return Math.round(sec / 60).toLocaleString('de-DE');
 }
@@ -830,7 +881,7 @@ function partsOf(entries) {
 /** Zeilen eines Verlaufseintrags: Aufwärmen und Cool-down je eine Zeile, Hauptübungen einzeln. */
 function histLines(x) {
   const RATE = { leicht: 'leicht', gut: 'gut', schwer: 'schwer', weh: 'tut weh' };
-  const line = (en) => `<li><span>${EX[en.ex]?.name ?? en.ex}</span><span>${en.sets?.length ? en.sets.join(' · ') + ' Wdh.' : en.seconds ? en.seconds + ' s' : ''}${en.weight ? ' · ' + kg(en.weight) : ''}${Number.isInteger(en.level) ? ' · ' + stufe(en.level) : ''}${en.rating ? ` · ${RATE[en.rating]}` : ''}${en.pain && en.rating !== 'weh' ? ' · Beschwerden' : ''}</span></li>`;
+  const line = (en) => `<li><span>${EX[en.ex]?.name ?? en.ex}</span><span>${en.sets?.length ? en.sets.join(' · ') + ' Wdh.' : en.seconds ? en.seconds + ' s' : ''}${entryKg(en) ? ' · ' + entryKg(en) : en.weight ? ' · ' + kg(en.weight) : ''}${Number.isInteger(en.level) ? ' · ' + stufe(en.level) : ''}${en.rating ? ` · ${RATE[en.rating]}` : ''}${en.pain && en.rating !== 'weh' ? ' · Beschwerden' : ''}</span></li>`;
   const parts = { warm: [], cool: [] };
   const main = [];
   const pt = partsOf(x.entries);
@@ -848,16 +899,16 @@ function histLines(x) {
 
 // ---------------- Einstellungen / Einrichtung ----------------
 
-function bellEditor(container, onChange) {
+/** Kettlebells eintragen und entfernen. Eine leere Liste ist erlaubt; empty: Hinweis, solange keine eingetragen ist. */
+function bellEditor(container, onChange, empty = '') {
   const draw = () => {
     const b = bells();
-    container.innerHTML = `<div class="chips">${b.map((x) => `<button class="chip on" data-rm="${x}" aria-label="${x} kg entfernen">${x} kg <span aria-hidden="true">✕</span></button>`).join('')}</div>
+    container.innerHTML = `${!b.length && empty ? `<p class="muted small">${empty}</p>` : ''}<div class="chips">${b.map((x) => `<button class="chip on" data-rm="${x}" aria-label="${x} kg entfernen">${x} kg <span aria-hidden="true">✕</span></button>`).join('')}</div>
       <div class="add-bell">
         <select id="bell-add">${[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48].filter((x) => !b.includes(x)).map((x) => `<option value="${x}">${x} kg</option>`).join('')}</select>
         <button class="btn small" id="bell-add-btn">+ Hinzufügen</button>
       </div>`;
     container.querySelectorAll('[data-rm]').forEach((el) => (el.onclick = () => {
-      if (bells().length <= 1) return alert('Mindestens eine Kettlebell wird benötigt.');
       update((s) => (s.profile.bells = s.profile.bells.filter((x) => x !== Number(el.dataset.rm))));
       draw(); onChange && onChange();
     }));
@@ -901,7 +952,7 @@ function renderSetup() {
     <section class="card note" id="reco"><b>Empfehlung:</b> Starte mit <b>„Grundlagen: Technik & Basis“</b> (4 Wochen). Danach Kraft oder Kondition – Mobilität passt jederzeit dazu.</section>
     <button class="btn primary xl" id="done">Los geht's</button>
     <p class="disclaimer">Training auf eigene Verantwortung. Bei Bluthochdruck, Herz-Kreislauf-Erkrankungen, Schwangerschaft, akuten Rücken- oder Schulterbeschwerden vorher ärztlich abklären lassen. Wenn möglich, die Grundübungen einmal von einer Trainerin oder einem Trainer prüfen lassen.</p>`;
-  bellEditor($('#bells'));
+  bellEditor($('#bells'), null, 'Keine Kettlebell? Dann wähle „Ich starte ohne Kettlebell“.');
   bindGear();
   let noKb = false;
   let plan = 'koerpergewicht'; // Plan ohne Kettlebell: Körpergewicht oder Pilates
@@ -939,8 +990,10 @@ function renderSetup() {
     b.classList.toggle('on');
   };
   $('#done').onclick = () => {
+    if (!noKb && !hasBells()) return alert('Trag mindestens eine Kettlebell ein oder wähle „Ich starte ohne Kettlebell“.');
     update((s) => {
       s.profile.onboarded = true;
+      if (noKb) s.profile.bells = []; // ohne Kettlebell: wirklich keine (gefragt wird erst vor einem Kettlebell-Plan)
       s.activeProgram = noKb ? plan : 'grundlagen';
       s.ex = {};
       if (noKb && PROGRAM[plan].days) s.profile.kbDays = [...DEFAULT_DAYS]; // Wechsel zu einem Kettlebell-Plan: Mo, Mi, Fr
@@ -962,7 +1015,9 @@ function renderSettings() {
       <p class="muted small" id="cal-msg" aria-live="polite"></p>
     </section>
     ${womanReady() ? `<section class="card"><h3>Trainingsmodell</h3>${modelHtml()}
-      <p class="muted small">Wer zeigt die Übungen? Gilt für alle Übungsbilder.</p></section>` : ''}
+      <p class="muted small">Wer zeigt die Übungen? Gilt für alle Übungsbilder.</p>
+      <p class="muted small" id="img-status" aria-live="polite"></p>
+      <button class="btn ghost small" id="img-load" hidden>Bilder für offline laden</button></section>` : ''}
     <section class="card"><h3>Mein Equipment</h3><p class="muted small">Was hast du zu Hause?</p>${gearHtml(true)}
       <p class="muted small">Fehlen Ring, Band oder Ball, nimmt der Trainer eine Variante auf der Matte.</p></section>
     <section class="card"><h3>Trainer</h3>
@@ -991,14 +1046,18 @@ function renderSettings() {
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
-  bellEditor($('#bells'));
+  bellEditor($('#bells'), null, 'Keine Kettlebell eingetragen. Körpergewicht, Pilates und Mobilität gehen ohne. Vor einem Kettlebell-Plan fragt die App nach deinen Kettlebells.');
   dayEditor($('#days'));
   bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // sofort neu zeichnen, Position bleibt
+  if ($('#img-status')) {
+    $('#img-load').onclick = () => warmModelImages();
+    if (!imageStatusBound) { imageStatusBound = true; onImageStatus(showImageStatus); } else imageStatus();
+  }
   bindGear();
   $('#cal-time').onchange = (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((s) => (s.settings.calTime = e.target.value)); };
   $('#cal').onclick = async () => {
     const s = get();
-    const ics = buildIcs({ days: s.profile.days, time: s.settings.calTime, title: PROGRAM[s.activeProgram].bw ? 'Training' : 'Kettlebell-Training' });
+    const ics = buildIcs({ days: s.profile.days, time: s.settings.calTime, title: kbPlan(s.activeProgram) ? 'Kettlebell-Training' : 'Training' });
     const msg = $('#cal-msg');
     if (!ics) { msg.textContent = 'Wähle zuerst mindestens einen Trainingstag.'; return; }
     const how = await shareIcs(ics);
@@ -1026,7 +1085,7 @@ function renderSettings() {
     if (f && (await importBackup(f))) route();
   };
   $('#reset').onclick = () => {
-    if (confirm('Wirklich alle Daten (Verlauf, Gewichte, Einstellungen) löschen?')) { resetAll(); location.hash = '#/start'; route(); }
+    if (confirm('Wirklich alle Daten (Verlauf, Gewichte, Einstellungen) löschen?')) { resetAll(); exFilter.q = ''; exFilter.g = ''; location.hash = '#/start'; route(); }
   };
 }
 
@@ -1104,6 +1163,14 @@ if (!framed && 'serviceWorker' in navigator && location.protocol !== 'file:') {
       if (document.visibilityState === 'visible') reg.update().catch(() => {});
     });
   }).catch(() => {});
+  // Notfallplan (SECURITY.md): Service Worker im Bereich der App, die ein anderes Skript als sw.js nutzen
+  // (z. B. nach einer kompromittierten Auslieferung), abmelden. Andere Pfade des Ursprungs bleiben unberührt.
+  const ownSw = new URL('sw.js', location.href).href;
+  const appBase = new URL('./', location.href).href;
+  sw.getRegistrations?.().then((regs) => regs.forEach((r) => {
+    const url = (r.active || r.waiting || r.installing)?.scriptURL;
+    if (url && url !== ownSw && r.scope.startsWith(appBase)) r.unregister().catch(() => {});
+  })).catch(() => {});
 }
 if (!framed) {
   save();
