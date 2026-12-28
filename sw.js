@@ -266,10 +266,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(async (keys) => {
-      // Alte App-Fassungen und der Laufzeit-Bildcache gehen weg: Bilder kommen danach frisch aus dem
-      // Precache bzw. vom eigenen Ursprung, kein veraltetes oder untergeschobenes Bild bleibt liegen.
-      const old = keys.filter((k) => k !== VERSION);
+      // Alte App-Fassungen gehen weg. Der Laufzeit-Bildcache bleibt (sonst wären die nachgeladenen
+      // Frauenbilder nach jedem Update offline wieder weg); daraus fliegt nur, was es nicht mehr gibt.
+      const old = keys.filter((k) => k !== VERSION && k !== RUNTIME);
       await Promise.all(old.map((k) => caches.delete(k)));
+      await pruneRuntime().catch(() => {});
       await self.clients.claim();
       // Einmalige Umstellung: Stände bis v7 laden nach einem Update nicht selbst neu
       // (das macht ab v8 js/app.js). Offene alte Seiten deshalb hier neu laden.
@@ -302,7 +303,8 @@ self.addEventListener('fetch', (event) => {
         const hit = await caches.match(req, { ignoreSearch: true });
         if (hit) return hit;
         const res = await fetch(req);
-        if (res.ok && res.type === 'basic') cache.put(key, res.clone());
+        // Erst ablegen, dann antworten: Ist das Bild bei der App angekommen, liegt es auch offline bereit.
+        if (res.ok && res.type === 'basic') await cache.put(key, res.clone()).catch(() => {});
         return res;
       }),
     );
@@ -339,6 +341,29 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(req).catch(() => caches.match('./index.html')));
   }
 });
+
+/**
+ * Laufzeit-Bildcache aufräumen: Welche Bilder es gibt, steht in data/images.js (IMAGES Mann, IMAGES_W
+ * Frau; „'<id>': <Anzahl>,“). Die Datei kommt aus dem gerade installierten Precache. Gelöscht wird jeder
+ * Eintrag, der dort nicht (mehr) vorkommt. Lässt sich die Liste nicht lesen, bleibt alles, wie es ist.
+ */
+async function pruneRuntime() {
+  const res = await caches.match(new URL('./data/images.js', self.location).href);
+  if (!res) return;
+  const src = await res.text();
+  const cut = src.indexOf('export const IMAGES_W');
+  if (cut < 0) return;
+  const valid = new Set();
+  [[src.slice(0, cut), ''], [src.slice(cut), 'w/']].forEach(([part, sub]) => {
+    for (const [, id, n] of part.matchAll(/'([a-z0-9-]+)':\s*(\d+)/g)) {
+      for (let i = 1; i <= Number(n); i++) valid.add(new URL(`./img/exercises/${sub}${id}-${i}.webp`, self.location).href);
+    }
+  });
+  if (valid.size < 50) return; // Liste offenbar nicht lesbar: nichts löschen
+  const cache = await caches.open(RUNTIME);
+  const keys = await cache.keys();
+  await Promise.all(keys.filter((r) => !valid.has(r.url)).map((r) => cache.delete(r)));
+}
 
 /** Antwort für eine Mediendatei aus dem Precache, bei Range-Anfragen als 206 (Teilinhalt). */
 async function mediaResponse(req) {

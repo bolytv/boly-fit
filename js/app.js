@@ -1,6 +1,6 @@
 import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } from '../data/exercises.js';
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
-import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady } from './figure.js';
+import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady, onImageStatus, imageStatus } from './figure.js';
 import { get, update, save, exState, bells, hasBells, programProgress, resetAll, loadLive, clearLive } from './store.js';
 import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
@@ -54,6 +54,17 @@ function modelHtml() {
   const cur = get().settings.model;
   return `<div class="seg two" id="model" role="group" aria-label="Trainingsmodell">${MODEL_OPTS.map(([k, t]) => `<button data-model="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>`;
 }
+
+/** Stand „Bilder offline“ unter Mehr › Trainingsmodell (js/figure.js meldet jeden Fortschritt). */
+function showImageStatus({ done, total, loading, offline }) {
+  const el = $('#img-status');
+  if (!el) return;
+  const full = done >= total;
+  el.textContent = full ? `Alle ${total} Bilder offline verfügbar.`
+    : `Bilder offline: ${done} von ${total}${loading ? ' …' : offline ? '. Der Rest lädt, sobald du wieder online bist.' : '.'}`;
+  $('#img-load').hidden = full || loading || offline;
+}
+let imageStatusBound = false;
 
 function bindModel(root = document, onChange = null) {
   if (!$('#model', root)) return;
@@ -1001,7 +1012,9 @@ function renderSettings() {
       <p class="muted small" id="cal-msg" aria-live="polite"></p>
     </section>
     ${womanReady() ? `<section class="card"><h3>Trainingsmodell</h3>${modelHtml()}
-      <p class="muted small">Wer zeigt die Übungen? Gilt für alle Übungsbilder.</p></section>` : ''}
+      <p class="muted small">Wer zeigt die Übungen? Gilt für alle Übungsbilder.</p>
+      <p class="muted small" id="img-status" aria-live="polite"></p>
+      <button class="btn ghost small" id="img-load" hidden>Bilder für offline laden</button></section>` : ''}
     <section class="card"><h3>Mein Equipment</h3><p class="muted small">Was hast du zu Hause?</p>${gearHtml(true)}
       <p class="muted small">Fehlen Ring, Band oder Ball, nimmt der Trainer eine Variante auf der Matte.</p></section>
     <section class="card"><h3>Trainer</h3>
@@ -1033,6 +1046,10 @@ function renderSettings() {
   bellEditor($('#bells'), null, 'Keine Kettlebell eingetragen. Körpergewicht, Pilates und Mobilität gehen ohne. Vor einem Kettlebell-Plan fragt die App nach deinen Kettlebells.');
   dayEditor($('#days'));
   bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // sofort neu zeichnen, Position bleibt
+  if ($('#img-status')) {
+    $('#img-load').onclick = () => warmModelImages();
+    if (!imageStatusBound) { imageStatusBound = true; onImageStatus(showImageStatus); } else imageStatus();
+  }
   bindGear();
   $('#cal-time').onchange = (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((s) => (s.settings.calTime = e.target.value)); };
   $('#cal').onclick = async () => {
