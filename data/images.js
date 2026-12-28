@@ -174,4 +174,9 @@ export const IMAGES_W = {
   'lateral-lunge': 2,
   'russian-twist': 2,
   'dead-bug': 2,
+  'half-kneeling-press': 2,
+  'around-the-world': 2,
+  'dead-stop-swing': 3,
+  'rack-carry': 2,
+  'overhead-carry': 2,
 };

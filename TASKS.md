@@ -185,6 +185,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - Gruppe 14 · Codex · 11 Dateien zur Prüfung. Trainingsmodell Frau für cat-cow, worlds-greatest-stretch, halo, hip-flexor-stretch, push-press.
   - Gruppe 15 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für front-squat, snatch, reverse-lunge, single-leg-deadlift, windmill, high-pull.
   - Gruppe 16 · Codex · 12 Dateien zur Prüfung. Trainingsmodell Frau für thruster, armbar, glute-bridge, lateral-lunge, russian-twist, dead-bug.
+  - Gruppe 17 · Codex · 11 Dateien zur Prüfung. Trainingsmodell Frau für half-kneeling-press, around-the-world, dead-stop-swing, rack-carry, overhead-carry.
   - Gruppe 6 (Schwimmen, 12 Dateien) muss neu: `pi-swim-arms` seitlich mit sichtbar angehobenem Arm; `pi-swim-full` und `pi-swimming` gegengleich Arm **und** Bein angehoben. Bitte im neuen Repo `bolytv/boly-fit` von `main` aus neu einreichen.
 
 - [ ] Pilates-Plan und Trainingsmodell Mann/Frau (Zweig `claude/pilates`, wartet auf Freigabe von @bolytv) – Claude Code
