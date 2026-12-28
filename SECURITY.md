@@ -116,10 +116,12 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
   in den Laufzeit-Cache (`kb-coach-img`) nur WebP-Bilder unter `img/exercises/` bzw. `img/exercises/w/`.
   Alles andere vom eigenen Ursprung (z. B. `README.md`) reicht er nur aus dem Netz durch. Navigationen fallen
   offline auf `index.html` zurück.
-- Beim Versionswechsel leert der Service Worker neben den alten App-Dateien auch den Laufzeit-Cache der
-  Bilder (`kb-coach-img`).
+- Beim Versionswechsel löscht der Service Worker die alten App-Dateien. Der Laufzeit-Cache der Bilder
+  (`kb-coach-img`) bleibt, damit nachgeladene Bilder offline verfügbar bleiben. Daraus löscht er jedes Bild,
+  das nicht (mehr) in `data/images.js` steht. Lässt sich die Liste nicht lesen, löscht er nichts.
 - Trainingsmodell „Frau“: Die App lädt deren Bilder (nur die in `data/images.js` gelisteten) im Hintergrund
-  vom eigenen Ursprung nach, damit sie offline da sind. Es geht keine Anfrage an fremde Server.
+  vom eigenen Ursprung nach, damit sie offline da sind (höchstens 4 gleichzeitig, nicht während eines
+  Trainings; fehlende Bilder bei erneuter Verbindung). Es geht keine Anfrage an fremde Server.
 - **Umzugshinweis (nur unter der alten Adresse `bolytv.github.io`):** Die App fragt beim Start einmal per
   `HEAD` ihr eigenes `manifest.webmanifest` vom Netz ab (am Service Worker vorbei, `redirect: 'manual'`, ohne
   Cookies). Erst wenn GitHub darauf umleitet, also nach dem Umzug, zeigt „Heute“ den Hinweis. Der Weiterleitung wird nicht

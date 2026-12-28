@@ -75,13 +75,19 @@ export function womanReady() {
 /** Modell, das die App gerade zeigt: 'w' nur, wenn gewählt und alle Frauenbilder da sind. */
 export const activeModel = () => (womanReady() && get().settings.model === 'w' ? 'w' : 'm');
 
-/** Bilder einer Übung: gewähltes Modell, sonst das andere, sonst null (Strichfigur). { n, base } */
+/**
+ * Bilder einer Übung: gewähltes Modell, sonst das andere, sonst null (Strichfigur). { n, base, alt }
+ * alt: gleiche Bilder im anderen Modell (gleiche Anzahl) als Rückfall, wenn ein Bild offline fehlt.
+ */
 function images(ex) {
   const key = imgKey(ex);
   const order = activeModel() === 'w' ? ['w', 'm'] : ['m', 'w'];
-  for (const m of order) {
+  for (const [j, m] of order.entries()) {
     const { list, dir } = MODELS[m];
-    if (Object.hasOwn(list, key)) return { n: list[key], base: `${dir}${key}` };
+    if (!Object.hasOwn(list, key)) continue;
+    const o = MODELS[order[1 - j]];
+    const alt = j === 0 && o.list[key] === list[key] ? `${o.dir}${key}` : '';
+    return { n: list[key], base: `${dir}${key}`, alt };
   }
   return null;
 }
@@ -97,37 +103,109 @@ export const frameCount = (ex) => images(ex)?.n ?? ex.poses.length;
 export function frameHtml(ex, i) {
   const img = images(ex);
   if (img) {
-    return `<img src="${img.base}-${i + 1}.webp" alt="${ex.name} – Position ${i + 1}" data-pose="${ex.poses[i] || ex.poses[0] || ''}" loading="lazy" decoding="async">`;
+    const alt = img.alt ? ` data-alt="${img.alt}-${i + 1}.webp"` : '';
+    return `<img src="${img.base}-${i + 1}.webp" alt="${ex.name} – Position ${i + 1}" data-pose="${ex.poses[i] || ex.poses[0] || ''}"${alt} loading="lazy" decoding="async">`;
   }
   return poseSvg(ex.poses[i]);
 }
 
+/** Alle Bild-Adressen eines Modells (relativ), in der Reihenfolge von data/images.js. */
+const modelUrls = (m) => Object.entries(MODELS[m].list)
+  .flatMap(([key, n]) => Array.from({ length: n }, (_, i) => `${MODELS[m].dir}${key}-${i + 1}.webp`));
+
 /**
- * Frauen-Bilder offline verfügbar machen: Die App precacht nur die Bilder des Standardmodells (Mann).
- * Ist „Frau“ gewählt, lädt sie die Bilder aus IMAGES_W einmal im Hintergrund vom eigenen Ursprung;
- * der Service Worker legt sie im Laufzeit-Cache ab (kb-coach-img). Nur, was noch nicht im Cache ist.
+ * Bilder offline verfügbar machen: sw.js precacht nur das Standardmodell (Mann). Ist „Frau“ gewählt,
+ * lädt die App alle Bilder aus IMAGES_W vom eigenen Ursprung; der Service Worker legt sie im
+ * Laufzeit-Cache ab (kb-coach-img, bleibt bei App-Updates erhalten). Geladen wird nur, was noch fehlt,
+ * höchstens 4 gleichzeitig, mit niedriger Priorität und nie während eines Trainings. Abgebrochene
+ * Durchläufe (offline, Training gestartet) gehen beim nächsten Start, bei „online“ oder nach dem
+ * Training weiter. Fortschritt: onImageStatus(cb) → { model, done, total, loading, offline }.
  */
-let warming = false;
-export async function warmModelImages() {
-  if (warming || activeModel() !== 'w' || !('caches' in window) || !navigator.serviceWorker?.controller) return;
-  warming = true;
-  try {
-    for (const [key, n] of Object.entries(IMAGES_W)) {
-      for (let i = 1; i <= n; i++) {
-        const url = `${MODELS.w.dir}${key}-${i}.webp`;
-        if (activeModel() !== 'w') return;
-        if (!(await caches.match(url))) await fetch(url).catch(() => {});
-      }
-    }
-  } finally {
-    warming = false;
-  }
+const PARALLEL = 4;
+let warming = null;
+let status = null;
+const listeners = new Set();
+const emit = (s) => { status = s; listeners.forEach((cb) => cb(s)); };
+const inWorkout = () => document.body.classList.contains('in-workout');
+const cached = async (url) => !!(await caches.match(url));
+
+/** Fortschritt beobachten (sofort mit dem letzten Stand). Gibt eine Abmelde-Funktion zurück. */
+export function onImageStatus(cb) {
+  listeners.add(cb);
+  if (status) cb(status);
+  else imageStatus();
+  return () => listeners.delete(cb);
 }
 
-// Bild lädt nicht (z. B. offline und nicht im Cache): Strichfigur statt kaputtem Bild zeigen.
+/** Wie viele Bilder des aktiven Modells liegen schon im Cache? (aktualisiert die Beobachter) */
+export async function imageStatus() {
+  if (!('caches' in window)) return null;
+  if (warming) { if (status?.model === activeModel()) emit(status); return status; } // läuft gerade: letzten Stand melden
+  const model = activeModel();
+  const urls = modelUrls(model);
+  const have = await Promise.all(urls.map(cached));
+  const s = { model, done: have.filter(Boolean).length, total: urls.length, loading: !!warming, offline: !navigator.onLine };
+  if (!warming) emit(s);
+  return s;
+}
+
+export function warmModelImages() {
+  if (warming) return warming;
+  if (activeModel() !== 'w' || !('caches' in window) || !navigator.serviceWorker?.controller || inWorkout()) {
+    if (listeners.size) imageStatus();
+    return Promise.resolve();
+  }
+  warming = (async () => {
+    const model = 'w';
+    const urls = modelUrls(model);
+    const missing = [];
+    for (const u of urls) if (!(await cached(u))) missing.push(u);
+    let done = urls.length - missing.length;
+    let stop = false;
+    const report = () => emit({ model, done, total: urls.length, loading: !stop && done < urls.length, offline: !navigator.onLine });
+    report();
+    const worker = async () => {
+      while (missing.length && !stop) {
+        if (activeModel() !== model || inWorkout() || !navigator.onLine) { stop = true; break; }
+        const url = missing.shift();
+        try {
+          const res = await fetch(url, { priority: 'low' });
+          if (!res.ok) continue;
+          await res.arrayBuffer(); // ganz laden; der Service Worker hat die Antwort da schon abgelegt
+          if (await cached(url)) { done++; report(); }
+        } catch {
+          stop = true; // offline oder Netzfehler: später weiter
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: PARALLEL }, worker));
+  })().finally(() => { warming = null; imageStatus(); });
+  return warming;
+}
+
+// Wieder online, App wieder sichtbar oder Training vorbei: fehlende Bilder nachladen.
+addEventListener('online', () => warmModelImages());
+addEventListener('offline', () => { if (listeners.size) imageStatus(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') warmModelImages(); });
+navigator.serviceWorker?.addEventListener('controllerchange', () => warmModelImages());
+let wasInWorkout = false;
+new MutationObserver(() => {
+  const now = inWorkout();
+  if (wasInWorkout && !now) warmModelImages();
+  wasInWorkout = now;
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+// Bild lädt nicht (z. B. offline und nicht im Cache): zuerst das andere Modell (data-alt, beim Mann im
+// Precache), sonst Strichfigur statt kaputtem Bild.
 document.addEventListener('error', (e) => {
   const img = e.target;
   if (!(img instanceof HTMLImageElement) || !img.dataset.pose) return;
+  if (img.dataset.alt) {
+    const alt = img.dataset.alt;
+    delete img.dataset.alt;
+    img.src = alt;
+    return;
+  }
   img.closest('.visual')?.classList.remove('photo');
   img.outerHTML = poseSvg(img.dataset.pose);
 }, true);
