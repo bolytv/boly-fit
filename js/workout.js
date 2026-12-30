@@ -1,6 +1,6 @@
 // Wandelt einen Workout-Plan in eine lineare Abfolge von Schritten für den Trainer um
 // und berechnet nach dem Training die Steigerungs-Vorschläge.
-import { EX, MUSCLES } from '../data/exercises.js';
+import { EX, MUSCLES, EQUIP, GEAR, FLOOR } from '../data/exercises.js';
 import { WARMUP, COOLDOWN } from '../data/programs.js';
 import { exState, lightest, nextBell, get, hasBells } from './store.js';
 
@@ -21,14 +21,100 @@ export function weightFor(block, exId = block.ex) {
   return exState(exId).weight;
 }
 
+// ---------- Equipment (Mehr › Mein Equipment) ----------
+
+const equipNow = () => get().profile.equip;
+/** Ist eins der nötigen Teile vorhanden? needs leer oder nicht gesetzt: nichts nötig. */
+export const equipOk = (needs, equip = equipNow()) => !needs?.length || needs.some((id) => equip.includes(id));
+/** „ohne Rucksack“ bzw. „ohne Rucksack und Bank“ für fehlendes Equipment (needs: Alternativen). */
+const missingTxt = (needs) => `ohne ${needs.map((id) => EQUIP.find((e) => e.id === id)?.short.replace(/^ohne /, '') ?? id).join(' und ')}`;
+const levelOk = (exId, lv, equip) => equipOk(EX[exId].levels[lv]?.needs, equip);
+
+/**
+ * Ersatz für eine Übung, deren Equipment fehlt: Pilates-Hilfsmittel (gear) → Matten-Variante (mat),
+ * Rucksack bzw. Bank (needs) → noEquip. Gibt { ex, reps?, note } zurück (note z. B. „ohne Rucksack: statt
+ * Rudern mit Rucksack“), sonst null.
+ */
+export function altFor(exId, { gear = get().profile.gear, equip = equipNow() } = {}) {
+  let id = exId;
+  let reps;
+  let miss = '';
+  for (let i = 0; i < 3; i++) {
+    const e = EX[id];
+    if (e?.gear && !gear.includes(e.gear) && EX[e.mat]) {
+      miss ||= `ohne ${GEAR.find((g) => g.id === e.gear)?.name ?? e.gear}`;
+      id = e.mat;
+    } else if (e?.needs && !equipOk(e.needs, equip) && EX[e.noEquip?.ex]) {
+      miss ||= missingTxt(e.needs);
+      reps = e.noEquip.reps ?? reps;
+      id = e.noEquip.ex;
+    } else break;
+  }
+  return id === exId ? null : { ex: id, ...(reps ? { reps } : {}), note: `${miss}: statt ${EX[exId].name}` };
+}
+
+/**
+ * Hinweise für Equipment, das nur hilft (Matte, Handtuch): fehlt es, ein kurzer Satz (soft in EQUIP).
+ * Matte: Übungen am Boden (FLOOR) und Pilates; Handtuch: Stufen mit aid.
+ */
+export function softHints(exId, level = null, equip = equipNow()) {
+  const e = EX[exId];
+  if (!e) return [];
+  const want = [];
+  if (FLOOR.has(exId) || e.cat === 'pilates') want.push('mat');
+  const aid = e.levels && level !== null && level !== undefined ? e.levels[level]?.aid : e.aid;
+  if (aid) want.push(aid);
+  return want.filter((id) => !equip.includes(id)).map((id) => EQUIP.find((x) => x.id === id)?.soft).filter(Boolean);
+}
+
 // ---------- Stufen (Körpergewicht-Übungen) ----------
 
-/** Aktuelle Stufe (Index) einer Stufen-Übung, sonst null. */
-export function levelOf(exId) {
+/** Gespeicherte Stufe (Index) einer Stufen-Übung ohne Rücksicht auf das Equipment, sonst null. */
+export function storedLevel(exId) {
   const ex = EX[exId];
   if (!ex?.levels) return null;
   const lv = exState(exId).level;
   return clamp(Number.isInteger(lv) ? lv : ex.start ?? 0, 0, ex.levels.length - 1);
+}
+
+/** Nächste Stufe in Richtung dir (+1 schwerer, −1 leichter), die mit dem vorhandenen Equipment geht, sonst null. */
+export function nextLevel(exId, lv, dir, equip = equipNow()) {
+  const n = EX[exId]?.levels?.length ?? 0;
+  for (let i = lv + dir; i >= 0 && i < n; i += dir) if (levelOk(exId, i, equip)) return i;
+  return null;
+}
+
+/** Stufe, die mit dem Equipment geht: lv selbst, sonst die nächstleichtere, sonst die nächstschwerere. */
+export function fitLevel(exId, lv, equip = equipNow()) {
+  if (!EX[exId]?.levels || levelOk(exId, lv, equip)) return lv;
+  return nextLevel(exId, lv, -1, equip) ?? nextLevel(exId, lv, 1, equip) ?? lv;
+}
+
+/**
+ * Aktuelle Stufe (Index) einer Stufen-Übung, sonst null. Braucht die gespeicherte Stufe Equipment, das fehlt
+ * (z. B. Kniebeuge mit Rucksack), gilt die nächstleichtere Stufe ohne; die gespeicherte bleibt erhalten.
+ */
+export function levelOf(exId) {
+  const lv = storedLevel(exId);
+  return lv === null ? null : fitLevel(exId, lv);
+}
+
+/** „ohne Rucksack: statt Stufe 3“, wenn levelOf wegen fehlenden Equipments eine andere Stufe nimmt, sonst null. */
+export function levelNote(exId) {
+  const lv = storedLevel(exId);
+  if (lv === null || fitLevel(exId, lv) === lv) return null;
+  return `${missingTxt(EX[exId].levels[lv].needs)}: statt Stufe ${lv + 1}`;
+}
+
+/**
+ * Hinweis zum Equipment für einen Block bzw. eine Übung darin: ersetzt (swap) oder Stufe ohne Equipment.
+ * Feste Stufen (Aufwärmen, Pilates nach Wochen) brauchen nie fehlendes Equipment.
+ */
+export function equipNote(b, exId = b.ex) {
+  const swap = b.swap ?? b.swaps?.[exId] ?? b.items?.find((it) => it.ex === exId)?.swap;
+  if (swap) return swap;
+  const fixed = b.level ?? b.items?.find((it) => it.ex === exId)?.level;
+  return fixed === undefined ? levelNote(exId) : null;
 }
 
 /**
@@ -59,8 +145,31 @@ export function exAt(exId, level = levelOf(exId)) {
   };
 }
 
-/** Stufe eines Blocks bzw. Block-Eintrags: fest im Plan (z. B. im Aufwärmen) oder die aktuelle. */
-const blockLevel = (b, exId = b.ex) => (EX[exId]?.levels ? (b.level ?? levelOf(exId)) : null);
+/**
+ * Stufe im Intervall (Tabata): 20 s so viele saubere Wiederholungen wie möglich – höchstens die mittlere Stufe
+ * und keine mit Tempo- oder Haltevorgabe (secPerRep), z. B. Kniebeuge höchstens mit mittlerem Rucksack,
+ * nie Tempo-Kniebeugen mit schwerem Rucksack.
+ */
+export function intervalLevel(exId) {
+  const lv = levelOf(exId);
+  if (lv === null) return null;
+  const L = EX[exId].levels;
+  for (let i = Math.min(lv, Math.floor((L.length - 1) / 2)); i >= 0; i--) if (!L[i].secPerRep && levelOk(exId, i, equipNow())) return i;
+  return 0;
+}
+
+/** Stufe eines Blocks bzw. Block-Eintrags: fest im Plan (z. B. im Aufwärmen), im Intervall gedeckelt, sonst die aktuelle. */
+const blockLevel = (b, exId = b.ex) => (EX[exId]?.levels ? (b.level ?? (b.type === 'interval' ? intervalLevel(exId) : levelOf(exId))) : null);
+export { blockLevel as blockLevelOf };
+
+/**
+ * Kettlebell im Intervall (Tabata): eine leichter als in den Sätzen, damit die Technik auch müde sauber bleibt.
+ * Gibt es keine leichtere, dieselbe.
+ */
+export function intervalWeight(b, exId) {
+  const w = weightFor(b, exId);
+  return w ? nextBell(w, -1) ?? w : 0;
+}
 
 // ---------- Zwischenstufen (schwerer Sprung zur nächsten Kettlebell) ----------
 
@@ -111,6 +220,16 @@ export function variantFor(exId) {
   return { key: 'tempo', short: '3 s ablassen', text: 'Langsamer: jede Wiederholung 3 Sekunden ablassen.' };
 }
 
+/**
+ * Nächstschwerere Kettlebell für die Steigerung oder null. lightOnly (Übung oder Block, z. B. Dead Bug,
+ * Windmühle in der Mobilität): nie schwerer als die leichteste Kettlebell.
+ */
+export function heavierBell(block, w) {
+  const up = nextBell(w, 1);
+  if (up === null) return null;
+  return (EX[block.ex]?.lightOnly || block.lightOnly) && up > lightest() ? null : up;
+}
+
 /** An der schwersten Kettlebell (bzw. höchsten Stufe) und am oberen Ziel? Dann gilt die Variante. */
 export function atTop(block) {
   if (!['sets', 'ladder', 'emom'].includes(block.type) || block.light) return false;
@@ -118,10 +237,10 @@ export function atTop(block) {
   if (!ex) return false;
   const hi = block.type === 'ladder' ? block.ladders[1] : block.reps[1];
   if (targetFor(block) < hi) return false;
-  if (ex.levels) return levelOf(block.ex) >= ex.levels.length - 1;
+  if (ex.levels) return nextLevel(block.ex, levelOf(block.ex), 1) === null; // höchste Stufe (mit dem vorhandenen Equipment)
   if (ex.cat === 'pilates') return true; // Pilates ohne Stufen (z. B. mit Ring): oberes Ziel genügt
   if (ex.load === 'none' || block.bw || exState(block.ex).ramp) return false;
-  return nextBell(weightFor(block), 1) === null;
+  return heavierBell(block, weightFor(block)) === null;
 }
 
 // Blöcke des Haupttrainings, die eine Kettlebell- oder Stufen-Hauptübung enthalten können
@@ -146,8 +265,9 @@ export function warmupSet(workout) {
     const ex = EX[exId];
     if (ex.levels) {
       const lv = blockLevel(b, exId);
-      return { type: 'warmset', ex: exId, reps: lv > 0 ? 5 : 3, weight: 0, level: Math.max(0, lv - 1), section: 'Aufwärmen',
-        note: lv > 0 ? 'Eine Stufe leichter, locker – zählt nicht als Arbeitssatz.' : 'Locker, Technik einschleifen – zählt nicht als Arbeitssatz.' };
+      const down = nextLevel(exId, lv, -1); // nächstleichtere Stufe, die mit dem Equipment geht
+      return { type: 'warmset', ex: exId, reps: down !== null ? 5 : 3, weight: 0, level: down ?? lv, section: 'Aufwärmen',
+        note: down !== null ? 'Eine Stufe leichter, locker – zählt nicht als Arbeitssatz.' : 'Locker, Technik einschleifen – zählt nicht als Arbeitssatz.' };
     }
     const work = weightFor(b, exId);
     const lighter = ex.bodyweightStart ? 0 : nextBell(work, -1);
@@ -163,7 +283,7 @@ export function warmupSet(workout) {
 /** Planwoche (1, 2, …) einer Einheit: done = Anzahl bereits absolvierter Einheiten im Plan. */
 export const planWeek = (program, done) => Math.floor(Math.max(0, done) / (program.perWeek || 1)) + 1;
 
-// ---------- Hilfsmittel (Pilates) ----------
+// ---------- Hilfsmittel und Equipment: Ersatzübungen ----------
 
 /**
  * Übung für die vorhandenen Hilfsmittel: Braucht sie eins, das fehlt (gear in data/exercises.js),
@@ -175,22 +295,49 @@ export function gearEx(exId, gear = get().profile.gear) {
   return id;
 }
 
-/** Einheit mit Matten-Varianten für fehlende Hilfsmittel. Einheiten ohne solche Übungen kommen unverändert zurück. */
-function withGear(workout) {
-  if (!workout.blocks.some((b) => EX[b.ex]?.gear)) return workout;
-  const gear = get().profile.gear;
-  return { ...workout, blocks: workout.blocks.map((b) => (EX[b.ex]?.gear ? { ...b, ex: gearEx(b.ex, gear) } : b)) };
+/**
+ * Einheit mit Ersatzübungen für fehlende Hilfsmittel und fehlendes Equipment (altFor): Matten-Variante statt
+ * Ring, Band, Ball; Y-T-W statt Rudern ohne Rucksack; Ausfallschritt statt Bulgarischer Kniebeuge ohne Bank.
+ * Ersetzte Blöcke bzw. Einträge tragen swap (Hinweis „ohne …: statt …“), Intervalle swaps je Übung.
+ * Einheiten ohne solche Übungen kommen unverändert zurück.
+ */
+function withEquip(workout) {
+  const opts = { gear: get().profile.gear, equip: equipNow() };
+  let changed = false;
+  const blocks = workout.blocks.map((b) => {
+    if (b.items) {
+      const items = b.items.map((it) => {
+        const a = altFor(it.ex, opts);
+        return a ? { ...it, ex: a.ex, ...(a.reps && it.reps ? { reps: a.reps } : {}), swap: a.note } : it;
+      });
+      if (items.every((it, i) => it === b.items[i])) return b;
+      changed = true;
+      return { ...b, items };
+    }
+    if (b.exercises) {
+      const swaps = {};
+      const exercises = b.exercises.map((id) => { const a = altFor(id, opts); if (a) swaps[a.ex] = a.note; return a ? a.ex : id; });
+      if (!Object.keys(swaps).length) return b;
+      changed = true;
+      return { ...b, exercises, swaps };
+    }
+    const a = b.ex && altFor(b.ex, opts);
+    if (!a) return b;
+    changed = true;
+    return { ...b, ex: a.ex, ...(a.reps && b.type === 'sets' ? { reps: a.reps } : {}), swap: a.note };
+  });
+  return changed ? { ...workout, blocks } : workout;
 }
 
 /**
  * Einheit für eine Planwoche: Blöcke mit fromWeek/toWeek gibt es nur in diesen Wochen
  * (z. B. im Plan „Aufbau“ der Snatch erst ab Woche 3, vorher der High Pull).
- * week null: alle Blöcke (Planübersicht). Dazu Matten-Varianten für fehlende Hilfsmittel (withGear).
+ * week null: alle Blöcke (Planübersicht). Dazu Ersatzübungen für fehlende Hilfsmittel und fehlendes Equipment (withEquip).
  * Ohne eingetragene Kettlebell entfallen Blöcke mit needsKb (Mobilität: Koffer-Tragen).
  * Einheiten ohne solche Blöcke kommen unverändert zurück.
  */
 export function forWeek(workout, week) {
-  let w = withGear(workout);
+  let w = withEquip(workout);
   if (!hasBells() && w.blocks.some((b) => b.needsKb)) w = { ...w, blocks: w.blocks.filter((b) => !b.needsKb) };
   if (week === null || week === undefined || !w.blocks.some((b) => b.fromWeek || b.toWeek)) return w;
   return { ...w, blocks: w.blocks.filter((b) => (!b.fromWeek || week >= b.fromWeek) && (!b.toWeek || week <= b.toWeek)) };
@@ -203,13 +350,17 @@ const MAIN_BLOCKS = ['sets', 'ladder', 'emom', 'interval', 'circuit', 'timed', '
 const twoThirds = (n) => Math.max(1, Math.round((n * 2) / 3));
 
 /** Intervall mit einseitiger Übung (in der aktuellen Stufe)? Dann wechselt die Seite je Durchgang. */
-const intervalOneSided = (b) => b.exercises.some((id) => exAt(id, blockLevel({}, id))?.unilateral);
+const intervalOneSided = (b) => b.exercises.some((id) => exAt(id, blockLevel(b, id))?.unilateral);
 
 /** Einen Block kürzen: f bildet die Anzahl Sätze, Runden bzw. Leitern auf die neue Anzahl ab. */
 function reduceBlock(b, f, mode) {
   switch (b.type) {
     case 'sets': return { ...b, sets: f(b.sets) };
-    case 'pair': return { ...b, rounds: f(b.rounds) };
+    case 'pair': {
+      // fitWorkout hat ggf. schon Runden gestrichen (less): gekürzt wird, was davon übrig ist
+      const n = b.rounds - (b.less ?? 0);
+      return { ...b, less: (b.less ?? 0) + (n - f(n)) };
+    }
     case 'circuit': return { ...b, rounds: f(b.rounds) };
     case 'timed': return { ...b, rounds: f(b.rounds || 1) };
     case 'ladder': {
@@ -237,11 +388,21 @@ function reduceBlock(b, f, mode) {
  * Intervalle werden in ganzen Durchgängen gekürzt, mit einseitiger Übung in Doppel-Durchgängen (links und rechts gleich).
  * Gewicht, Stufe und Ziel bleiben gleich. Aufwärmen, Aufwärmsatz und Cool-down bleiben unverändert.
  * Die Mobilitätseinheit wird nie angepasst.
+ * Einheiten mit Zeitdeckel (Körpergewicht-Plan) werden zuerst auf den Deckel gebracht (fitWorkout), dann gekürzt.
+ * Sonst hoben sich beide auf: Der Deckel hätte die Runden ohnehin gestrichen, die Entlastung brachte kaum etwas.
+ * Entlastungswoche mit Zeitdeckel: Intervalle und Zeitübungen wie oben, dann fallen Runden bzw. Leitern weg,
+ * bis das Haupttraining etwa ⅔ der normalen (gedeckelten) Dauer hat – auf hohen Stufen stehen Supersätze schon
+ * bei 2 Runden, ein Drittel davon wäre sonst gleich die Hälfte.
  */
 export function adjustWorkout(workout, { short = false, deload = false } = {}) {
   if (!short && !deload) return workout;
-  let blocks = workout.blocks;
-  if (deload) blocks = blocks.map((b) => (MAIN_BLOCKS.includes(b.type) ? reduceBlock(b, twoThirds, 'deload') : b));
+  const fitted = fitWorkout(workout);
+  let blocks = fitted.blocks;
+  if (deload && workout.maxTraining) {
+    const normal = partsOf(...Object.values(build(fitted))).Training;
+    blocks = blocks.map((b) => (MAIN_BLOCKS.includes(b.type) && b.type !== 'pair' && b.type !== 'ladder' ? reduceBlock(b, twoThirds, 'deload') : b));
+    blocks = trimTo({ ...fitted, blocks }, (normal * 2) / 3, 1, true).blocks;
+  } else if (deload) blocks = blocks.map((b) => (MAIN_BLOCKS.includes(b.type) ? reduceBlock(b, twoThirds, 'deload') : b));
   if (short) {
     const main = blocks.map((b, i) => (MAIN_BLOCKS.includes(b.type) ? i : -1)).filter((i) => i >= 0);
     if (main.length > 1) blocks = blocks.filter((_, i) => i !== main[main.length - 1]);
@@ -346,10 +507,24 @@ const oneSided = (b) => blockExercises(b).some((id) => exAt(id, blockLevel(b.typ
 export function fitWorkout(workout) {
   const limit = (workout.maxTraining ?? 0) * 60;
   if (!limit) return workout;
+  return trimTo(workout, limit, MIN_ROUNDS);
+}
+
+/**
+ * Runden (Supersätze, Intervall-Paare) bzw. Leitern streichen, bis das Haupttraining höchstens limit Sekunden
+ * dauert (Reihenfolge wie bei fitWorkout), jeder Block behält mindestens minRounds.
+ * closest: am Ende den Stand nehmen, der näher am Ziel liegt (letzte Kürzung oder die davor).
+ */
+function trimTo(workout, limit, minRounds, closest = false) {
   const w = { ...workout, blocks: workout.blocks.map((b) => (b.type === 'pair' || b.type === 'ladder' ? { ...b } : b)) };
+  let prev = null;
   for (let guard = 0; guard < 50; guard++) {
     const { steps, blocks } = build(w);
-    if (partsOf(steps, blocks).Training <= limit) break;
+    const t = partsOf(steps, blocks).Training;
+    if (t <= limit) {
+      if (closest && prev && prev.t - limit < limit - t) w.blocks.forEach((b, i) => { if (prev.less[i] !== undefined) b.less = prev.less[i]; });
+      break;
+    }
     // geschätzte Sekunden je Block (Pausen innerhalb des Blocks eingeschlossen)
     const secs = new Map();
     steps.forEach((s, i) => {
@@ -357,10 +532,11 @@ export function fitWorkout(workout) {
       if (b) secs.set(b, (secs.get(b) ?? 0) + stepSeconds(s, blocks));
     });
     const pick = w.blocks
-      .filter((b) => roundsLeft(b) > MIN_ROUNDS)
+      .filter((b) => roundsLeft(b) > minRounds)
       .map((b) => ({ b, uni: oneSided(b) ? 0 : 1, less: b.less ?? 0, sec: secs.get(b) ?? 0 }))
       .sort((x, y) => x.uni - y.uni || x.less - y.less || y.sec - x.sec)[0];
     if (!pick) break; // nichts mehr zu kürzen
+    prev = { t, less: w.blocks.map((b) => (b.type === 'pair' || b.type === 'ladder' ? b.less ?? 0 : undefined)) };
     pick.b.less = pick.less + 1;
   }
   return w;
@@ -445,11 +621,11 @@ function build(workout) {
       case 'interval': {
         for (let r = 0; r < b.rounds; r++) {
           const exId = b.exercises[r % b.exercises.length];
-          const lv = blockLevel({}, exId);
+          const lv = blockLevel(b, exId); // höchstens mittlere Stufe (intervalLevel)
           const side = exAt(exId, lv).unilateral ? (Math.floor(r / b.exercises.length) % 2 ? 'rechts' : 'links') : null;
-          steps.push({ kind: 'work', mode: 'time', ex: exId, seconds: b.work, weight: weightFor(b, exId), side,
+          steps.push({ kind: 'work', mode: 'time', ex: exId, seconds: b.work, weight: intervalWeight(b, exId), side,
             setNo: r + 1, setTotal: b.rounds, label: `${b.name} · Runde ${r + 1}/${b.rounds}`, bi, note: b.note, section,
-            interval: b.name, work: b.work, pause: b.rest, level: lv });
+            interval: b.name, work: b.work, pause: b.rest, level: lv, fixedLevel: lv !== levelOf(exId) || undefined });
           if (r < b.rounds - 1) rest(b.rest);
         }
         break;
@@ -470,10 +646,11 @@ function build(workout) {
       case 'timed': {
         // Runden wie Sätze: Pause erst nach beiden Seiten, Seitenwechsel über den Übergang
         const rounds = b.rounds || 1;
+        const secs = secondsFor(b); // Tragen und Halten: Zeit steigt (range)
         for (let r = 0; r < rounds; r++) {
           if (r) rest(Math.min(b.rest ?? REST.set, REST.set));
           for (const side of b.sides ? ['links', 'rechts'] : [null]) {
-            steps.push({ kind: 'work', mode: 'time', ex: b.ex, seconds: b.seconds, weight: weightFor(b), side,
+            steps.push({ kind: 'work', mode: 'time', ex: b.ex, seconds: secs, weight: weightFor(b), side, hold: b.range ? true : undefined,
               setNo: r + 1, setTotal: rounds, bi, note: b.note, section, light: b.light, level, fixedLevel: b.level !== undefined });
           }
         }
@@ -508,6 +685,13 @@ function build(workout) {
     }
     // Block ohne Kettlebell: im Trainer keine Gewichtsauswahl
     if (b.bw) for (let j = first; j < steps.length; j++) if (steps[j].kind === 'work') steps[j].bw = true;
+    // Ersatz bzw. leichtere Stufe wegen fehlenden Equipments: kurzer Hinweis im Trainer („ohne Rucksack: …“)
+    if (section === 'Training') {
+      for (let j = first; j < steps.length; j++) {
+        const n = steps[j].kind === 'work' && equipNote(b, steps[j].ex);
+        if (n) steps[j].equip = n;
+      }
+    }
   });
   // keine Pause am Ende
   while (steps.length && steps[steps.length - 1].kind === 'rest') steps.pop();
@@ -611,6 +795,72 @@ export function focusOf(workout) {
 /** Blöcke, die bewertet werden und eine Steigerung bekommen. */
 export const PROGRESSIVE = ['sets', 'ladder', 'emom'];
 
+// ---------- Tragen und Halten: Steigerung über die Zeit ----------
+
+/** Sekunden einer Zeitübung: mit range die erreichte Zeit (secs im Übungsstand) im Bereich, sonst fest. */
+export function secondsFor(b) {
+  if (b.type !== 'timed' || !b.range) return b.seconds;
+  const v = exState(b.ex).secs;
+  return clamp(Number.isFinite(v) ? v : b.seconds, b.range[0], b.range[1]);
+}
+
+/**
+ * Steigerung für Tragen und Halten (timed mit range: [von, bis] Sekunden, step: Schritt, Standard 5 s).
+ * Treffer heißt: jede Runde (jede Seite) die volle Zeit gehalten. Dann nächstes Mal step Sekunden mehr,
+ * bis zum oberen Ende. Dort beim Tragen mit bellUp die nächstschwerere Kettlebell und wieder unten
+ * beginnen; sonst bleibt es (Überkopf-Tragen bleibt leicht, Dead Bug ohne Gewicht).
+ * Eine Runde vorzeitig beendet: Fehlversuch, zweimal hintereinander: step zurück. Runden ausgelassen,
+ * die übrigen voll gehalten: Die Zeit bleibt.
+ * results: [{ block, weight, done, full, planned }] – done: gelaufene Runden, full: davon mit voller Zeit,
+ * planned: geplante Runden (je Seite). Ergebnis wie suggestions(): field 'secs', Fehlversuche in holdFails.
+ */
+export function holdSuggestions(results) {
+  const out = [];
+  const seen = new Set();
+  for (const r of results) {
+    const b = r.block;
+    if (b?.type !== 'timed' || !b.range || seen.has(b.ex) || !r.planned || !r.done) continue;
+    seen.add(b.ex);
+    const ex = EX[b.ex];
+    const [lo, hi] = b.range;
+    const step = b.step ?? 5;
+    const st = exState(b.ex);
+    const bellUp = !!b.bellUp && ex.load !== 'none' && !b.bw && !b.light;
+    const cur = { weight: r.weight ?? 0, value: secondsFor(b) };
+    let next = { ...cur };
+    let text;
+    let neg = false;
+    let fails = st.holdFails || 0;
+    if (r.full >= r.planned) {
+      fails = 0;
+      const heavier = bellUp ? heavierBell(b, cur.weight) : null;
+      if (cur.value < hi) {
+        next.value = Math.min(hi, cur.value + step);
+        text = `Volle Zeit gehalten – nächstes Mal ${next.value} s.`;
+      } else if (heavier) {
+        next = { weight: heavier, value: lo };
+        text = `Oberes Ziel erreicht! Weiter mit ${heavier} kg, wieder ${lo} s.`;
+      } else text = 'Oberes Ziel erreicht – bleib bei dieser Zeit und halte sie sauber.';
+    } else if (r.full === r.done) {
+      text = 'Nicht alle Runden gemacht – die Zeit bleibt.';
+    } else {
+      neg = true;
+      fails += 1;
+      if (fails >= 2 && cur.value > lo) {
+        next.value = Math.max(lo, cur.value - step);
+        text = `Zweimal nicht die volle Zeit – nächstes Mal ${next.value} s.`;
+        fails = 0;
+      } else if (fails >= 2) {
+        text = 'Bleib bei dieser Zeit. Lieber kurz absetzen als die Haltung verlieren.';
+        fails = 0;
+      } else text = 'Die Zeit bleibt – nächstes Mal die volle Zeit halten.';
+    }
+    out.push({ ex: b.ex, name: ex.name, field: 'secs', failField: 'holdFails', cur, next, fails, neg, text, bw: !bellUp, hold: true,
+      changed: next.value !== cur.value || next.weight !== cur.weight });
+  }
+  return out;
+}
+
 /**
  * Steigerungs-Vorschläge nach dem Training (Doppel-Progression):
  * erst das Ziel (Wdh., EMOM-Wdh., Leitern) bis zum oberen Ende steigern – um 1 (gut) bzw. 2 (leicht),
@@ -655,9 +905,17 @@ export function suggestions(results) {
     let neg = false;
     let fails = st.fails || 0;
     const lvName = (lv) => `Stufe ${lv + 1}: ${levels[lv].name}`;
+    // Nächste bzw. vorige Stufe, die mit dem vorhandenen Equipment geht (ohne Rucksack: Rucksack-Stufen überspringen)
+    const up = levels ? nextLevel(b.ex, cur.level, 1) : null;
+    const down = levels ? nextLevel(b.ex, cur.level, -1) : null;
     const levelUp = () => {
-      next = { ...cur, level: cur.level + 1, value: lo };
+      next = { ...cur, level: up, value: lo };
       text = `Ziel erreicht! Weiter mit ${lvName(next.level)}, ${lo} ${unit}.`;
+    };
+    // Höhere Stufen gibt es, aber nur mit Equipment, das fehlt: „ohne Rucksack“
+    const lockTxt = () => {
+      const lv = levels.findIndex((L, i) => i > cur.level && !equipOk(L.needs));
+      return lv >= 0 ? ` ${missingTxt(levels[lv].needs)}` : '';
     };
     const kgTxt = (w) => (w ? `${w} kg` : 'ohne Kettlebell');
     const withW = (w) => (w ? `mit ${w} kg` : 'ohne Kettlebell');
@@ -700,16 +958,16 @@ export function suggestions(results) {
       fails = 0;
       // Mehr geschafft als geplant? Dann zählt, was in allen Sätzen drin war.
       const got = b.type === 'sets' && r.done.length ? Math.min(...r.done) : 0;
-      if (levels && cur.level < levels.length - 1 && (cur.value >= hi || got >= hi)) levelUp();
+      if (levels && up !== null && (cur.value >= hi || got >= hi)) levelUp();
       else if (cur.value < hi) {
         next.value = Math.min(hi, Math.max(cur.value + (r.rating === 'leicht' ? 2 : 1), got));
         text = got > cur.value
           ? `Du hast ${r.done.length > 1 ? 'in jedem Satz ' : ''}${got} geschafft – nächstes Mal ${next.value} ${unit}.`
           : `Nächstes Mal ${next.value} ${unit}.`;
       } else if (levels) {
-        text = `Höchste Stufe und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
+        text = `Höchste Stufe${lockTxt()} und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
       } else {
-        const heavier = nextBell(cur.weight, 1);
+        const heavier = heavierBell(b, cur.weight);
         if (heavier && ex.load !== 'none') {
           if (bigJump(cur.weight, heavier) && units > 1) {
             // Großer Sprung: Zwischenstufe statt alle Sätze schwer
@@ -722,6 +980,8 @@ export function suggestions(results) {
         } else {
           text = ex.cat === 'pilates'
             ? `Oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`
+            : ex.load !== 'none' && nextBell(cur.weight, 1) && cur.weight
+            ? `Oberes Ziel erreicht. Hier bleibt es bei der leichtesten Kettlebell. Weiter mit einer Variante – ${variantFor(b.ex).text}`
             : ex.load === 'none'
             ? 'Ziel erreicht – bleib dran.'
             : !cur.weight && !hasBells()
@@ -737,8 +997,8 @@ export function suggestions(results) {
         text = `Zweimal zu schwer – wir gehen auf ${next.value} ${unit} zurück.`;
         fails = 0;
       } else if (fails >= 2 && levels) {
-        if (cur.level > 0) {
-          next = { ...cur, level: cur.level - 1, value: hi };
+        if (down !== null) {
+          next = { ...cur, level: down, value: hi };
           text = `Zweimal zu schwer – zurück zu ${lvName(next.level)}, sauber bis ${hi} ${unit}.`;
         } else text = 'Bleib beim aktuellen Ziel und achte auf saubere Technik.';
         fails = 0;

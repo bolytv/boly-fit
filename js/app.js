@@ -2,10 +2,10 @@ import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } fr
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady, onImageStatus, imageStatus } from './figure.js';
 import { get, update, save, exState, bells, hasBells, programProgress, resetAll, loadLive, clearLive } from './store.js';
-import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek,
+import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek, equipNote, blockLevelOf, secondsFor, equipOk, altFor, levelNote,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
-import { planSummary, recommend, REASON, exerciseSeries, bests, trained } from './stats.js';
+import { planSummary, recommend, REASON, REASON_AGAIN, exerciseSeries, bests, trained } from './stats.js';
 import { startWorkout, TIP_SESSIONS } from './player.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -46,6 +46,8 @@ const mins = (s) => `${Math.round(s / 60)} min`;
 // Stufe als Text (Index → „Stufe 3“)
 const stufe = (lv) => `Stufe ${lv + 1}`;
 const gearName = (id) => GEAR.find((g) => g.id === id)?.name ?? '';
+/** „Ohne Rucksack“, „Braucht Rucksack oder Bank oder Stuhl“ – needs: Alternativen aus EQUIP. */
+const equipNames = (needs, lead) => `${lead} ${needs.map((id) => EQUIP.find((x) => x.id === id)?.name ?? id).join(' oder ')}`;
 const MODEL_OPTS = [['m', 'Mann'], ['w', 'Frau']];
 
 /** Auswahl „Trainingsmodell: Mann · Frau“ (nur unter Mehr). Erst sichtbar, wenn alle Frauenbilder da sind. */
@@ -81,12 +83,34 @@ function bindModel(root = document, onChange = null) {
 
 /**
  * Equipment als Chips (an/aus). all: Karte „Mein Equipment“ unter Mehr mit allem aus EQUIP und GEAR;
- * sonst nur die Pilates-Hilfsmittel (Einrichtung). Nur GEAR wirkt auf die Pläne (gearEx), EQUIP ist Übersicht.
+ * sonst nur die Pilates-Hilfsmittel (Einrichtung). Fehlt etwas, ersetzt der Trainer Übungen bzw. Stufen
+ * (forWeek, levelOf in js/workout.js) oder zeigt einen Hinweis (Matte, Handtuch).
  */
 function gearHtml(all = false) {
   const { gear, equip } = get().profile;
   const chip = (kind, id, name, on) => `<button class="chip ${on ? 'on' : ''}" data-${kind}="${id}" aria-pressed="${on}">${name}</button>`;
   return `<div class="chips" id="gear" role="group" aria-label="${all ? 'Mein Equipment' : 'Pilates-Hilfsmittel'}">${all ? EQUIP.map((x) => chip('equip', x.id, x.name, equip.includes(x.id))).join('') : ''}${GEAR.map((x) => chip('gear', x.id, x.name, gear.includes(x.id))).join('')}</div>`;
+}
+
+// Kettlebell-Erfahrung (Einrichtung, Kettlebell-Abfrage, Mehr): deckelt die Startgewichte (defaultWeight in js/store.js)
+const XP_OPTS = [['keine', 'keine'], ['etwas', 'etwas'], ['viel', 'viel']];
+
+function xpHtml() {
+  const cur = get().profile.experience;
+  return `<div class="field xp">Kettlebell-Erfahrung
+    <div class="seg" id="xp" role="group" aria-label="Kettlebell-Erfahrung">${XP_OPTS.map(([k, t]) => `<button data-xp="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>
+    <small class="muted">Danach richten sich die Startgewichte neuer Übungen. Ohne Erfahrung startest du vorsichtig, nach dem ersten Satz fragt der Trainer, ob das Gewicht passt.</small></div>`;
+}
+
+function bindXp(root = document) {
+  const el = $('#xp', root);
+  if (!el) return;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-xp]');
+    if (!b) return;
+    update((s) => (s.profile.experience = b.dataset.xp));
+    el.querySelectorAll('[data-xp]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  };
 }
 
 function bindGear(root = document) {
@@ -172,12 +196,16 @@ function extraBlock(b, workout) {
     <ul class="blocks sub">${items}</ul></details></li>`;
 }
 
+/** Übungen eines Blocks (Intervall, Zirkel, Supersatz: alle, sonst die eine). */
+const blockExIds = (b) => (b.exercises ?? b.items?.map((i) => i.ex) ?? (b.ex ? [b.ex] : []));
+
 // Hinweis, wenn fitWorkout einen Block gekürzt hat
 const shortTxt = (b, unit) => (b.less ? ` · gekürzt um ${b.less === 1 ? `eine ${unit}` : `${b.less} ${unit}n`}, damit das Training kurz bleibt` : '');
 
 function blockSummary(b) {
   if (b.type === 'rest') return { title: 'Pause', sub: `${b.seconds} s` };
-  if (b.type === 'interval') return { title: b.name, sub: `${b.rounds} × ${b.work} s Arbeit / ${b.rest} s Pause · ${b.exercises.map((e) => exAt(e).name).join(' ↔ ')}`, ex: b.exercises[0] };
+  if (b.type === 'interval') return { title: b.name, sub: `${b.rounds} × ${b.work} s Arbeit / ${b.rest} s Pause · ${b.exercises.map((e) => exAt(e, blockLevelOf(b, e)).name).join(' ↔ ')}`,
+    hint: [b.exercises.some((e) => EX[e].levels) && 'Höchstens die mittlere Stufe', !b.bw && b.exercises.some((e) => EX[e].load !== 'none') && 'Kettlebell eine leichter als in den Sätzen'].filter(Boolean).join(' · '), ex: b.exercises[0] };
   if (b.type === 'circuit') return { title: `Zirkel · ${b.rounds} Runden`, sub: b.items.map((i) => `${i.reps ?? i.seconds + ' s'} ${EX[i.ex].name}`).join(', '), ex: b.items[0].ex };
   if (b.type === 'pair') {
     // Supersatz: je Übung aktuelles Ziel und Stufe
@@ -211,7 +239,8 @@ function blockSummary(b) {
   if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
   if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wSub}`, load, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}${vTxt}`, ex: b.ex };
   if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
-  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${b.seconds} s${b.sides ? ' pro Seite' : ''}${wSub}`, load, ex: b.ex };
+  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${secondsFor(b)} s${b.sides ? ' pro Seite' : ''}${wSub}`, load,
+    hint: b.range ? `Ziel ${b.range[0]}–${b.range[1]} s` : '', ex: b.ex };
   return { title: b.type, sub: '' };
 }
 
@@ -224,7 +253,9 @@ function workoutList(workout, showHints = false) {
     const s = blockSummary(b);
     const pic = s.ex ? `<a href="#/uebung/${s.ex}" class="thumb">${visualHtml(exAt(s.ex), { size: 'xs' })}</a>` : `<span class="thumb icon">${b.type === 'rest' ? ICON.pause : ICON.flame}</span>`;
     const hint = `${s.hint ?? ''}${weekTxt(b)}`.replace(/^ · /, '');
-    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div>${s.load ? `<span class="load">${s.load}</span>` : ''}</li>`;
+    // Ersatz bzw. leichtere Stufe wegen fehlenden Equipments: immer sichtbar („ohne Rucksack: statt Stufe 3“)
+    const eq = [...new Set(blockExIds(b).map((id) => equipNote(b, id)).filter(Boolean))].join(' · ');
+    return `<li>${pic}<div><b>${s.title}</b><br><small>${s.sub}</small>${eq ? `<br><small class="muted eq">${eq}</small>` : ''}${showHints && hint ? `<br><small class="muted">${hint}</small>` : ''}</div>${s.load ? `<span class="load">${s.load}</span>` : ''}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -294,12 +325,14 @@ function askBells(pid, then) {
     <h3 id="kb-title">Welche Kettlebells hast du?</h3>
     <p class="muted small">„${PROGRAM[pid].short}“ ist ein Kettlebell-Plan. Trag deine Kettlebells ein, dann wählt der Trainer passende Startgewichte.</p>
     <div id="kb-bells"></div>
+    ${xpHtml()}
     <button class="btn primary xl" id="kb-go" disabled>Weiter</button>
     <button class="link" id="kb-cancel">Abbrechen</button>
   </div>`;
   document.body.appendChild(dlg);
   const go = $('#kb-go', dlg);
   bellEditor($('#kb-bells', dlg), () => (go.disabled = !hasBells()));
+  bindXp(dlg);
   const close = () => dlg.remove();
   dlg.onclick = (e) => {
     if (e.target === dlg || e.target.closest('#kb-cancel')) return close();
@@ -555,7 +588,7 @@ function summaryHtml(program, sum) {
     <h2>${program.short} geschafft</h2>
     <p class="muted small">${sum.units} Einheiten${span}</p>
     ${lines}
-    ${recP ? `<p class="small rec">${rec === program.id ? 'Empfehlung: noch einmal' : `Empfehlung: <b>${recP.name}</b>`}<br><span class="muted">${REASON[rec] ?? ''}</span></p>` : ''}
+    ${recP ? `<p class="small rec">${rec === program.id ? 'Empfehlung: noch einmal' : `Empfehlung: <b>${recP.name}</b>`}<br><span class="muted">${(rec === program.id ? REASON_AGAIN[rec] : REASON[rec]) ?? ''}</span></p>` : ''}
     <div class="pl-row">${recP && rec !== program.id ? '<button class="btn primary" id="switch">Plan wechseln</button>' : ''}${again}</div>
     <p class="muted small">„Weitermachen“ startet „${program.short}“ von vorne, mit deinen aktuellen ${program.bw ? 'Stufen' : 'Gewichten'}.</p>
   </section>`;
@@ -754,12 +787,13 @@ function renderExercise(id) {
   const hist = get().history.flatMap((h) => h.entries.filter((en) => en.ex === id && en.sets?.length).map((en) => ({ ...en, date: h.date }))).slice(0, 8);
   view().innerHTML = `
     <header class="top"><a href="#/uebungen" class="back">‹ Zurück</a><h1>${e.name}</h1><p class="muted small">${e.en} · ${e.muscles}</p>
-    ${e.gear ? `<p class="muted small">Mit ${gearName(e.gear)}. ${get().profile.gear.includes(e.gear) ? '' : `Ohne ${gearName(e.gear)} nimmt der Trainer: ${EX[e.mat].name}.`}</p>` : ''}</header>
+    ${e.gear ? `<p class="muted small">Mit ${gearName(e.gear)}. ${get().profile.gear.includes(e.gear) ? '' : `Ohne ${gearName(e.gear)} nimmt der Trainer: ${EX[e.mat].name}.`}</p>` : ''}
+    ${e.needs && !e.gear && altFor(id) ? `<p class="muted small">${equipNames(e.needs, 'Ohne')} nimmt der Trainer: ${EX[altFor(id).ex].name}.</p>` : ''}</header>
     ${visualHtml(cur, { size: 'lg' })}
     ${filmstripHtml(cur)}
     ${e.levels ? `<section class="card"><h3>Stufen</h3>
-      <p class="muted small">Deine Stufe: <b>${stufe(lv)} · ${cur.name}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}. Hast du das obere Ziel geschafft, schlägt dir der Trainer die nächste Stufe vor. Tippe auf eine Stufe, um selbst zu wechseln.</p>
-      <ol class="levels">${e.levels.map((l, i) => `<li><button class="${i === lv ? 'on' : ''}" data-lv="${i}"><b>${i + 1} · ${l.name}</b><small>${l.hint}</small></button></li>`).join('')}</ol>
+      <p class="muted small">Deine Stufe: <b>${stufe(lv)} · ${cur.name}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}${levelNote(id) ? ` (${levelNote(id)})` : ''}. Hast du das obere Ziel geschafft, schlägt dir der Trainer die nächste Stufe vor. Tippe auf eine Stufe, um selbst zu wechseln.</p>
+      <ol class="levels">${e.levels.map((l, i) => { const ok = equipOk(l.needs); return `<li><button class="${i === lv ? 'on' : ''}" data-lv="${i}"${ok ? '' : ' disabled aria-disabled="true"'}><b>${i + 1} · ${l.name}</b><small>${l.hint}${ok ? '' : ` ${equipNames(l.needs, 'Braucht')} (Mehr › Mein Equipment).`}</small></button></li>`; }).join('')}</ol>
       ${e.levels.some((l) => /Rucksack/.test(l.name + l.hint)) ? `<p class="muted small">${PACK_HINT}</p>` : ''}</section>` : ''}
     ${e.load !== 'none' ? `<section class="card row-between"><div><small class="muted">Dein Gewicht</small><br><b>${s.weight ? kg(s.weight) : 'ohne Kettlebell'}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}</div>
       <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}${hasBells() ? '' : '<a class="chip" href="#/einstellungen">Kettlebells eintragen</a>'}</div></section>` : ''}
@@ -773,7 +807,7 @@ function renderExercise(id) {
   // Stufe wechseln: Ziel wieder unten beginnen, Fehlversuche zurücksetzen
   view().querySelectorAll('[data-lv]').forEach((b) => (b.onclick = () => {
     const n = Number(b.dataset.lv);
-    if (n === lv) return;
+    if (n === lv || b.disabled) return;
     update(() => { const st = exState(id); st.level = n; delete st.reps; delete st.ladders; st.fails = 0; });
     route();
   }));
@@ -940,6 +974,7 @@ function renderSetup() {
     <header class="top center"><div class="logo">${ICON.kettlebell}</div><h1>boly-fit</h1><p class="muted">Dein persönlicher Trainer für Kettlebell, Körpergewicht und Pilates. Ein paar kurze Fragen, dann geht's los.</p></header>
     <section class="card"><h3>1. Welche Kettlebells hast du?</h3>
       <div id="bells"></div>
+      <div id="xp-box">${xpHtml()}</div>
       <label class="toggle nokb"><span>Ich starte ohne Kettlebell</span><input type="checkbox" id="nokb"><i></i></label>
       <div id="nokb-box" hidden>
         <div class="seg two" id="start-plan" role="group" aria-label="Plan ohne Kettlebell">${[['koerpergewicht', 'Körpergewicht'], ['pilates', 'Pilates']].map(([k, t], i) => `<button data-plan="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
@@ -954,6 +989,7 @@ function renderSetup() {
     <p class="disclaimer">Training auf eigene Verantwortung. Bei Bluthochdruck, Herz-Kreislauf-Erkrankungen, Schwangerschaft, akuten Rücken- oder Schulterbeschwerden vorher ärztlich abklären lassen. Wenn möglich, die Grundübungen einmal von einer Trainerin oder einem Trainer prüfen lassen.</p>`;
   bellEditor($('#bells'), null, 'Keine Kettlebell? Dann wähle „Ich starte ohne Kettlebell“.');
   bindGear();
+  bindXp();
   let noKb = false;
   let plan = 'koerpergewicht'; // Plan ohne Kettlebell: Körpergewicht oder Pilates
   let daysTouched = false;
@@ -964,6 +1000,7 @@ function renderSetup() {
   };
   const sync = () => {
     $('#bells').hidden = noKb;
+    $('#xp-box').hidden = noKb; // gefragt wird erst vor einem Kettlebell-Plan (askBells)
     $('#nokb-box').hidden = !noKb;
     $('#reco').hidden = noKb;
     $('#nokb-info').textContent = NOKB_INFO[plan];
@@ -1006,7 +1043,7 @@ function renderSettings() {
   const st = get();
   view().innerHTML = `
     <header class="top"><h1>Einstellungen</h1></header>
-    <section class="card"><h3>Meine Kettlebells</h3><div id="bells"></div></section>
+    <section class="card"><h3>Meine Kettlebells</h3><div id="bells"></div>${xpHtml()}</section>
     <section class="card"><h3>Trainingstage</h3><div id="days"></div>
       <div class="cal-row">
         <button class="btn ghost small" id="cal">In den Kalender eintragen</button>
@@ -1019,7 +1056,7 @@ function renderSettings() {
       <p class="muted small" id="img-status" aria-live="polite"></p>
       <button class="btn ghost small" id="img-load" hidden>Bilder für offline laden</button></section>` : ''}
     <section class="card"><h3>Mein Equipment</h3><p class="muted small">Was hast du zu Hause?</p>${gearHtml(true)}
-      <p class="muted small">Fehlen Ring, Band oder Ball, nimmt der Trainer eine Variante auf der Matte.</p></section>
+      <p class="muted small">Der Trainer nimmt nur, was du hast: Ohne Rucksack gelten die Stufen ohne Last und statt Rudern Y-T-W, ohne Bank oder Stuhl der Ausfallschritt statt der Bulgarischen Kniebeuge mit Kettlebell. Fehlen Ring, Band oder Ball, nimmt er eine Variante auf der Matte. Ohne Matte und Handtuch bekommst du einen Hinweis, was stattdessen geht.</p></section>
     <section class="card"><h3>Trainer</h3>
       ${toggle('voice', 'Sprachansagen', st.settings.voice)}
       <div class="field">Ansagen
@@ -1048,6 +1085,7 @@ function renderSettings() {
     <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
   bellEditor($('#bells'), null, 'Keine Kettlebell eingetragen. Körpergewicht, Pilates und Mobilität gehen ohne. Vor einem Kettlebell-Plan fragt die App nach deinen Kettlebells.');
   dayEditor($('#days'));
+  bindXp();
   bindModel(view(), () => { const y = scrollY; route(); scrollTo(0, y); }); // sofort neu zeichnen, Position bleibt
   if ($('#img-status')) {
     $('#img-load').onclick = () => warmModelImages();

@@ -135,21 +135,21 @@ const usedKettlebell = () => get().history.some((h) => h.programId !== 'koerperg
 
 /**
  * Empfehlung für den nächsten Plan nach dem Abschluss (eine, einfach):
- * Grundlagen → Aufbau; Aufbau → Kraft oder Kondition je nach Zielen; Kraft ↔ Kondition;
- * Körpergewicht und Pilates → noch einmal auf höheren Stufen; Körpergewicht mit Kettlebell-Erfahrung Grundlagen (bzw. der nächste Schritt);
+ * Grundlagen → Aufbau; Aufbau → Kraft oder Kondition je nach Zielen (Kondition zuerst nur bei Ziel Kondition ohne Kraft);
+ * Kraft → Kondition und umgekehrt, solange der andere Plan noch nicht abgeschlossen ist – danach der Plan zum
+ * Hauptziel noch einmal, mit den neuen Gewichten (keine endlose Schleife zwischen beiden);
+ * Körpergewicht und Pilates → noch einmal; Körpergewicht mit Kettlebell-Erfahrung Grundlagen (bzw. der nächste Schritt);
  * Mobilität → keine.
  */
 export function recommend(pid) {
   const goals = get().profile.goals;
-  const byGoal = () => {
-    const order = goals.includes('kondition') && !goals.includes('kraft') ? ['kondition', 'kraft'] : ['kraft', 'kondition'];
-    return order.find((x) => !planDone(x)) ?? order[0];
-  };
+  const order = goals.includes('kondition') && !goals.includes('kraft') ? ['kondition', 'kraft'] : ['kraft', 'kondition'];
+  const byGoal = () => order.find((x) => !planDone(x)) ?? order[0];
   switch (pid) {
     case 'grundlagen': return 'aufbau';
     case 'aufbau': return byGoal();
-    case 'kraft': return 'kondition';
-    case 'kondition': return 'kraft';
+    case 'kraft': return planDone('kondition') ? order[0] : 'kondition';
+    case 'kondition': return planDone('kraft') ? order[0] : 'kraft';
     case 'pilates': return 'pilates'; // noch einmal, auf den erreichten Stufen
     case 'koerpergewicht':
       if (!usedKettlebell()) return 'koerpergewicht';
@@ -158,14 +158,25 @@ export function recommend(pid) {
   }
 }
 
-/** Ein Satz, warum der empfohlene Plan passt. */
+/** Ein Satz, warum der empfohlene Plan passt (Wechsel zu diesem Plan). */
 export const REASON = {
   grundlagen: 'Mit der Kettlebell von Grund auf: Swing, Goblet Squat, Rudern und Get-up.',
   aufbau: 'Die Brücke zu Kraft und Kondition: Einarmiger Swing, Clean, Push Press und erste Snatches.',
-  kraft: 'Weniger Wiederholungen, mehr Spannung: Clean & Press, Front Squat und Get-up.',
+  kraft: 'Weniger Wiederholungen, mehr Spannung: Clean & Press, Front Squat, Rudern und Get-up.',
   kondition: 'Kurz und intensiv: Swing-EMOM, Tabata und Zirkel.',
+  koerpergewicht: 'Ganzkörpertraining ohne Kettlebell: Supersätze, Leitern und Tabata mit Stufen statt Gewichten.',
+  pilates: 'Ruhig auf der Matte: Körpermitte, Rücken und Haltung.',
+};
+
+/**
+ * Ein Satz, warum derselbe Plan noch einmal passt. Pilates: Die Übungen behalten Stufen und Ziele, Hundert
+ * und Unterarmstütz sind aber an die Planwochen gebunden und beginnen wieder leicht.
+ */
+export const REASON_AGAIN = {
+  kraft: 'Kondition hast du schon geschafft. Noch eine Runde Kraft mit deinen neuen Gewichten.',
+  kondition: 'Kraft hast du schon geschafft. Noch eine Runde Kondition mit deinen neuen Gewichten.',
   koerpergewicht: 'Noch eine Runde mit denselben Einheiten, jetzt auf deinen höheren Stufen.',
-  pilates: 'Noch eine Runde mit denselben Einheiten, jetzt auf deinen höheren Stufen.',
+  pilates: 'Noch eine Runde: Die Übungen behalten deine Stufen und Ziele, Hundert und Unterarmstütz steigen wieder Woche für Woche.',
 };
 
 // ---------- Bestwerte ----------

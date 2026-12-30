@@ -1,6 +1,6 @@
 // Der Trainer: führt Schritt für Schritt durch das Workout.
 import { EX, EASIER } from '../data/exercises.js';
-import { buildSteps, suggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf } from './workout.js';
+import { buildSteps, suggestions, holdSuggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf, nextLevel, equipOk, softHints } from './workout.js';
 import { visualHtml, startVisuals, firstImage } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -62,6 +62,7 @@ export function startWorkout({ program, workout, mode = {}, onExit, ref = null, 
     begun: new Date().toISOString(), // Startzeit (für „Training von 18:05 fortsetzen“)
     pain: [], // Beschwerden („Tut weh“): [{ ex, act: 'skip' | 'easier', from, alt?, level? }] in dieser Reihenfolge
     asked: new Set(), // Übungen, bei denen die Nachfrage „Letztes Mal hat es wehgetan“ schon kam
+    checkedBells: new Set(), // Kettlebells, nach denen „Gewicht passt?“ in diesem Training schon fragte
   };
   if (resume) restore(resume);
   coach.mediaMode(true); // vor unlock(): Töne und Ansagen gleich als Medienwiedergabe (Stumm-Modus)
@@ -757,7 +758,17 @@ function timedDone(s) {
   if (!fromTrack) coach.beep({ name: 'go', freq: 990, ms: 350 });
   coach.vibrate([150, 80, 150]);
   if (s.kind === 'work' && s.mode === 'time') markDone(W.i, s.reps ?? 1);
-  advance({ afterBeep: !fromTrack });
+  afterDone(s, { afterBeep: !fromTrack });
+}
+
+/** Nach einem erledigten Satz (bzw. einer EMOM-Minute): ggf. erst „Gewicht passt?“, dann weiter. */
+function afterDone(s, opts) {
+  if (!needsWeightCheck(s)) return advance(opts);
+  // Countdown anhalten, bis die Frage beantwortet ist (EMOM: die nächste Minute startet danach)
+  clearInterval(W.tick);
+  coach.stopCountdown();
+  W.track = false;
+  weightCheck(s, opts);
 }
 
 /** Countdown-Spur zu Ende (auch im Hintergrund, falls iOS das Ereignis zustellt). */
@@ -867,6 +878,7 @@ function render() {
         </div>
         ${s.rampBlock ? `<p class="pl-ramp">${rampLine(s)}</p>` : ''}
         ${variant ? `<p class="pl-ramp">Variante: ${variant.short}</p>` : ''}
+        ${s.equip ? `<p class="pl-ramp">${s.equip[0].toUpperCase()}${s.equip.slice(1)}</p>` : ''}
         ${s.note ? `<p class="pl-note">${s.note}</p>` : ''}
         ${timed ? `
           <div class="pl-row">
@@ -906,6 +918,7 @@ function techBox(ex) {
     <section class="pl-tech">
       <h3>Technik: ${ex.name}</h3>
       ${ex.hint ? `<p>Stufe ${ex.level + 1} von ${ex.levels.length}: ${ex.hint}</p>` : ''}
+      ${softHints(ex.id, ex.levels ? ex.level : null).map((t) => `<p>${t}</p>`).join('')}
       <ol>${list(ex.steps)}</ol>
       <h4>Darauf achten</h4>
       <ul>${list(ex.cues)}</ul>
@@ -998,8 +1011,7 @@ function doAct(act) {
     case 'done':
       markDone(W.i, W.done[W.i] ?? s.reps);
       coach.beep({ name: 'tap', freq: 880, ms: 100 });
-      if (needsWeightCheck(s)) weightCheck(s);
-      else advance();
+      afterDone(s);
       break;
     case 'plus':
     case 'minus': {
@@ -1017,6 +1029,7 @@ function doAct(act) {
         const sec = Math.min(s.seconds, Math.round(s.seconds - left));
         if (s.emom || sec >= 1) markDone(W.i, s.reps ?? 1, sec);
         else unmarkDone(W.i);
+        if (s.emom) { afterDone(s); break; }
       }
       advance();
       break;
@@ -1081,12 +1094,13 @@ function chooseLevel(s) {
   const dlg = document.createElement('div');
   dlg.className = 'sheet';
   dlg.innerHTML = `<div class="sheet-card"><h3>Stufe für ${ex.name}</h3>
-    <ol class="levels">${ex.levels.map((l, i) => `<li><button class="${i === cur ? 'on' : ''}" data-lv="${i}"><b>${i + 1} · ${l.name}</b></button></li>`).join('')}</ol>
+    <ol class="levels">${ex.levels.map((l, i) => { const ok = equipOk(l.needs); return `<li><button class="${i === cur ? 'on' : ''}" data-lv="${i}"${ok ? '' : ' disabled aria-disabled="true"'}><b>${i + 1} · ${l.name}</b>${ok ? '' : '<small>Equipment fehlt (Mehr › Mein Equipment)</small>'}</button></li>`; }).join('')}</ol>
     <button class="btn ghost" data-lv="">Abbrechen</button></div>`;
   document.body.appendChild(dlg);
   dlg.onclick = (e) => {
     const t = e.target.closest('[data-lv]');
     if (!t && e.target !== dlg) return;
+    if (t?.disabled) return;
     if (t && t.dataset.lv !== '') {
       const lv = Number(t.dataset.lv);
       W.levels[s.ex] = lv;
@@ -1121,7 +1135,8 @@ function easierFor(s) {
   if (EX[id].levels) {
     // Aufwärmsatz: er liegt eine Stufe tiefer, maßgeblich ist die Stufe im Haupttraining
     const lv = s.warmupSet ? (W.levels[id] ?? levelOf(id)) : stepLevel(s);
-    if (lv > 0) return { level: lv - 1, name: exAt(id, lv - 1).name };
+    const down = nextLevel(id, lv, -1); // nächstleichtere Stufe, die mit dem Equipment geht
+    if (down !== null) return { level: down, name: exAt(id, down).name };
     // erste Stufe: andere, leichtere Übung, falls es eine gibt (z. B. Pilates: Hundert → Atmung)
   }
   const alt = EASIER[id];
@@ -1141,12 +1156,12 @@ function applyPain(p) {
     if (p.level !== undefined) {
       // feste Stufe im Aufwärmen bzw. Cool-down bleibt; im Training (Pilates: Hundert, Unterarmstütz) gilt die leichtere
       if (s.fixedLevel && !s.warmupSet && s.section !== 'Training') return;
-      s.painLevel = s.warmupSet ? Math.max(0, p.level - 1) : p.level;
+      s.painLevel = s.warmupSet ? nextLevel(p.ex, p.level, -1) ?? p.level : p.level;
       if (s.mode === 'reps') s.perSide = !!exAt(p.ex, s.painLevel).unilateral;
       return;
     }
     const alt = EX[p.alt];
-    Object.assign(s, { orig: p.ex, ex: p.alt, note: undefined, ramp: undefined, rampBlock: undefined, level: null, fixedLevel: false });
+    Object.assign(s, { orig: p.ex, ex: p.alt, note: undefined, equip: undefined, ramp: undefined, rampBlock: undefined, level: null, fixedLevel: false });
     if (!s.warmupSet) s.weight = alt.load === 'none' ? 0 : exState(p.alt).weight;
     if (s.mode === 'reps') s.perSide = !!alt.unilateral;
     if (s.side && !alt.unilateral) s.side = null;
@@ -1235,20 +1250,28 @@ function askPain(t, i) {
 // ---------------- Startgewicht prüfen ----------------
 
 /**
- * Nach dem allerersten Satz einer Kettlebell-Hauptübung (noch nie im Verlauf, noch nicht geprüft):
- * „Gewicht passt? passt · zu leicht · zu schwer“. Nur bei Sätzen mit Kettlebell, mehreren Sätzen und
- * ohne Zwischenstufe.
+ * Nach der ersten Runde einer Kettlebell-Hauptübung (noch nie im Verlauf, noch nicht geprüft):
+ * „Gewicht passt? passt · zu leicht · zu schwer“. Erste Runde: Satz 1 (Sätze), die erste ganze Leiter,
+ * die erste EMOM-Minute – jeweils nur, wenn danach noch etwas folgt, und ohne Zwischenstufe.
+ * Höchstens einmal je Kettlebell und Training (W.checkedBells): Wer 16 kg beim Kreuzheben bestätigt hat,
+ * wird beim nächsten Satz mit 16 kg nicht noch einmal gefragt.
  */
 function needsWeightCheck(s) {
-  if (s.kind !== 'work' || s.section !== 'Training' || s.mode !== 'reps' || s.warmupSet || s.orig || s.bw || s.ramp || s.rampBlock) return false;
-  if (s.setNo !== 1 || s.setTotal < 2 || (s.blk ?? W.blocks[s.bi])?.type !== 'sets') return false;
+  if (s.kind !== 'work' || s.section !== 'Training' || s.warmupSet || s.orig || s.bw || s.ramp || s.rampBlock) return false;
+  const type = (s.blk ?? W.blocks[s.bi])?.type;
+  const first = type === 'sets' ? s.mode === 'reps' && s.setNo === 1 && s.setTotal >= 2
+    : type === 'ladder' ? s.ladder === 1 && s.rung === s.rungs.length - 1 && s.ladders >= 2
+    : type === 'emom' ? !!s.emom && s.setNo === 1 && s.setTotal >= 2 : false;
+  if (!first) return false;
   const ex = EX[s.ex];
-  if (ex.load === 'none' || ex.levels || !stepWeight(s) || exState(s.ex).checked) return false;
+  const w = stepWeight(s);
+  if (ex.load === 'none' || ex.levels || !w || exState(s.ex).checked || W.checkedBells.has(w)) return false;
   return !get().history.some((h) => h.entries.some((en) => en.ex === s.ex && en.sets?.length));
 }
 
-function weightCheck(s) {
+function weightCheck(s, opts) {
   const w = stepWeight(s);
+  W.checkedBells.add(w);
   const up = nextBell(w, 1);
   const down = nextBell(w, -1);
   coach.say('Passt das Gewicht?', { interrupt: true });
@@ -1259,7 +1282,7 @@ function weightCheck(s) {
       <button data-q="up" ${up ? '' : 'disabled aria-disabled="true"'}>zu leicht</button>
       <button data-q="down" ${down ? '' : 'disabled aria-disabled="true"'}>zu schwer</button>
     </div>
-    <p class="muted small">Gilt für die restlichen Sätze und künftig. ${up ? '' : 'Eine schwerere Kettlebell hast du nicht eingetragen. '}${down ? '' : 'Eine leichtere Kettlebell hast du nicht eingetragen.'}</p>`, (q) => {
+    <p class="muted small">Gilt für ${s.emom ? 'die restlichen Minuten' : s.ladder ? 'die restlichen Leitern' : 'die restlichen Sätze'} und künftig. ${up ? '' : 'Eine schwerere Kettlebell hast du nicht eingetragen. '}${down ? '' : 'Eine leichtere Kettlebell hast du nicht eingetragen.'}</p>`, (q) => {
     const nw = q === 'up' ? up : q === 'down' ? down : null;
     update(() => {
       const st = exState(s.ex);
@@ -1271,7 +1294,7 @@ function weightCheck(s) {
       W.lastWeight = null;
       coach.say(`Okay, ab jetzt ${coach.weightPhrase(nw)}.`, { interrupt: true });
     }
-    advance();
+    advance(opts);
   }, { pause: false });
 }
 
@@ -1287,7 +1310,8 @@ function collectResults() {
   const planned = new Map();
   const keyOf = (s) => `${s.bi}|${s.ex}|${s.ramp ? 'h' : ''}`;
   W.steps.forEach((s) => {
-    if (s.kind === 'work' && !s.warmupSet && (s.mode === 'reps' || s.emom)) planned.set(keyOf(s), (planned.get(keyOf(s)) ?? 0) + 1);
+    // geplante Sätze; Tragen und Halten mit Steigerung (hold): geplante Runden je Seite
+    if (s.kind === 'work' && !s.warmupSet && (s.mode === 'reps' || s.emom || s.hold)) planned.set(keyOf(s), (planned.get(keyOf(s)) ?? 0) + 1);
   });
   W.steps.forEach((s, idx) => {
     // Aufwärmsatz zählt nicht für Verlauf, Volumen und Steigerung
@@ -1309,6 +1333,11 @@ function collectResults() {
       r.perSide = m.ps;
     }
     if (s.mode === 'time') r.seconds += m.sec ?? s.seconds;
+    if (s.hold) {
+      // Tragen und Halten: gelaufene Runden und davon mit voller Zeit (holdSuggestions in workout.js)
+      r.holdDone = (r.holdDone ?? 0) + 1;
+      if ((m.sec ?? s.seconds) >= s.seconds) r.full = (r.full ?? 0) + 1;
+    }
   });
   return [...byBlock.values()];
 }
@@ -1430,7 +1459,10 @@ function finish(early = false) {
     // „tut weh“: keine Steigerung, kein Fehlversuch – diese Übungen fallen aus den Vorschlägen
     const res = uniq.filter((r) => ratings[r.ex] !== 'weh').map((r) => ({ ...r, rating: ratings[r.ex], incomplete: r.done.length < r.planned }));
     // Keine erbrachte Leistung: keine Vorschläge (weder Steigerung noch Rückschritt)
-    let sg = counts ? suggestions(res) : [];
+    // Tragen und Halten: Steigerung über die Zeit, ohne Bewertung (Treffer = volle Zeit gehalten)
+    const holds = results.filter((r) => r.block.type === 'timed' && isMain(r) && !r.sub && !pained.has(r.ex))
+      .map((r) => ({ block: r.block, weight: r.weight, done: r.holdDone ?? 0, full: r.full ?? 0, planned: r.planned }));
+    let sg = counts ? [...suggestions(res), ...holdSuggestions(holds)] : [];
     let note = '';
     if (deload) {
       // Entlastungswoche: Ziele bleiben, wie sie sind – kein Fortschritt, kein Rückschritt
@@ -1549,10 +1581,12 @@ function saveSession(results, rateable, ratings, sg, duration, early, painAll = 
       const s = exState(x.ex);
       if (!x.bw) s.weight = x.next.weight; // Block ohne Kettlebell: Kettlebell-Gewicht nicht anfassen
       s[x.field] = x.next.value;
-      if (x.next.level !== undefined) s.level = x.next.level;
+      // Stufe nur bei einem Wechsel speichern: Ohne Rucksack bleibt die gespeicherte Rucksack-Stufe erhalten
+      // (levelOf in workout.js nimmt dann die Stufe ohne), bis eine Steigerung bzw. ein Rückschritt kommt
+      if (x.next.level !== undefined && x.next.level !== x.cur.level) s.level = x.next.level;
       if (x.ramp) s.ramp = { ...x.ramp }; // Zwischenstufe beginnt oder rückt vor
       else if (x.ramp === null) delete s.ramp; // geschafft (alle Sätze schwer) oder keine
-      s.fails = x.fails;
+      s[x.failField ?? 'fails'] = x.fails; // Tragen und Halten: eigene Fehlversuche (holdFails)
     });
     if (counts) programProgress(W.program.id).done += 1;
   });
