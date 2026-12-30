@@ -152,8 +152,10 @@ Die Datenschutzerklärung für Nutzerinnen und Nutzer steht in [`datenschutz.htm
 - **Trigger `pull_request_target`:** läuft auch für PRs aus Forks. Workflow und Prüfskript kommen dabei immer
   aus der Basis (`main`), nie aus dem PR. Der Code des PRs wird **nie ausgecheckt oder ausgeführt**: Der
   Head-Commit wird nur per `git fetch` als Git-Objekt geholt und vom Skript per `git diff`/`git show` gelesen.
-- **Minimale Rechte:** `permissions: contents: read`, keine Secrets, keine Zugangsdaten im Arbeitsverzeichnis
-  (`persist-credentials: false`), keine Fremd-Actions außer `actions/checkout`, gepinnt per Commit-SHA.
+- **Minimale Rechte:** `permissions: contents: read`, keine Secrets, keine Zugangsdaten im Arbeitsverzeichnis,
+  **keine Actions** (auch nicht `actions/checkout`): Basis und Head holt der Workflow selbst mit `git fetch`
+  aus dem öffentlichen Repo, ausgeführt wird nur `node` aus dem Runner. So greift auch eine strenge
+  Actions-Richtlinie („nur eigene Actions“) nicht ein.
   Werte aus dem PR (Branch-Name) gehen nur über Umgebungsvariablen in das Skript, nie direkt in den Befehl.
 - **Modus:** Head-Branch `codex/…` oder PR aus einem Fork → Bild-Modus (streng, nur Bilder und ihre Einträge).
   Andere Branches im eigenen Repo (`claude/…`) → Code-Modus (`--code`): nur die harten Regeln (GitHub
