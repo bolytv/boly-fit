@@ -1,6 +1,6 @@
 // Der Trainer: führt Schritt für Schritt durch das Workout.
 import { EX, EASIER } from '../data/exercises.js';
-import { buildSteps, suggestions, holdSuggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf, nextLevel, equipOk, softHints } from './workout.js';
+import { sideText, buildSteps, suggestions, holdSuggestions, PROGRESSIVE, exAt, atTop, variantFor, targetFor, levelOf, nextLevel, equipOk, softHints } from './workout.js';
 import { visualHtml, startVisuals, firstImage } from './figure.js';
 import * as coach from './coach.js';
 import { ICON } from './icons.js';
@@ -273,6 +273,71 @@ function howTxt(s) {
   return how ? `${nm(s)}: ${how}` : '';
 }
 
+/** Was die Seite konkret heißt: „Das linke Knie liegt am Boden …“ (left in data/exercises.js), sonst ''. */
+function sideLine(s, side = s.side) {
+  return sideText(X(s), side);
+}
+
+/** „Wir starten links. Das linke Knie liegt am Boden …“ */
+function startLeftTxt(s) {
+  return [vary('startLeft', ['Wir starten links.', 'Links zuerst.', 'Erst links.']), sideLine(s, 'links')].filter(Boolean).join(' ');
+}
+
+/** Richtung einer Kreisbewegung (turns in data/exercises.js), z. B. „Linksherum“; sonst ''. */
+function turnName(s, dir = s.dir) {
+  return dir === undefined ? '' : X(s).turns?.[dir]?.name ?? '';
+}
+
+/** Dauer einer Zeitübung für die Ansage: „Dreißig Sekunden pro Seite.“ bzw. „Fünfzehn Sekunden linksherum, dann rechtsherum.“ */
+function timedPlan(s, ps) {
+  const dur = duration(s.seconds);
+  if (s.dir === undefined) return s.setTotal > 1 ? `${cap(num(s.setTotal, { fem: true }))} Runden, je ${dur}${ps}.` : `${cap(dur)}${ps}.`;
+  return `${cap(dur)} ${turnTxt(s, 0)} Dann ${turnName(s, 1).toLowerCase()}.`;
+}
+
+/** „linksherum, zuerst am linken Ohr vorbei.“ (Richtung mit kurzer Erklärung aus turns) */
+function turnTxt(s, dir = s.dir) {
+  const how = X(s).turns?.[dir]?.how ?? '';
+  return `${turnName(s, dir).toLowerCase()}${how ? `, ${how[0].toLowerCase()}${how.slice(1)}` : '.'}`;
+}
+
+// Gesprochene Wörter je Sekunde (Schätzung für die Erklärung in der Pause, eher vorsichtig)
+const WORDS_PER_SEC = 2.3;
+const words = (t) => (t ? t.split(/\s+/).filter(Boolean).length : 0);
+
+/**
+ * Technik der nächsten Übung in der Pause davor erklären (Haupttraining): die Schritte aus „So geht's“,
+ * bei einseitigen Übungen dazu, womit man links beginnt. Einmal je Übung und Training, nur wenn
+ * Technik-Tipps an sind (Einstellung „Ansagen“, siehe tipsFor). Passt die ganze Erklärung nicht in die
+ * Pause (budget in Sekunden, die letzten Sekunden bleiben frei), werden hintere Schritte weggelassen;
+ * passen nicht mindestens drei Schritte (bzw. alle, wenn es weniger sind), entfällt sie.
+ */
+function techTxt(list, budget) {
+  const done = (W.explained ??= new Set());
+  const out = [];
+  let left = budget * WORDS_PER_SEC;
+  const many = list.length > 1;
+  for (const x of list) {
+    if (done.has(x.ex) || !tipsFor(x.ex)) continue;
+    const ex = X(x);
+    const head = many ? `So geht ${nm(x)}:` : vary('techHead', ["So geht's:", 'Kurz zur Technik:', 'Zur Technik:']);
+    const side = ex.unilateral && ex.left ? `Beginne links: ${sideText(ex, 'links')}` : '';
+    const steps = [...(ex.steps || [])];
+    let txt = '';
+    while (steps.length >= Math.min(3, ex.steps.length)) {
+      txt = [head, ...steps, steps.length === ex.steps.length ? side : ''].filter(Boolean).join(' ');
+      if (words(txt) <= left) break;
+      steps.pop();
+      txt = '';
+    }
+    if (!txt) continue;
+    done.add(x.ex);
+    left -= words(txt);
+    out.push(txt);
+  }
+  return out.join(' ');
+}
+
 /** Fortschritt im Hauptteil (0…1), für die Halbzeit-Ansage. */
 function trainingProgress() {
   const tr = W.steps.filter((x) => x.kind === 'work' && x.section === 'Training');
@@ -324,7 +389,7 @@ function restTxt(s) {
     return `${done} ${cap(dur)} Pause.${next.setNo === next.setTotal ? ' Dann die letzte Runde.' : ''}`;
   }
   if (sameEx && prev.side === 'links' && next.side === 'rechts') {
-    return vary('restSide', [`Kurz absetzen. ${cap(dur)}, dann die andere Seite.`, `Kurze Pause, ${dur}. Danach rechts.`, `Absetzen, Hand ausschütteln. ${cap(dur)}, dann rechts.`]);
+    return [vary('restSide', [`Kurz absetzen. ${cap(dur)}, dann die andere Seite.`, `Kurze Pause, ${dur}. Danach rechts.`, `Absetzen, Hand ausschütteln. ${cap(dur)}, dann rechts.`]), sideLine(next)].filter(Boolean).join(' ');
   }
   if (prev.ladder && sameBlock) {
     if (next.ladder === prev.ladder) return vary('restRung', [`Kurz Pause, ${dur}.`, `${cap(dur)} Pause.`, `Durchatmen, ${dur}.`]);
@@ -348,6 +413,10 @@ function restTxt(s) {
   if (half) parts.push(half);
   else if (prev.section === 'Training' && (EX[prev.ex].load !== 'none' || EX[prev.ex].levels) && Math.random() < 0.65) parts.push(vary('praise', PRAISE));
   parts.push(vary('restEx', [`Kurz durchschnaufen, ${dur}.`, `${cap(dur)} Pause.`, `Pause, ${dur}.`, `Erst mal ${dur} Pause.`]));
+  // Haupttraining: in der Pause vor einer neuen Übung die Technik erklären (techTxt); Zeit dafür ist die Pause
+  // ohne die bisherige Ansage und ohne die letzten 12 Sekunden (Zehn-Sekunden-Hinweis, in Position gehen)
+  const budget = () => s.seconds - 12 - words(parts.join(' ')) / WORDS_PER_SEC - 3;
+  const firstsOf = (bi) => [...new Map(W.steps.filter((x) => x.kind === 'work' && x.bi === bi).map((x) => [x.ex, x])).values()];
   // Aufwärmen bzw. Cool-down nach einer Pause: die Erklärung kommt hier (sonst im Übergang, siehe prepTxt)
   const how = next.section !== 'Training' && !W.steps[W.i + 1]?.prep ? howTxt(next) : '';
   if (how) parts.push(vary('nextHow', ['Danach', 'Dann', 'Als Nächstes']) + ` ${how}`);
@@ -356,14 +425,20 @@ function restTxt(s) {
     const blk = W.steps.filter((x) => x.bi === next.bi);
     const exs = [...new Set(blk.map((x) => plural(x)))];
     parts.push(`Als Nächstes: ${next.interval.replace(/\s*\d+$/, '')}, ${exs.join(' und ')} im Wechsel.`);
-    // im Intervall selbst ist keine Zeit für Tipps: sie kommen hier in der Pause davor
-    const firsts = [...new Map(blk.filter((x) => x.kind === 'work').map((x) => [x.ex, x])).values()];
+    // im Intervall selbst ist keine Zeit für Tipps: Technik bzw. Tipps kommen hier in der Pause davor
+    const firsts = firstsOf(next.bi);
+    const tech = techTxt(firsts, budget());
+    if (tech) parts.push(tech);
     firsts.forEach((x) => parts.push(tipTxt(x)));
   } else if (next.flow) parts.push('Als Nächstes: der Zirkel.');
   else if (next.pair) {
     const pair = W.steps.filter((x) => x.bi === next.bi && x.setNo === 1).map((x) => nm(x));
     parts.push(`Als Nächstes: ${next.pair.replace(/\s*\d+$/, '')}, ${pair.join(' und ')} im Wechsel.`);
-  } else parts.push(vary('next', [`Als Nächstes: ${nm(next)}.`, `Danach: ${nm(next)}.`, `Gleich: ${nm(next)}.`]));
+    parts.push(techTxt(firstsOf(next.bi), budget()));
+  } else {
+    parts.push(vary('next', [`Als Nächstes: ${nm(next)}.`, `Danach: ${nm(next)}.`, `Gleich: ${nm(next)}.`]));
+    if (next.section === 'Training') parts.push(techTxt([next], budget()));
+  }
   return parts.filter(Boolean).join(' ');
 }
 
@@ -572,23 +647,25 @@ function timedTxt(s, prev) {
   const name = nm(s);
   const sameBlock = prev && prev.bi === s.bi && prev.ex === s.ex;
   if (sameBlock && prev.side === 'links' && s.side === 'rechts' && prev.setNo === s.setNo) {
-    return vary('sideSwitch', ['Und jetzt die andere Seite.', 'Seitenwechsel.', 'Andere Seite.', 'Jetzt rechts.']);
+    return [vary('sideSwitch', ['Und jetzt die andere Seite.', 'Seitenwechsel.', 'Andere Seite.', 'Jetzt rechts.']), sideLine(s)].filter(Boolean).join(' ');
   }
+  if (sameBlock && s.dir === 1 && prev.dir === 0 && prev.setNo === s.setNo) return `Und jetzt ${turnTxt(s)}`;
   const dur = duration(s.seconds);
   const ps = s.side ? ' pro Seite' : '';
   if (sameBlock && s.setNo > 1) {
     // jede Runde nennt die Dauer
-    const side = s.side ? ' Wieder links.' : '';
+    const side = s.side ? ` Wieder links.${sideLine(s, 'links') ? ` ${sideLine(s, 'links')}` : ''}` : '';
     const r = num(s.setNo, { fem: true });
     return s.setNo === s.setTotal
       ? `${vary('lastTimed', [`Letzte Runde, ${dur}${ps}.`, `Und die letzte Runde. ${cap(dur)}${ps}.`, `Noch eine Runde, die letzte. ${cap(dur)}${ps}.`])}${side}`
       : `${vary('timedRound', [`Runde ${r}, ${dur}${ps}.`, `Weiter mit Runde ${r}. ${cap(dur)}${ps}.`])}${side}`;
   }
   const parts = [];
-  if (s.setTotal > 1) parts.push(`${name}. ${cap(num(s.setTotal, { fem: true }))} Runden, je ${dur}${ps}.`);
+  if (s.dir !== undefined) parts.push(`${!prev && s.section === 'Training' ? `Wir starten mit ${name}.` : `${name}.`} ${timedPlan(s, ps)}`);
+  else if (s.setTotal > 1) parts.push(`${name}. ${cap(num(s.setTotal, { fem: true }))} Runden, je ${dur}${ps}.`);
   else if (!prev) parts.push(s.section === 'Training' ? `Wir starten mit ${name}, ${dur}${ps}.` : `${name}, ${dur}${ps}.`);
   else parts.push(vary('timed', [`${name}, ${dur}${ps}.`, `Weiter mit ${name}. ${cap(dur)}${ps}.`, `Jetzt ${name}, ${dur}${ps}.`]));
-  if (s.side) parts.push(vary('startLeft', ['Wir starten links.', 'Links zuerst.', 'Erst links.']));
+  if (s.side) parts.push(startLeftTxt(s));
   const w = weightTxt(s, s.section === 'Training' && !s.light);
   if (w) parts.push(`${cap(w)}.`);
   if (s.section === 'Training') parts.push(tipTxt(s));
@@ -602,16 +679,19 @@ function prepTxt() {
   const prev = prevWorkStep(W.i - 1);
   if (prev && prev.bi === next.bi && prev.ex === next.ex && next.side) {
     const side = next.side === 'rechts' ? 'rechte' : 'linke';
+    // mit Seitenangabe kurz halten, damit alles in den Übergang (10 s) passt
+    if (sideLine(next)) return `${vary('prepSideShort', ['Seitenwechsel.', `${cap(side)} Seite.`])} ${sideLine(next)}`;
     return vary('prepSide', [`Seitenwechsel. Geh in Position für die ${side} Seite.`, `Jetzt die ${side} Seite. Richte dich kurz ein.`, 'Und die andere Seite. Geh in Position.']);
   }
+  // Richtungswechsel (Halo & Co.): kurz, der Übergang dauert nur 5 Sekunden
+  if (prev && prev.bi === next.bi && prev.ex === next.ex && next.dir === 1) return vary('prepTurn', [`Richtungswechsel. Jetzt ${turnTxt(next)}`, `Und andersrum, ${turnTxt(next)}`]);
   const name = nm(next);
   const ps = next.side ? ' pro Seite' : '';
   const how = next.section !== 'Training' ? howTxt(next) : '';
   if (how) {
     // Aufwärmen und Cool-down: erklären, was zu tun ist (immer), dann Dauer und Seite
-    const parts = [prev ? vary('prepHow', ['', 'Als Nächstes ', 'Jetzt ']) + how : how,
-      next.setTotal > 1 ? `${cap(num(next.setTotal, { fem: true }))} Runden, je ${duration(next.seconds)}${ps}.` : `${cap(duration(next.seconds))}${ps}.`];
-    if (next.side) parts.push(vary('startLeft', ['Wir starten links.', 'Links zuerst.', 'Erst links.']));
+    const parts = [prev ? vary('prepHow', ['', 'Als Nächstes ', 'Jetzt ']) + how : how, timedPlan(next, ps)];
+    if (next.side) parts.push(startLeftTxt(next));
     const w = weightTxt(next, false);
     if (w) parts.push(`${cap(w)}.`);
     return parts.join(' ');
@@ -620,8 +700,8 @@ function prepTxt() {
   const parts = [!prev
     ? `Wir starten mit ${name}. Geh in Position.`
     : vary('prep', [`Als Nächstes ${name}. Geh in Position.`, `Gleich kommt ${name}. Mach dich bereit.`, `Weiter mit ${name}. Geh schon mal in Position.`, `Jetzt ${name}. Such dir deine Position.`])];
-  parts.push(next.setTotal > 1 ? `${cap(num(next.setTotal, { fem: true }))} Runden, je ${duration(next.seconds)}${ps}.` : `${cap(duration(next.seconds))}${ps}.`);
-  if (next.side) parts.push(vary('startLeft', ['Wir starten links.', 'Links zuerst.', 'Erst links.']));
+  parts.push(timedPlan(next, ps));
+  if (next.side) parts.push(startLeftTxt(next));
   const w = weightTxt(next, next.section === 'Training' && !next.light);
   if (w) parts.push(`${cap(w)}.`);
   if (next.section === 'Training') parts.push(tipTxt(next));
@@ -660,7 +740,7 @@ function announce(s) {
 /** Zwischenrufe während Countdowns: Halbzeit und zehn Sekunden vor Schluss. */
 function cueDuringCountdown(s, left) {
   const turn = /Richtung/.test(s.note || '');
-  if (s.kind === 'work' && s.mode === 'time' && !s.emom && !s.interval && s.seconds >= 40 && s.section !== 'Cool-down' && (turn || !s.side) && !W.halfDone && left <= s.seconds / 2) {
+  if (s.kind === 'work' && s.mode === 'time' && s.dir === undefined && !s.emom && !s.interval && s.seconds >= 40 && s.section !== 'Cool-down' && (turn || !s.side) && !W.halfDone && left <= s.seconds / 2) {
     W.halfDone = true;
     if (turn) coach.say(vary('halfTurn', ['Halbzeit. Jetzt andersrum.', 'Halbzeit, Richtung wechseln.']));
     else coach.say(vary('halfTime', ['Halbzeit.', 'Halbzeit, weiter so.', 'Die Hälfte ist geschafft.']), { ifIdle: true });
@@ -725,7 +805,7 @@ function liveTxt(s) {
   else {
     const meta = s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo} von ${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '');
     const what = s.mode === 'time' ? `${s.seconds} Sekunden` : `${s.reps} Wiederholungen${s.perSide ? ' pro Seite' : ''}`;
-    t = `${meta ? `${meta}: ` : ''}${X(s).name}, ${what}${s.side ? `, ${s.side === 'links' ? 'linke' : 'rechte'} Seite` : ''}`;
+    t = `${meta ? `${meta}: ` : ''}${X(s).name}, ${what}${s.side ? `, ${s.side === 'links' ? 'linke' : 'rechte'} Seite` : ''}${turnName(s) ? `, ${turnName(s).toLowerCase()}` : ''}`;
   }
   el.textContent = t;
 }
@@ -802,6 +882,12 @@ function progressPct() {
   return Math.round((W.i / W.steps.length) * 100);
 }
 
+/** Bildschirmtext zur Seite bzw. Richtung: „Das linke Knie liegt am Boden …“ (feste App-Texte). */
+function sideNote(s) {
+  const t = s.dir !== undefined ? X(s).turns?.[s.dir]?.how : sideLine(s);
+  return t ? `<p class="pl-note pl-side">${t}</p>` : '';
+}
+
 function render() {
   const s = W.steps[W.i];
   const root = $('#player .pl-inner');
@@ -824,10 +910,11 @@ function render() {
       <div class="pl-work pl-prep">
         <p class="pl-kicker">Gleich · Geh in Position</p>
         ${ringHtml(visualHtml(ex, { size: 'lg' }))}
-        <div class="pl-meta">${nx.side ? `<b>${nx.side === 'links' ? 'Linke' : 'Rechte'} Seite</b> · ` : ''}${nx.seconds} s</div>
+        <div class="pl-meta">${nx.side ? `<b>${nx.side === 'links' ? 'Linke' : 'Rechte'} Seite</b> · ` : ''}${turnName(nx) ? `<b>${turnName(nx)}</b> · ` : ''}${nx.seconds} s</div>
         <h2 class="pl-ex">${ex.name}</h2>
         <div class="pl-num"><span class="big" id="pl-count">${fmtSec(s.seconds)}</span></div>
-        ${how ? `<p class="pl-note">${how}</p>` : ''}
+        ${how && !s.turn ? `<p class="pl-note">${how}</p>` : ''}
+        ${sideNote(nx)}
         <div class="pl-row">
           <button class="btn ghost" data-act="pause">${W.paused ? 'Fortsetzen' : 'Anhalten'}</button>
           <button class="btn" data-act="next">Überspringen ›</button>
@@ -867,7 +954,7 @@ function render() {
       <div class="pl-work${timed ? '' : ' pl-reps'}">
         <div class="pl-stage">
         ${ringHtml(visualHtml(ex, { size: 'lg' }), timed ? 1 : (s.setNo ?? 1) / (s.setTotal || 1))}
-        <div class="pl-meta">${s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo}/${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '')}${s.side ? ` · <b>${s.side === 'links' ? 'Linke' : 'Rechte'} Seite</b>` : ''}</div>
+        <div class="pl-meta">${s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo}/${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '')}${s.side ? ` · <b>${s.side === 'links' ? 'Linke' : 'Rechte'} Seite</b>` : ''}${turnName(s) ? ` · <b>${turnName(s)}</b>` : ''}</div>
         <h2 class="pl-ex">${ex.name}</h2>
         <div class="pl-num">${timed
           ? `<span class="big" id="pl-count">${fmtSec(s.seconds)}</span>`
@@ -880,6 +967,7 @@ function render() {
         ${variant ? `<p class="pl-ramp">Variante: ${variant.short}</p>` : ''}
         ${s.equip ? `<p class="pl-ramp">${s.equip[0].toUpperCase()}${s.equip.slice(1)}</p>` : ''}
         ${s.note ? `<p class="pl-note">${s.note}</p>` : ''}
+        ${sideNote(s)}
         ${timed ? `
           <div class="pl-row">
             <button class="btn ghost" data-act="pause">${W.paused ? 'Fortsetzen' : 'Anhalten'}</button>

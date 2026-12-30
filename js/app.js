@@ -2,7 +2,7 @@ import { EXERCISES, EX, CATEGORIES, PACK_HINT, GEAR, EQUIP, MUSCLES, MUSCLE } fr
 import { PROGRAMS, PROGRAM, WARMUP, COOLDOWN, WARMUP_BW, COOLDOWN_BW } from '../data/programs.js';
 import { visualHtml, filmstripHtml, startVisuals, warmModelImages, womanReady, onImageStatus, imageStatus } from './figure.js';
 import { get, update, save, exState, bells, hasBells, programProgress, resetAll, loadLive, clearLive } from './store.js';
-import { estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek, equipNote, blockLevelOf, secondsFor, equipOk, altFor, levelNote,
+import { sideText, estimateMinutes, estimateParts, targetFor, weightFor, warmupSet, exAt, levelOf, fitWorkout, forWeek, planWeek, equipNote, blockLevelOf, secondsFor, equipOk, altFor, levelNote,
   adjustWorkout, droppedInShort, rampFor, atTop, variantFor, focusOf } from './workout.js';
 import { weekGoal, deloadOffer, deloadActive, deloadDaysLeft, acceptDeload, declineDeload, endDeload } from './cycle.js';
 import { planSummary, recommend, REASON, REASON_AGAIN, exerciseSeries, bests, trained } from './stats.js';
@@ -175,6 +175,14 @@ const EXTRA = {
   cooldown: { title: 'Cool-down', list: COOLDOWN },
 };
 
+/** Zeitübung in zwei Richtungen (turns): „15 s linksherum · 15 s rechtsherum“, sonst ''. */
+function turnsSub(b) {
+  const t = b.turns && EX[b.ex].turns;
+  if (t?.length !== 2) return '';
+  const half = Math.ceil(secondsFor(b) / 2);
+  return t.map((x) => `${half} s ${x.name.toLowerCase()}`).join(' · ');
+}
+
 function extraBlock(b, workout) {
   const { title } = EXTRA[b.type];
   const base = b.list ?? EXTRA[b.type].list; // eigener Ablauf, z. B. im Körpergewicht-Plan
@@ -187,7 +195,7 @@ function extraBlock(b, workout) {
     const what = e.levels ? (x.level < levelOf(x.ex) ? 'eine Stufe leichter' : stufe(e.level)) : x.weight ? kg(x.weight) : 'ohne Kettlebell';
     const sub = x.type === 'warmset'
       ? `Aufwärmsatz · ${x.reps} Wdh.${e.unilateral ? ' je Seite' : ''} · ${what}`
-      : `${x.seconds} s${x.sides ? ' je Seite' : ''}`;
+      : turnsSub(x) || `${x.seconds} s${x.sides ? ' je Seite' : ''}`;
     return `<li><a href="#/uebung/${x.ex}" class="thumb">${visualHtml(e, { size: 'xs' })}</a>
       <div><b>${e.name}</b><br><small>${sub}</small></div></li>`;
   }).join('');
@@ -239,7 +247,7 @@ function blockSummary(b) {
   if (b.type === 'sets') return { title: ex.name, sub: `${b.sets} × ${targetFor(b)} Wdh.${side}${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
   if (b.type === 'ladder') return { title: ex.name, sub: `${targetFor(b) - (b.less ?? 0)} Leitern (${b.rungs.join('-')})${side}${wSub}`, load, hint: `Ziel ${b.ladders[0]}–${b.ladders[1]} Leitern${shortTxt(b, 'Leiter')}${vTxt}`, ex: b.ex };
   if (b.type === 'emom') return { title: `${ex.name} – EMOM`, sub: `${b.minutes} min, jede Minute ${targetFor(b)} Wdh.${wSub}`, load, hint: `Ziel ${b.reps[0]}–${b.reps[1]}${vTxt}`, ex: b.ex };
-  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${secondsFor(b)} s${b.sides ? ' pro Seite' : ''}${wSub}`, load,
+  if (b.type === 'timed') return { title: ex.name, sub: `${b.rounds > 1 ? b.rounds + ' × ' : ''}${turnsSub(b) || `${secondsFor(b)} s`}${b.sides ? ' pro Seite' : ''}${wSub}`, load,
     hint: b.range ? `Ziel ${b.range[0]}–${b.range[1]} s` : '', ex: b.ex };
   return { title: b.type, sub: '' };
 }
@@ -797,7 +805,9 @@ function renderExercise(id) {
       ${e.levels.some((l) => /Rucksack/.test(l.name + l.hint)) ? `<p class="muted small">${PACK_HINT}</p>` : ''}</section>` : ''}
     ${e.load !== 'none' ? `<section class="card row-between"><div><small class="muted">Dein Gewicht</small><br><b>${s.weight ? kg(s.weight) : 'ohne Kettlebell'}</b>${s.reps ? ` · Ziel ${s.reps} Wdh.` : ''}</div>
       <div class="chips">${e.bodyweightStart ? `<button class="chip ${s.weight === 0 ? 'on' : ''}" data-w="0">ohne</button>` : ''}${bells().map((b) => `<button class="chip ${b === s.weight ? 'on' : ''}" data-w="${b}">${b}</button>`).join('')}${hasBells() ? '' : '<a class="chip" href="#/einstellungen">Kettlebells eintragen</a>'}</div></section>` : ''}
-    <section class="card"><h3>So geht's</h3><ol>${cur.steps.map((x) => `<li>${x}</li>`).join('')}</ol></section>
+    <section class="card"><h3>So geht's</h3><ol>${cur.steps.map((x) => `<li>${x}</li>`).join('')}</ol>
+      ${cur.unilateral && cur.left ? `<p class="muted small"><b>Linke Seite:</b> ${sideText(cur, 'links')}<br><b>Rechte Seite:</b> ${sideText(cur, 'rechts')}</p>` : ''}
+      ${cur.turns ? `<p class="muted small">${cur.turns.map((t) => `<b>${t.name}:</b> ${t.how}`).join('<br>')}</p>` : ''}</section>
     <section class="card"><h3>Trainer-Hinweise</h3><ul class="cues">${cur.cues.map((x) => `<li>${x}</li>`).join('')}</ul>
       <button class="btn ghost small" id="speak">Vorlesen</button></section>
     <section class="card warn"><h3>Typische Fehler</h3><ul>${cur.mistakes.map((x) => `<li>${x}</li>`).join('')}</ul></section>

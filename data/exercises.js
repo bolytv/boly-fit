@@ -22,6 +22,12 @@
 //        ({ ex, reps? }, siehe forWeek in js/workout.js) und zeigt „ohne …“ an.
 // overFace: Kettlebell über Gesicht oder Kopf im Liegen (z. B. Bodendrücken) – Einsteiger starten mit der leichtesten.
 // lightOnly: nie schwerer als die leichteste Kettlebell (z. B. Dead Bug: Gegengewicht über dem Gesicht).
+// left: was „linke Seite“ bei einer einseitigen Übung heißt, konkret mit Hand, Arm, Bein oder Lage
+//        (z. B. „Das linke Knie liegt am Boden …“). Für rechts spiegelt sideText in js/workout.js links ↔ rechts.
+//        Der Trainer sagt und zeigt das bei jedem Seitenwechsel und in der Erklärung vor der Übung.
+//        Deshalb in left nie „rechter Winkel“ o. Ä. schreiben (würde mitgespiegelt). Stufen können eigenes left haben.
+// turns: zwei Richtungen einer Kreisbewegung (Halo, Around the World, Armkreisen), je { name, how }.
+//        Ein Block mit turns: true teilt die Zeit: erst turns[0], 5 s Wechsel, dann turns[1] (siehe js/workout.js).
 // cues: kurze Technik-Tipps für Ansagen und Übungsseite (je höchstens etwa 15 Wörter).
 // how: gesprochene Erklärung im Aufwärmen bzw. Cool-down (nach dem Namen, höchstens etwa 20 Wörter),
 //        siehe howTxt in js/player.js; ein Eintrag im Plan kann sie mit eigenem how ersetzen.
@@ -64,6 +70,8 @@ const BULGARIAN_STEPS = [
   'Über die ganze vordere Fußsohle hochdrücken. Erst alle Wiederholungen auf einer Seite, dann wechseln.',
 ];
 
+const BULGARIAN_LEFT = 'Der linke Fuß steht vorne und arbeitet, der rechte liegt hinten an der Wand.';
+
 // Einarmiges Rudern mit Rucksack (Stufen von backpack-row): Schrittstand mit Abstützen statt beidhändig
 const ROW_ONE_ARM_STEPS = [
   'Rucksack beladen und die Gurte straff ziehen, damit er beim Ziehen nicht schwingt.',
@@ -72,6 +80,11 @@ const ROW_ONE_ARM_STEPS = [
   'Den Ellbogen nah am Körper zur Hüfte ziehen, oben das Schulterblatt nach hinten führen.',
   'Kontrolliert ablassen. Erst alle Wiederholungen auf einer Seite, dann wechseln.',
 ];
+
+const ROW_ONE_ARM_LEFT = 'Der Rucksack ist in der linken Hand. Der rechte Fuß steht vorne, die rechte Hand stützt auf dem rechten Knie.';
+
+// Einbeiniges Beckenheben (Stufen von bridge): links = das linke Bein drückt
+const BRIDGE_ONE_LEG_LEFT = 'Der linke Fuß bleibt am Boden und drückt, das rechte Bein zeigt gestreckt nach oben.';
 
 // Superman (Stufen von back-extension): Arme und Beine heben statt nur die Brust
 const SUPERMAN_STEPS = [
@@ -223,6 +236,7 @@ export const EXERCISES = [
     cat: 'ballistisch',
     load: 'medium',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand.',
     muscles: 'Gesäß, hintere Oberschenkel, Rumpf (Anti-Rotation), Griff',
     groups: { main: ['po', 'beine', 'ruecken'], aux: ['rumpf', 'schultern', 'arme'] },
     poses: ['swing_hike', 'swing_top'],
@@ -252,6 +266,7 @@ export const EXERCISES = [
     cat: 'ballistisch',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand.',
     muscles: 'Hüfte, Rumpf, Griff, Schulter',
     groups: { main: ['po', 'beine', 'ruecken'], aux: ['rumpf', 'schultern', 'arme'] },
     poses: ['swing_hike', 'rack_stand'],
@@ -280,6 +295,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand, der linke Arm drückt.',
     muscles: 'Schultern, Trizeps, oberer Rücken, Rumpf',
     groups: { main: ['schultern', 'arme'], aux: ['rumpf'] },
     poses: ['rack_stand', 'overhead_stand'],
@@ -309,6 +325,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand, der linke Arm drückt.',
     muscles: 'Schultern, Beine, Rumpf',
     groups: { main: ['schultern', 'arme'], aux: ['beine', 'po', 'rumpf'] },
     poses: ['rack_stand', 'dip', 'overhead_stand'],
@@ -338,6 +355,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell liegt links im Rack, in der linken Hand.',
     muscles: 'Oberschenkel, Gesäß, Rumpf (Anti-Seitneigung)',
     groups: { main: ['beine', 'po'], aux: ['rumpf', 'ruecken'] },
     poses: ['rack_stand', 'front_squat_bottom'],
@@ -366,6 +384,7 @@ export const EXERCISES = [
     load: 'heavy',
     pull: true, // Zugübung: neue Nutzer starten mit der leichtesten Kettlebell (defaultWeight in js/store.js)
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand. Der rechte Fuß steht vorne, die rechte Hand stützt auf dem rechten Oberschenkel.',
     muscles: 'Latissimus, oberer Rücken, Bizeps',
     groups: { main: ['ruecken', 'arme'], aux: ['schultern', 'rumpf'] },
     poses: ['row_down', 'row_up'],
@@ -396,6 +415,7 @@ export const EXERCISES = [
     load: 'light',
     bodyweightStart: true,
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand. Das linke Bein ist aufgestellt, rechter Arm und rechtes Bein liegen schräg ab.',
     muscles: 'Schulterstabilität, Rumpf, Hüftstreckung',
     groups: { main: ['schultern', 'rumpf'], aux: ['po', 'arme'] },
     poses: ['getup_lying', 'getup_sit', 'getup_bridge'],
@@ -432,6 +452,7 @@ export const EXERCISES = [
     load: 'light',
     bodyweightStart: true,
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand. Das linke Bein ist aufgestellt, rechter Arm und rechtes Bein liegen schräg ab.',
     muscles: 'Ganzkörper, Schulterstabilität, Rumpf',
     groups: { main: ['schultern', 'rumpf'], aux: ['po', 'beine', 'arme'] },
     poses: ['getup_setup', 'getup_lying', 'getup_sit', 'getup_kneel', 'overhead_stand'],
@@ -467,6 +488,7 @@ export const EXERCISES = [
     cat: 'ballistisch',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand.',
     muscles: 'Ganzkörper, Hüfte, Schultern, Ausdauer',
     groups: { main: ['po', 'beine', 'schultern'], aux: ['ruecken', 'rumpf', 'arme'] },
     poses: ['swing_hike', 'overhead_stand'],
@@ -501,7 +523,11 @@ export const EXERCISES = [
     steps: [
       'Kettlebell an den Hörnern umgedreht (Boden nach oben) vor der Brust halten.',
       'In einem engen Kreis um den Kopf führen: an einem Ohr vorbei, hinter den Kopf, am anderen Ohr vorbei zurück.',
-      'Richtung regelmäßig wechseln.',
+      'Erst linksherum, zuerst am linken Ohr vorbei. Nach der Hälfte der Zeit rechtsherum, zuerst am rechten Ohr vorbei.',
+    ],
+    turns: [
+      { name: 'Linksherum', how: 'Zuerst am linken Ohr vorbei.' },
+      { name: 'Rechtsherum', how: 'Zuerst am rechten Ohr vorbei.' },
     ],
     how: 'Die Kettlebell umgedreht an den Hörnern vor der Brust halten und eng um den Kopf führen. Bauch fest, Rippen unten.',
     cues: [
@@ -521,6 +547,7 @@ export const EXERCISES = [
     cat: 'core',
     load: 'heavy',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand.',
     muscles: 'Seitlicher Rumpf, Griff, Schultern',
     groups: { main: ['rumpf', 'arme'], aux: ['schultern', 'ruecken'] },
     poses: ['carry_stand', 'carry_walk'],
@@ -547,6 +574,7 @@ export const EXERCISES = [
     cat: 'core',
     load: 'medium',
     unilateral: true,
+    left: 'Die Kettlebell liegt links im Rack, in der linken Hand.',
     muscles: 'Rumpf (Anti-Seitneigung), oberer Rücken, Atmung unter Spannung',
     groups: { main: ['rumpf'], aux: ['ruecken', 'schultern', 'arme'] },
     poses: ['rack_stand', 'rack_walk'],
@@ -576,6 +604,7 @@ export const EXERCISES = [
     load: 'light',
     lightOnly: true, // über Kopf: Steigerung über die Zeit, nicht über das Gewicht
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand über dem Kopf.',
     muscles: 'Schulterstabilität, Rumpf, oberer Rücken',
     groups: { main: ['schultern', 'rumpf'], aux: ['ruecken', 'arme'] },
     poses: ['overhead_stand', 'overhead_walk'],
@@ -606,6 +635,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'medium',
     unilateral: true,
+    left: 'Der linke Fuß geht nach hinten, der rechte bleibt vorne stehen.',
     muscles: 'Oberschenkel, Gesäß, Gleichgewicht',
     groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['goblet_top', 'lunge_bottom'],
@@ -633,6 +663,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'light',
     unilateral: true,
+    left: 'Der linke Fuß steht vorne und arbeitet, der rechte liegt hinten auf.',
     muscles: 'Oberschenkel, Gesäß, Gleichgewicht, Hüftbeuger (Dehnung)',
     groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['bulgarian_kb_top', 'bulgarian_kb_bottom'],
@@ -668,6 +699,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'medium',
     unilateral: true,
+    left: 'Das linke Bein ist das Standbein, die Kettlebell ist in der rechten Hand.',
     muscles: 'Gesäß, hintere Oberschenkel, Gleichgewicht',
     groups: { main: ['po', 'beine'], aux: ['ruecken', 'rumpf'] },
     poses: ['kickstand_top', 'kickstand_bottom'],
@@ -699,6 +731,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'medium',
     unilateral: true,
+    left: 'Du stehst auf dem linken Bein, die Kettlebell ist in der rechten Hand.',
     muscles: 'Hintere Oberschenkel, Gesäß, Gleichgewicht',
     groups: { main: ['po', 'beine'], aux: ['ruecken', 'rumpf'] },
     poses: ['carry_stand', 'sld_bottom'],
@@ -727,6 +760,7 @@ export const EXERCISES = [
     load: 'medium',
     overFace: true, // Kettlebell über dem Gesicht: Einsteiger starten mit der leichtesten
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand, der linke Arm drückt.',
     muscles: 'Brust, Trizeps, Schultern',
     groups: { main: ['brust', 'arme'], aux: ['schultern'] },
     poses: ['floor_down', 'floor_up'],
@@ -756,6 +790,7 @@ export const EXERCISES = [
     load: 'light',
     bodyweightStart: true,
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand über dem Kopf. Die rechte Hand gleitet am rechten Bein nach unten.',
     muscles: 'Hüftmobilität, seitlicher Rumpf, Schulterstabilität',
     groups: { main: ['rumpf', 'po'], aux: ['schultern', 'beine'] },
     poses: ['overhead_stand', 'windmill_bottom'],
@@ -784,6 +819,7 @@ export const EXERCISES = [
     cat: 'ballistisch',
     load: 'medium',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand.',
     muscles: 'Hüfte, oberer Rücken, hintere Schulter',
     groups: { main: ['po', 'ruecken', 'schultern'], aux: ['beine', 'rumpf', 'arme'] },
     poses: ['swing_hike', 'highpull_top'],
@@ -811,6 +847,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell liegt links im Rack, in der linken Hand.',
     muscles: 'Beine, Schultern, Ausdauer',
     groups: { main: ['beine', 'po', 'schultern'], aux: ['arme', 'rumpf'] },
     poses: ['front_squat_bottom', 'overhead_stand'],
@@ -838,6 +875,7 @@ export const EXERCISES = [
     cat: 'mobil',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand. Das linke Bein aufstellen und nach rechts auf die Seite rollen.',
     muscles: 'Schulterstabilität, Brustwirbelsäule',
     groups: { main: ['schultern'], aux: ['ruecken', 'rumpf'] },
     poses: ['floor_up', 'armbar_roll'],
@@ -885,6 +923,7 @@ export const EXERCISES = [
     cat: 'mobil',
     load: 'none',
     unilateral: true,
+    left: 'Der linke Fuß steht vorne, der linke Arm dreht zur Decke auf.',
     muscles: 'Hüftbeuger, Hüfte, Brustwirbelsäule',
     groups: { main: ['po', 'ruecken'], aux: ['beine'] },
     poses: ['wgs_down', 'wgs_up'],
@@ -909,6 +948,7 @@ export const EXERCISES = [
     cat: 'mobil',
     load: 'none',
     unilateral: true,
+    left: 'Das linke Knie liegt am Boden, der rechte Fuß steht vorne. Den linken Arm nach oben strecken.',
     muscles: 'Hüftbeuger, Oberschenkelvorderseite',
     groups: { main: ['po'], aux: ['beine'] },
     poses: ['hipflexor', 'hipflexor_reach'],
@@ -962,6 +1002,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'medium',
     unilateral: true,
+    left: 'Der Schritt geht nach links, das rechte Bein bleibt gestreckt.',
     muscles: 'Oberschenkel, Gesäß, Adduktoren, Hüftmobilität',
     groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['lateral_stand', 'lateral_bottom'],
@@ -1052,6 +1093,7 @@ export const EXERCISES = [
     cat: 'kraft',
     load: 'light',
     unilateral: true,
+    left: 'Die Kettlebell ist in der linken Hand. Das linke Knie liegt am Boden, der rechte Fuß steht vorne.',
     muscles: 'Schultern, Trizeps, Rumpf, Gesäß',
     groups: { main: ['schultern', 'arme'], aux: ['rumpf', 'po'] },
     poses: ['hk_rack', 'hk_overhead'],
@@ -1090,7 +1132,11 @@ export const EXERCISES = [
       'Aufrecht stehen, Füße hüftbreit, die Kettlebell vor der Hüfte in einer Hand.',
       'Die Kettlebell um den Körper führen und hinter dem Rücken an die andere Hand übergeben.',
       'Vorne wieder übergeben und weiter im Kreis.',
-      'Nach der Hälfte der Zeit die Richtung wechseln.',
+      'Erst linksherum: vorne von der rechten in die linke Hand. Nach der Hälfte der Zeit rechtsherum: vorne von der linken in die rechte Hand.',
+    ],
+    turns: [
+      { name: 'Linksherum', how: 'Vorne von der rechten in die linke Hand übergeben.' },
+      { name: 'Rechtsherum', how: 'Vorne von der linken in die rechte Hand übergeben.' },
     ],
     how: 'Die Kettlebell um die Hüfte führen und vorne wie hinten sicher von Hand zu Hand übergeben. Aufrecht bleiben, die Hüfte bleibt still.',
     cues: [
@@ -1204,15 +1250,16 @@ export const EXERCISES = [
     cat: 'koerper',
     load: 'none',
     unilateral: true,
+    left: 'Der linke Fuß steht vorne und arbeitet, der rechte steht hinten.',
     muscles: 'Oberschenkel, Gesäß, Gleichgewicht',
     groups: { main: ['beine', 'po'], aux: ['rumpf'] },
     poses: ['split_top', 'split_bottom'],
     levels: [
       { name: 'Split Squat', hint: 'Großer Schrittstand, eine Hand darf zur Balance an die Wand.' },
       { name: 'Split Squat mit Rucksack', hint: 'Rucksack (mittel bis schwer) fest auf dem Rücken, Hände an den Schultergurten.', poses: ['split_pack_top', 'split_pack_bottom'], img: 'split-squat-pack', needs: ['pack'] },
-      { name: 'Bulgarische Kniebeuge (Fuß an der Wand)', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Rücken zur Wand, etwa eine Beinlänge davor. Den Spann des hinteren Fußes etwa kniehoch an die Wand legen.', poses: ['bulgarian_top', 'bulgarian_bottom'], img: 'split-squat-wall', steps: BULGARIAN_STEPS },
-      { name: 'Bulgarische Kniebeuge mit Rucksack', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Wie zuvor, dazu der Rucksack fest auf dem Rücken.', poses: ['bulgarian_pack_top', 'bulgarian_pack_bottom'], img: 'split-squat-wall-pack', steps: BULGARIAN_STEPS, needs: ['pack'] },
-      { name: 'Skater Squat', spoken: 'Skejter Skwott', spokenPlural: 'Skejter Skwotts', hint: 'Vorstufe zur einbeinigen Kniebeuge: auf einem Bein stehen, das hintere Knie gebeugt. Absenken, bis das hintere Knie sanft ein gefaltetes Handtuch berührt. Arme nach vorne.', poses: ['skater_top', 'skater_bottom'], img: 'split-squat-skater', aid: 'towel',
+      { name: 'Bulgarische Kniebeuge (Fuß an der Wand)', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Rücken zur Wand, etwa eine Beinlänge davor. Den Spann des hinteren Fußes etwa kniehoch an die Wand legen.', poses: ['bulgarian_top', 'bulgarian_bottom'], img: 'split-squat-wall', steps: BULGARIAN_STEPS, left: BULGARIAN_LEFT },
+      { name: 'Bulgarische Kniebeuge mit Rucksack', spokenPlural: 'Bulgarische Kniebeugen', hint: 'Wie zuvor, dazu der Rucksack fest auf dem Rücken.', poses: ['bulgarian_pack_top', 'bulgarian_pack_bottom'], img: 'split-squat-wall-pack', steps: BULGARIAN_STEPS, left: BULGARIAN_LEFT, needs: ['pack'] },
+      { name: 'Skater Squat', spoken: 'Skejter Skwott', spokenPlural: 'Skejter Skwotts', hint: 'Vorstufe zur einbeinigen Kniebeuge: auf einem Bein stehen, das hintere Knie gebeugt. Absenken, bis das hintere Knie sanft ein gefaltetes Handtuch berührt. Arme nach vorne.', poses: ['skater_top', 'skater_bottom'], img: 'split-squat-skater', aid: 'towel', left: 'Du stehst auf dem linken Bein.',
         steps: [
           'Ein gefaltetes Handtuch hinter das Standbein legen. Auf einem Bein stehen, das andere Knie gebeugt, der Fuß schwebt hinter dir.',
           'Arme nach vorne strecken, Bauch fest.',
@@ -1266,8 +1313,8 @@ export const EXERCISES = [
       { name: 'Rudern beidhändig, leichter Rucksack', hint: 'Rucksack leicht (etwa 5 kg), mit beiden Händen an den Schultergurten oder am Tragegriff.' },
       { name: 'Rudern beidhändig, mittlerer Rucksack', hint: 'Rucksack mittel (etwa 10 kg), beidhändig.' },
       { name: 'Rudern beidhändig, schwerer Rucksack', hint: 'Rucksack schwer (15 kg oder mehr), beidhändig. Vorher prüfen, ob Griff und Nähte die Last halten.' },
-      { name: 'Einarmiges Rudern mit Rucksack', unilateral: true, hint: 'Schrittstand, die freie Hand stützt auf dem vorderen Knie. Rucksack mittel bis schwer am Tragegriff.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm', steps: ROW_ONE_ARM_STEPS },
-      { name: 'Einarmiges Rudern, oben halten', unilateral: true, hint: 'Schwerer Rucksack, oben zwei Sekunden halten und langsam ablassen.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm', steps: ROW_ONE_ARM_STEPS, secPerRep: 5 },
+      { name: 'Einarmiges Rudern mit Rucksack', unilateral: true, hint: 'Schrittstand, die freie Hand stützt auf dem vorderen Knie. Rucksack mittel bis schwer am Tragegriff.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm', steps: ROW_ONE_ARM_STEPS, left: ROW_ONE_ARM_LEFT },
+      { name: 'Einarmiges Rudern, oben halten', unilateral: true, hint: 'Schwerer Rucksack, oben zwei Sekunden halten und langsam ablassen.', poses: ['packrow1_down', 'packrow1_up'], img: 'backpack-row-one-arm', steps: ROW_ONE_ARM_STEPS, left: ROW_ONE_ARM_LEFT, secPerRep: 5 },
     ],
     steps: [
       'Rucksack beladen und die Gurte straff ziehen, damit er beim Ziehen nicht schwingt.',
@@ -1302,8 +1349,8 @@ export const EXERCISES = [
     levels: [
       { name: 'Beckenheben', hint: 'Beidbeinig ohne Zusatzgewicht, Arme liegen neben dem Körper.' },
       { name: 'Beckenheben mit Rucksack', hint: 'Rucksack (mittel bis schwer) quer auf der Hüfte, mit beiden Händen festhalten.', poses: ['bridge_pack_down', 'bridge_pack_up'], img: 'bridge-pack', needs: ['pack'] },
-      { name: 'Einbeiniges Beckenheben', unilateral: true, hint: 'Ein Fuß bleibt am Boden, das andere Bein zeigt gestreckt schräg nach oben. Becken bleibt gerade.', poses: ['bridge_single_down', 'bridge_single_up'], img: 'bridge-single' },
-      { name: 'Einbeiniges Beckenheben mit Rucksack', unilateral: true, hint: 'Einbeinig, dazu der Rucksack auf der Hüfte.', poses: ['bridge_single_pack_down', 'bridge_single_pack_up'], img: 'bridge-single-pack', needs: ['pack'] },
+      { name: 'Einbeiniges Beckenheben', unilateral: true, hint: 'Ein Fuß bleibt am Boden, das andere Bein zeigt gestreckt schräg nach oben. Becken bleibt gerade.', poses: ['bridge_single_down', 'bridge_single_up'], img: 'bridge-single', left: BRIDGE_ONE_LEG_LEFT },
+      { name: 'Einbeiniges Beckenheben mit Rucksack', unilateral: true, hint: 'Einbeinig, dazu der Rucksack auf der Hüfte.', poses: ['bridge_single_pack_down', 'bridge_single_pack_up'], img: 'bridge-single-pack', needs: ['pack'], left: BRIDGE_ONE_LEG_LEFT },
     ],
     steps: [
       'Auf den Rücken legen, Knie aufstellen, Füße hüftbreit und flach am Boden.',
@@ -1515,7 +1562,11 @@ export const EXERCISES = [
     steps: [
       'Aufrecht stehen, Arme locker gestreckt.',
       'Beide Arme in großen, ruhigen Kreisen nach vorne kreisen.',
-      'Nach der Hälfte die Richtung wechseln.',
+      'Nach der Hälfte der Zeit rückwärts kreisen.',
+    ],
+    turns: [
+      { name: 'Vorwärts', how: 'Beide Arme kreisen nach vorne.' },
+      { name: 'Rückwärts', how: 'Beide Arme kreisen nach hinten.' },
     ],
     how: 'Aufrecht stehen und beide Arme gestreckt in großen, ruhigen Kreisen führen. Bauch fest, Schultern locker.',
     cues: [
@@ -1532,6 +1583,7 @@ export const EXERCISES = [
     cat: 'mobil',
     load: 'none',
     unilateral: true,
+    left: 'Die Wand ist links. Der linke Unterarm liegt an der Wand, der Oberkörper dreht nach rechts weg.',
     muscles: 'Brust, vordere Schulter',
     groups: { main: ['brust'], aux: ['schultern'] },
     poses: ['chest_low', 'chest_high'],
@@ -1606,6 +1658,7 @@ export const EXERCISES = [
     cat: 'pilates',
     load: 'none',
     unilateral: true,
+    left: 'Du liegst auf der rechten Seite, der linke Arm öffnet sich nach hinten.',
     muscles: 'Brustwirbelsäule, Brust, Schultern',
     groups: { main: ['ruecken'], aux: ['brust', 'schultern'] },
     poses: ['pi_side_closed', 'pi_side_open'],
@@ -1649,6 +1702,7 @@ export const EXERCISES = [
     cat: 'pilates',
     load: 'none',
     unilateral: true,
+    left: 'Beide Knie sinken nach links.',
     muscles: 'Unterer Rücken, seitliche Rumpfmuskeln, Hüfte',
     groups: { main: ['ruecken'], aux: ['rumpf', 'po'] },
     poses: ['bridge_down', 'pi_knees_side'],
@@ -1863,6 +1917,7 @@ export const EXERCISES = [
     cat: 'pilates',
     load: 'none',
     unilateral: true,
+    left: 'Du liegst auf der rechten Seite, das linke Bein hebt.',
     muscles: 'Seitliches Gesäß, Hüfte, seitliche Rumpfmuskeln',
     groups: { main: ['po'], aux: ['rumpf', 'beine'] },
     poses: ['pi_sidelie', 'pi_sidelie_lift'],
@@ -1889,6 +1944,7 @@ export const EXERCISES = [
     gear: 'ring',
     mat: 'pi-side-kick',
     unilateral: true,
+    left: 'Du liegst auf der rechten Seite, das linke Bein ist oben.',
     muscles: 'Innenseite der Oberschenkel, seitliche Rumpfmuskeln',
     groups: { main: ['beine', 'rumpf'], aux: ['po'] },
     poses: ['pi_sidelie', 'pi_sidelie_both'],
@@ -1908,6 +1964,7 @@ export const EXERCISES = [
     cat: 'pilates',
     load: 'none',
     unilateral: true,
+    left: 'Du liegst auf der rechten Seite, das linke Knie öffnet sich.',
     muscles: 'Seitliches Gesäß, Hüftaußenrotation',
     groups: { main: ['po'], aux: [] },
     poses: ['pi_clam', 'pi_clam_open'],
@@ -1938,6 +1995,7 @@ export const EXERCISES = [
     gear: 'band',
     mat: 'pi-clam',
     unilateral: true,
+    left: 'Du liegst auf der rechten Seite, das linke Knie öffnet sich.',
     muscles: 'Seitliches Gesäß, Hüftaußenrotation',
     groups: { main: ['po'], aux: [] },
     poses: ['pi_clam', 'pi_clam_open'],
@@ -1961,6 +2019,7 @@ export const EXERCISES = [
     cat: 'pilates',
     load: 'none',
     unilateral: true,
+    left: 'Das linke Bein zeigt zur Decke und kreist.',
     muscles: 'Hüfte, Körpermitte, Beweglichkeit',
     groups: { main: ['po', 'rumpf'], aux: ['beine'] },
     poses: ['pi_leg_up', 'pi_leg_circle'],
@@ -2010,6 +2069,7 @@ export const EXERCISES = [
     cat: 'pilates',
     load: 'none',
     unilateral: true,
+    left: 'Du liegst auf der linken Seite, der linke Unterarm stützt.',
     muscles: 'Seitliche Rumpfmuskeln, Schultern, seitliches Gesäß',
     groups: { main: ['rumpf'], aux: ['schultern', 'po'] },
     poses: ['pi_side_plank'],
