@@ -33,6 +33,7 @@ export function poseSvg(poseId) {
   return `<svg class="figure" viewBox="0 -14 200 224" aria-hidden="true">
     <line class="ground" x1="0" y1="206" x2="200" y2="206"/>
     ${p.wall !== undefined ? `<line class="wall" x1="${p.wall}" y1="-6" x2="${p.wall}" y2="206"/>` : ''}
+    ${p.tbl ? `<line class="wall" x1="${p.tbl[0]}" y1="${p.tbl[2]}" x2="${p.tbl[1]}" y2="${p.tbl[2]}"/><line class="wall" x1="${p.tbl[1] - 4}" y1="${p.tbl[2]}" x2="${p.tbl[1] - 4}" y2="206"/>` : ''}
     ${p.box ? `<rect class="box" x="${p.box[0]}" y="${p.box[2]}" width="${p.box[1] - p.box[0]}" height="${206 - p.box[2]}" rx="2"/>` : ''}
     <g class="limbs back">${line(p.hp, p.k2)}${line(p.k2, p.f2)}${line(p.s, p.e2)}${line(p.e2, p.w2)}</g>
     <g class="limbs">

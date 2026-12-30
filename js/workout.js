@@ -32,7 +32,8 @@ const levelOk = (exId, lv, equip) => equipOk(EX[exId].levels[lv]?.needs, equip);
 
 /**
  * Ersatz für eine Übung, deren Equipment fehlt: Pilates-Hilfsmittel (gear) → Matten-Variante (mat),
- * Rucksack bzw. Bank (needs) → noEquip. Gibt { ex, reps?, note } zurück (note z. B. „ohne Rucksack: statt
+ * Rucksack, Bank bzw. Tisch (needs) → noEquip, auch über zwei Schritte (Rudern mit Rucksack → Tisch-Rudern → Y-T-W);
+ * der Hinweis nennt das zuerst fehlende Teil. Gibt { ex, reps?, note } zurück (note z. B. „ohne Rucksack: statt
  * Rudern mit Rucksack“), sonst null.
  */
 export function altFor(exId, { gear = get().profile.gear, equip = equipNow() } = {}) {
@@ -222,7 +223,7 @@ export function rampFor(block, n) {
 
 const DENSE = new Set(['swing', 'one-arm-swing', 'dead-stop-swing', 'clean', 'snatch', 'high-pull', 'push-press', 'thruster']);
 const HOLD = new Set(['getup', 'half-getup', 'windmill', 'goblet-squat', 'front-squat', 'bulgarian-split-squat', 'reverse-lunge', 'lateral-lunge',
-  'glute-bridge', 'row', 'squat', 'split-squat', 'bridge', 'backpack-row', 'back-extension', 'ytw']);
+  'glute-bridge', 'row', 'squat', 'split-squat', 'bridge', 'backpack-row', 'table-row', 'back-extension', 'ytw']);
 
 /**
  * Eine kurze Empfehlung, wie es ohne schwerere Kettlebell (bzw. über der höchsten Stufe) weitergeht:
@@ -313,7 +314,7 @@ export function gearEx(exId, gear = get().profile.gear) {
 
 /**
  * Einheit mit Ersatzübungen für fehlende Hilfsmittel und fehlendes Equipment (altFor): Matten-Variante statt
- * Ring, Band, Ball; Y-T-W statt Rudern ohne Rucksack; Ausfallschritt statt Bulgarischer Kniebeuge ohne Bank.
+ * Ring, Band, Ball; Tisch-Rudern statt Rudern ohne Rucksack (ohne Tisch Y-T-W); Ausfallschritt statt Bulgarischer Kniebeuge ohne Bank.
  * Ersetzte Blöcke bzw. Einträge tragen swap (Hinweis „ohne …: statt …“), Intervalle swaps je Übung.
  * Einheiten ohne solche Übungen kommen unverändert zurück.
  */

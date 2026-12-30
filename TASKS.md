@@ -26,6 +26,30 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - Frau: Charakter-Prompt aus Abschnitt 3c, Pose und Ausschnitt exakt wie das Männerbild.
   - Eintrag in `data/images.js`: `'back-extension-temples': 2` in `IMAGES` und in `IMAGES_W`. In `sw.js` nur die Männerbilder in den Precache, `VERSION` erhöhen (Schreibweise `boly-fit-vNN`). Achtung: Solange der Schlüssel nur in `IMAGES` steht, blendet `womanReady()` die Auswahl Mann/Frau aus – Mann und Frau deshalb im selben PR liefern.
   - Prüfen: `node tools/check-codex-pr.mjs origin/main HEAD`. PR auf frischem `codex/…`-Branch, erst nach dem Merge von `claude/fix-texte-dauer`. **Kein Merge ohne Freigabe von @bolytv.**
+- [ ] T18 · Codex · Bilder: Tisch-Rudern (`table-row`, `table-row-knees`, `table-row-raised`), Mann und Frau
+  - Grund: Neue Übung „Tisch-Rudern“ (`table-row`, Rudern im Liegen unter einem stabilen Tisch, Zweig `claude/tisch-rudern`). Ohne Rucksack ersetzt sie im Körpergewicht-Plan das Rudern mit Rucksack (vorher Y-T-W, kein echtes Ziehen). Bis die Bilder da sind, zeigt die App Strichfiguren (Posen `tablerow_*` in `data/poses.js`).
+  - Dateien, je 2 Bilder, 12 insgesamt. Mann unter `img/exercises/`, Frau mit denselben Namen unter `img/exercises/w/`:
+    - `table-row-1.webp`, `table-row-2.webp` – Stufen 2 und 3 (Beine gestreckt; „oben halten“ sieht gleich aus)
+    - `table-row-knees-1.webp`, `table-row-knees-2.webp` – Stufe 1 (Knie gebeugt, Füße nah)
+    - `table-row-raised-1.webp`, `table-row-raised-2.webp` – Stufe 4 (Füße erhöht auf einer Bank)
+  - Aufbau, für alle Bilder gleich: ein stabiler Holztisch (Esstisch, vier Beine, massive Platte mit glatter, gerader Kante, etwa 75 cm hoch, schlicht hellgrau oder naturholzfarben, kein Glas, kein Klapptisch). Die Person liegt mit dem Rücken auf dem Boden darunter, Kopf und Oberkörper unter der Platte, die Brust genau unter der Tischkante, und greift die Kante schulterbreit (Daumen unten, Finger oben auf der Platte). Stil und Kleidung wie die bestehenden Bilder (Charakter-Prompt aus Abschnitt 2 bzw. 3c), Hintergrund #F0F0F0, 800 × 800 px, WebP.
+  - Kamerawinkel: Seitenansicht genau von der Seite, Kopf rechts, Füße links (wie die Strichfigur). Der ganze Körper und die Tischkante mit Platte sind zu sehen; Kamera, Maßstab und Bodenhöhe in allen sechs Bildern eines Modells identisch.
+  - Pose je Bild:
+    - `table-row-1`: unten. Beine lang, nur die Fersen am Boden, Körper gerade Linie von den Fersen bis zum Kopf, Arme gestreckt, Schultern knapp über dem Boden.
+    - `table-row-2`: oben. Gleiche Haltung, Brust an der Tischkante, Ellbogen nah am Körper zur Hüfte gezogen, Schulterblätter zusammen, Kinn neutral (Kopf nicht vorgestreckt).
+    - `table-row-knees-1`: unten. Knie gebeugt, Füße flach am Boden nah am Po, gerade Linie von den Knien bis zum Kopf, Arme gestreckt.
+    - `table-row-knees-2`: oben. Wie knees-1, Brust an der Kante, Ellbogen nah am Körper.
+    - `table-row-raised-1`: unten. Fersen auf einer schlichten Bank (etwa kniehoch), Beine lang, Körper fast waagrecht, Arme gestreckt.
+    - `table-row-raised-2`: oben. Wie raised-1, Brust an der Kante, Ellbogen nah am Körper.
+  - Prompts in `docs/BILD-PROMPTS.md`, Abschnitt 3b, direkt nach „Einarmiges Rudern mit Rucksack“ ergänzen: Überschriften „Tisch-Rudern – `table-row` (Stufen 2–3, Beine gestreckt)“, „Tisch-Rudern mit gebeugten Knien – Stufe 1 (`table-row-knees`)“, „Tisch-Rudern mit erhöhten Füßen – Stufe 4 (`table-row-raised`)“, je Datei ein englischer Prompt. Die Checkliste in Abschnitt 4 um alle sechs Dateien (Mann und Frau) erweitern. Vorschlag:
+    - `table-row-1.webp`: „Same character and style. Exact side view, head on the right, feet on the left. Inverted row under a sturdy wooden dining table (solid top with a smooth straight edge, about 75 cm high, four legs, no glass, not a folding table). The person lies on their back under the table, chest directly below the table edge, both hands gripping the edge shoulder-width apart, thumbs under, fingers on top. Bottom position: arms straight, legs straight with only the heels on the floor, body in one straight line from heels to head, shoulders just above the floor.“
+    - `table-row-2.webp`: „Same character and style, same camera position, scale and table. Inverted row, top position: chest touching the table edge, elbows pulled close to the body towards the hips, shoulder blades squeezed, body still in one straight line from heels to head, chin neutral.“
+    - `table-row-knees-1.webp` / `-2.webp`: wie oben, aber „knees bent, feet flat on the floor close to the glutes, body in one straight line from knees to head“.
+    - `table-row-raised-1.webp` / `-2.webp`: wie oben, aber „heels resting on a plain knee-high bench, legs straight, body almost horizontal“.
+    - Frau: Charakter-Prompt aus Abschnitt 3c, Pose, Tisch und Ausschnitt exakt wie das Männerbild derselben Datei.
+  - Eintrag in `data/images.js`: `'table-row': 2`, `'table-row-knees': 2`, `'table-row-raised': 2` in `IMAGES` **und** in `IMAGES_W`. In `sw.js` nur die Männerbilder in den Precache, `VERSION` erhöhen (Schreibweise `boly-fit-vNN`). Mann und Frau im selben PR liefern: Steht ein Schlüssel nur in `IMAGES`, blendet `womanReady()` die Auswahl Mann/Frau aus.
+  - Hinweis für künftige Bild-Korrekturen: Ersatzbilder bekommen einen neuen Dateinamen (z. B. `table-row-v2-1.webp` bzw. ein neuer Schlüssel), nicht dieselbe Datei überschreiben. Sonst behält der Offline-Cache (Laufzeit-Cache der Frauenbilder bleibt bei App-Updates erhalten) das alte Bild.
+  - Prüfen: `node tools/check-codex-pr.mjs origin/main HEAD`. PR auf frischem `codex/…`-Branch, erst nach dem Merge von `claude/tisch-rudern`. **Kein Merge ohne Freigabe von @bolytv.**
 
 ## In Arbeit
 
@@ -224,6 +248,9 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
 
 - [x] T16: Trainingsmodell Frau für alle Übungen und Pilates-Bilder (Mann und Frau), mit #17 und #21 – Codex, geprüft von Claude Code; #22 geschlossen
 
+- [x] Tisch-Rudern (Zweig `claude/tisch-rudern`, kein PR, wartet auf Freigabe von @bolytv) – Claude Code
+  - Neue Übung `table-row` (4 Stufen: Knie gebeugt, Beine gestreckt, oben halten, Füße erhöht mit Bank) und Equipment „Stabiler Tisch“ (`table`) mit Sicherheitshinweis. Ohne Rucksack wird Rudern mit Rucksack zu Tisch-Rudern, ohne Rucksack und Tisch wie bisher Y-T-W. Bestandsnutzer bekommen den Tisch einmalig (`profile.equipKnown` in `normalize()`), ein abgewählter Tisch bleibt aus. Bilder: Strichfiguren, Fotos in T18. Tests: `tests/tisch.test.mjs`.
+  - Offene Idee für @bolytv: Einheit B des Körpergewicht-Plans zieht nur mit Y-T-W (Intervall 2). Mit Tisch könnte dort Tisch-Rudern stehen. Nicht umgesetzt, um den Plan nicht umzubauen.
 - [x] Runde 2: Equipment, Trainingssicherheit, Pläne (Zweig `claude/runde2`, kein PR, wartet auf Freigabe von @bolytv) – Claude Code
   - Equipment: Ohne Rucksack bzw. Bank ersetzt der Trainer Stufen und Übungen (beste Stufe ohne Rucksack, Rudern mit Rucksack → Y-T-W, Bulgarische Kniebeuge ohne Bank → Ausfallschritt rückwärts) und zeigt „ohne Rucksack: …“ in Liste, Plan und Trainer; ohne Matte bzw. Handtuch ein Hinweis. Tests: `tests/equipment.test.mjs`.
   - Sicherheit: Kettlebell-Erfahrung (keine/etwas/viel, ältere Stände „viel“) deckelt Startgewichte; Bodendrücken, Dead Bug und Überkopf-Tragen leicht; „Gewicht passt?“ auch nach erster Leiter/EMOM-Minute, einmal je Kettlebell. Tests: `tests/sicherheit-training.test.mjs`.

@@ -28,6 +28,7 @@
 //        Deshalb in left nie „rechter Winkel“ o. Ä. schreiben (würde mitgespiegelt). Stufen können eigenes left haben.
 // turns: zwei Richtungen einer Kreisbewegung (Halo, Around the World, Armkreisen), je { name, how }.
 //        Ein Block mit turns: true teilt die Zeit: erst turns[0], 5 s Wechsel, dann turns[1] (siehe js/workout.js).
+// safety: Sicherheitshinweis zum Aufbau (z. B. Tisch-Rudern: stabiler Tisch), steht auf der Übungsseite.
 // cues: kurze Technik-Tipps für Ansagen und Übungsseite (je höchstens etwa 15 Wörter).
 // how: gesprochene Erklärung im Aufwärmen bzw. Cool-down (nach dem Namen, höchstens etwa 20 Wörter),
 //        siehe howTxt in js/player.js; ein Eintrag im Plan kann sie mit eigenem how ersetzen.
@@ -71,6 +72,17 @@ const BULGARIAN_STEPS = [
 ];
 
 const BULGARIAN_LEFT = 'Der linke Fuß steht vorne und arbeitet, der rechte liegt hinten an der Wand.';
+// Tisch-Rudern (table-row): Rudern im Liegen unter einem stabilen Tisch. Anleitung je Stufe nach der Beinhaltung.
+const TABLE_SAFETY = 'Der Tisch muss stabil sein und darf nicht kippen. Er trägt dein Körpergewicht. Keine Glasplatte, keine Klapptische.';
+const tableRowSteps = (legs) => [
+  `Vorher prüfen: ${TABLE_SAFETY} Kurz an der Kante ziehen: Nichts wackelt oder rutscht.`,
+  'Auf den Rücken unter den Tisch legen, die Brust genau unter der Tischkante.',
+  'Die Kante schulterbreit fest greifen, Daumen unten, Finger oben auf der Platte. Die Arme sind gestreckt.',
+  legs,
+  'Die Brust zur Tischkante ziehen, Ellbogen nah am Körper, oben die Schulterblätter zusammenführen.',
+  'Kontrolliert ablassen, bis die Arme wieder gestreckt sind.',
+];
+const TABLE_LEGS_STRAIGHT = 'Beine lang, nur die Fersen am Boden. Po und Bauch fest: Der Körper bildet eine gerade Linie von den Fersen bis zum Kopf.';
 
 // Einarmiges Rudern mit Rucksack (Stufen von backpack-row): Schrittstand mit Abstützen statt beidhändig
 const ROW_ONE_ARM_STEPS = [
@@ -1306,9 +1318,9 @@ export const EXERCISES = [
     groups: { main: ['ruecken', 'arme'], aux: ['schultern', 'rumpf'] },
     poses: ['packrow_down', 'packrow_up'],
     start: 1,
-    // Ohne Rucksack: Y-T-W (oberer Rücken, ohne Gewicht) – eine Zugübung ohne Gerät gibt es in der Bibliothek nicht
+    // Ohne Rucksack: Tisch-Rudern (echtes Ziehen); ohne stabilen Tisch weiter zu Y-T-W (noEquip von table-row)
     needs: ['pack'],
-    noEquip: { ex: 'ytw', reps: [4, 8] },
+    noEquip: { ex: 'table-row' },
     levels: [
       { name: 'Rudern beidhändig, leichter Rucksack', hint: 'Rucksack leicht (etwa 5 kg), mit beiden Händen an den Schultergurten oder am Tragegriff.' },
       { name: 'Rudern beidhändig, mittlerer Rucksack', hint: 'Rucksack mittel (etwa 10 kg), beidhändig.' },
@@ -1333,6 +1345,44 @@ export const EXERCISES = [
       'Runder Rücken.',
       'Schwung aus dem Oberkörper.',
       'Schulter zieht zum Ohr hoch.',
+    ],
+  },
+  {
+    id: 'table-row',
+    name: 'Tisch-Rudern',
+    en: 'Table Inverted Row',
+    spokenPlural: 'Ruderzüge',
+    cat: 'koerper',
+    load: 'none',
+    unilateral: false,
+    muscles: 'Oberer Rücken, Latissimus, hintere Schultern, Bizeps, Griff',
+    groups: { main: ['ruecken'], aux: ['arme', 'schultern'] },
+    poses: ['tablerow_down', 'tablerow_up'],
+    start: 0,
+    safety: TABLE_SAFETY,
+    // Ohne stabilen Tisch: Y-T-W wie beim Rudern mit Rucksack (backpack-row → table-row → ytw, siehe altFor)
+    needs: ['table'],
+    noEquip: { ex: 'ytw', reps: [4, 8] },
+    levels: [
+      { name: 'Tisch-Rudern, Knie gebeugt', hint: 'Knie gebeugt, Füße flach am Boden und nah am Po. So trägst du weniger von deinem Gewicht.', poses: ['tablerow_knees_down', 'tablerow_knees_up'], img: 'table-row-knees',
+        steps: tableRowSteps('Knie gebeugt, Füße flach am Boden, nah am Po. Po und Bauch fest: Der Körper bildet eine gerade Linie von den Knien bis zum Kopf.') },
+      { name: 'Tisch-Rudern, Beine gestreckt', hint: 'Beine lang, nur die Fersen am Boden. Der Körper bildet eine gerade Linie.' },
+      { name: 'Tisch-Rudern, oben halten', hint: 'Beine lang, oben mit der Brust an der Kante zwei Sekunden halten, dann langsam ablassen.', secPerRep: 5 },
+      { name: 'Tisch-Rudern, Füße erhöht', hint: 'Fersen auf einer Bank oder einem stabilen Stuhl, Beine lang. Der Körper liegt fast waagrecht.', poses: ['tablerow_raised_down', 'tablerow_raised_up'], img: 'table-row-raised', needs: ['bench'],
+        steps: tableRowSteps('Fersen auf eine Bank oder einen stabilen Stuhl legen, Beine lang. Po und Bauch fest: Der Körper bildet eine gerade Linie von den Fersen bis zum Kopf.') },
+    ],
+    steps: tableRowSteps(TABLE_LEGS_STRAIGHT),
+    cues: [
+      'Brust zur Kante, nicht das Kinn.',
+      'Der Körper bleibt ein Brett.',
+      'Ellbogen nah am Körper.',
+      'Beim Ziehen ausatmen.',
+    ],
+    mistakes: [
+      'Der Tisch wackelt oder rutscht: sofort aufhören.',
+      'Hüfte hängt durch.',
+      'Das Kinn reckt sich zur Kante, die Brust bleibt unten.',
+      'Schultern ziehen zu den Ohren.',
     ],
   },
   {
@@ -2164,7 +2214,7 @@ export const GEAR = [
 /**
  * Weiteres Equipment (Mehr › Mein Equipment). Standard: vorhanden (profile.equip in js/store.js).
  * Kettlebells stehen extra unter „Meine Kettlebells“.
- *  - Rucksack und Bank wirken auf die Pläne: Stufen und Übungen mit needs fallen weg (Ersatz, siehe forWeek
+ *  - Rucksack, Bank und Tisch wirken auf die Pläne: Stufen und Übungen mit needs fallen weg (Ersatz, siehe forWeek
  *    und levelOf in js/workout.js), der Trainer zeigt „ohne …“ (short).
  *  - Matte und Handtuch helfen nur: Fehlen sie, zeigt der Trainer den Hinweis soft.
  */
@@ -2173,9 +2223,11 @@ export const EQUIP = [
   { id: 'pack', name: 'Rucksack', short: 'ohne Rucksack' }, // Körpergewicht-Plan: Rudern, Rucksack-Stufen (PACK_HINT)
   { id: 'bench', name: 'Bank oder Stuhl', short: 'ohne Bank' }, // Bulgarische Kniebeuge mit Kettlebell, erhöhte Füße
   { id: 'towel', name: 'Handtuch', short: 'ohne Handtuch', soft: 'Ohne Handtuch: ein Kissen oder ein gefalteter Pullover als Ziel für das Knie.' }, // Skater Squat
+  // Tisch-Rudern (table-row): ohne Rucksack statt Rudern mit Rucksack. acc: für „Ohne stabilen Tisch …“ (equipNames in js/app.js)
+  { id: 'table', name: 'Stabiler Tisch', short: 'ohne Tisch', acc: 'stabilen Tisch', safety: 'Tisch: Er muss stabil sein und darf nicht kippen, er trägt dein Körpergewicht. Keine Glasplatte, keine Klapptische.' },
 ];
 
 /** Übungen am Boden (Liegen, Knien, Stütz): ohne Matte der Hinweis auf eine weiche Unterlage. Pilates zählt immer dazu. */
 export const FLOOR = new Set(['getup', 'half-getup', 'floor-press', 'armbar', 'cat-cow', 'worlds-greatest-stretch', 'hip-flexor-stretch',
-  'glute-bridge', 'russian-twist', 'dead-bug', 'half-kneeling-press', 'pushup', 'bridge', 'pike-pushup', 'ytw', 'back-extension',
+  'glute-bridge', 'russian-twist', 'dead-bug', 'half-kneeling-press', 'pushup', 'bridge', 'pike-pushup', 'ytw', 'back-extension', 'table-row',
   'mountain-climber', 'dead-bug-bw', 'chest-stretch']);

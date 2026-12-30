@@ -17,7 +17,8 @@ const { PROGRAMS, PROGRAM } = await import('../data/programs.js');
 
 const ALL = EQUIP.map((e) => e.id);
 const subsets = (list) => list.reduce((acc, x) => acc.flatMap((s) => [s, [...s, x]]), [[]]);
-const state = (profile = {}, ex = {}) => ({ version: 1, profile: { onboarded: true, bells: [8, 12, 16, 20, 24], days: [1, 3, 5], ...profile }, ex, history: [], progress: {} });
+// equipKnown: Stand kennt schon alles Equipment, die Liste equip gilt genau so (keine Ergänzung neuer Teile)
+const state = (profile = {}, ex = {}) => ({ version: 1, profile: { onboarded: true, bells: [8, 12, 16, 20, 24], days: [1, 3, 5], ...('equip' in profile ? { equipKnown: ALL } : {}), ...profile }, ex, history: [], progress: {} });
 
 /** Gespeicherte Stufen: Start, Mitte, oben (je Stufen-Übung). */
 function levels(kind) {
@@ -119,7 +120,7 @@ test('Steigerung springt nicht auf eine Rucksack-Stufe, Rückstufung auch nicht'
   assert.equal(sg.next.level, 1, sg.text);
 });
 
-test('ohne Rucksack: Rudern wird Y-T-W (eigene Wiederholungen), sichtbar in Plan und Trainer', () => {
+test('ohne Rucksack und ohne Tisch: Rudern wird Y-T-W (eigene Wiederholungen), sichtbar in Plan und Trainer', () => {
   S.replaceAll(state({ equip: ['mat', 'bench', 'towel'] }, {}));
   const kg = PROGRAM.koerpergewicht;
   const a = W.forWeek(kg.workouts[0], 1);

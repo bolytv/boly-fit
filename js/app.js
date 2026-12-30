@@ -46,8 +46,8 @@ const mins = (s) => `${Math.round(s / 60)} min`;
 // Stufe als Text (Index → „Stufe 3“)
 const stufe = (lv) => `Stufe ${lv + 1}`;
 const gearName = (id) => GEAR.find((g) => g.id === id)?.name ?? '';
-/** „Ohne Rucksack“, „Braucht Rucksack oder Bank oder Stuhl“ – needs: Alternativen aus EQUIP. */
-const equipNames = (needs, lead) => `${lead} ${needs.map((id) => EQUIP.find((x) => x.id === id)?.name ?? id).join(' oder ')}`;
+/** „Ohne Rucksack“, „Ohne stabilen Tisch“, „Braucht Rucksack oder Bank oder Stuhl“ – needs: Alternativen aus EQUIP (acc: Akkusativ). */
+const equipNames = (needs, lead) => `${lead} ${needs.map((id) => { const x = EQUIP.find((q) => q.id === id); return x?.acc ?? x?.name ?? id; }).join(' oder ')}`;
 const MODEL_OPTS = [['m', 'Mann'], ['w', 'Frau']];
 
 /** Auswahl „Trainingsmodell: Mann · Frau“ (nur unter Mehr). Erst sichtbar, wenn alle Frauenbilder da sind. */
@@ -796,7 +796,8 @@ function renderExercise(id) {
   view().innerHTML = `
     <header class="top"><a href="#/uebungen" class="back">‹ Zurück</a><h1>${e.name}</h1><p class="muted small">${e.en} · ${e.muscles}</p>
     ${e.gear ? `<p class="muted small">Mit ${gearName(e.gear)}. ${get().profile.gear.includes(e.gear) ? '' : `Ohne ${gearName(e.gear)} nimmt der Trainer: ${EX[e.mat].name}.`}</p>` : ''}
-    ${e.needs && !e.gear && altFor(id) ? `<p class="muted small">${equipNames(e.needs, 'Ohne')} nimmt der Trainer: ${EX[altFor(id).ex].name}.</p>` : ''}</header>
+    ${e.needs && !e.gear && altFor(id) ? `<p class="muted small">${equipNames(e.needs, 'Ohne')} nimmt der Trainer: ${EX[altFor(id).ex].name}.</p>` : ''}
+    ${e.safety ? `<p class="muted small"><b>Sicherheit:</b> ${e.safety}</p>` : ''}</header>
     ${visualHtml(cur, { size: 'lg' })}
     ${filmstripHtml(cur)}
     ${e.levels ? `<section class="card"><h3>Stufen</h3>
@@ -1066,7 +1067,8 @@ function renderSettings() {
       <p class="muted small" id="img-status" aria-live="polite"></p>
       <button class="btn ghost small" id="img-load" hidden>Bilder für offline laden</button></section>` : ''}
     <section class="card"><h3>Mein Equipment</h3><p class="muted small">Was hast du zu Hause?</p>${gearHtml(true)}
-      <p class="muted small">Der Trainer nimmt nur, was du hast: Ohne Rucksack gelten die Stufen ohne Last und statt Rudern Y-T-W, ohne Bank oder Stuhl der Ausfallschritt statt der Bulgarischen Kniebeuge mit Kettlebell. Fehlen Ring, Band oder Ball, nimmt er eine Variante auf der Matte. Ohne Matte und Handtuch bekommst du einen Hinweis, was stattdessen geht.</p></section>
+      <p class="muted small">Der Trainer nimmt nur, was du hast: Ohne Rucksack gelten die Stufen ohne Last und statt Rudern mit Rucksack das Tisch-Rudern (ohne stabilen Tisch Y-T-W), ohne Bank oder Stuhl der Ausfallschritt statt der Bulgarischen Kniebeuge mit Kettlebell. Fehlen Ring, Band oder Ball, nimmt er eine Variante auf der Matte. Ohne Matte und Handtuch bekommst du einen Hinweis, was stattdessen geht.</p>
+      ${EQUIP.filter((x) => x.safety).map((x) => `<p class="muted small">${x.safety}</p>`).join('')}</section>
     <section class="card"><h3>Trainer</h3>
       ${toggle('voice', 'Sprachansagen', st.settings.voice)}
       <div class="field">Ansagen

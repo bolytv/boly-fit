@@ -18,6 +18,9 @@ const DEFAULT = {
     // Weiteres vorhandenes Equipment (Mehr › Mein Equipment): Ohne Rucksack bzw. Bank ersetzt der Trainer
     // Stufen und Übungen (forWeek, levelOf in js/workout.js). Fehlt das Feld (ältere Stände), gilt alles als vorhanden.
     equip: EQUIP.map((e) => e.id),
+    // Equipment, das die App beim letzten Speichern schon kannte (normalize). Neues Equipment (z. B. Tisch ab v70)
+    // gilt bei Bestandsnutzern einmalig als vorhanden; danach bleibt ein abgewähltes Teil abgewählt.
+    equipKnown: EQUIP.map((e) => e.id),
     // Kettlebell-Erfahrung ('keine' | 'etwas' | 'viel'): deckelt die Startgewichte (defaultWeight).
     // Neue Nutzer werden in der Einrichtung gefragt; ältere Stände ohne Feld: 'viel' (Startgewichte wie bisher).
     experience: 'keine',
@@ -109,6 +112,8 @@ const MODELS = ['m', 'w'];
 export const EXPERIENCE = ['keine', 'etwas', 'viel'];
 const GEAR_IDS = GEAR.map((g) => g.id);
 const EQUIP_IDS = EQUIP.map((e) => e.id);
+// Equipment der Stände vor equipKnown (bis v69): Matte, Rucksack, Bank, Handtuch
+const LEGACY_EQUIP = ['mat', 'pack', 'bench', 'towel'];
 // Ziele der Einrichtung (Namen in GOALS in js/app.js). Unbekannte Einträge werden verworfen.
 const GOAL_IDS = ['technik', 'kraft', 'kondition', 'mobil'];
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -147,8 +152,15 @@ function normalize(input) {
   profile.goals = [...new Set(arr(profile.goals).filter((g) => GOAL_IDS.includes(g)))];
   // Pilates-Hilfsmittel: nur bekannte, ohne Doppelte (ältere Stände ohne Feld: keins)
   profile.gear = [...new Set(arr(profile.gear).filter((g) => GEAR_IDS.includes(g)))];
-  // Weiteres Equipment: nur bekannte, ohne Doppelte; kein Array (ältere Stände, fremde Daten): alles vorhanden
-  profile.equip = Array.isArray(profile.equip) ? [...new Set(profile.equip.filter((g) => EQUIP_IDS.includes(g)))] : [...DEFAULT.profile.equip];
+  // Weiteres Equipment: nur bekannte, ohne Doppelte; kein Array (ältere Stände, fremde Daten): alles vorhanden.
+  // Einmalige Ergänzung: Was die gespeicherte Liste noch nicht kennen konnte (nicht in equipKnown, ältere Stände:
+  // LEGACY_EQUIP), gilt als vorhanden – z. B. der Tisch, damit Bestandsnutzer ohne Rucksack ihr Rudern behalten.
+  // Danach kennt der Stand alles; ein bewusst abgewählter Tisch kommt nicht wieder.
+  if (Array.isArray(profile.equip)) {
+    const known = Array.isArray(storedProfile.equipKnown) ? storedProfile.equipKnown : LEGACY_EQUIP; // nicht aus DEFAULT
+    profile.equip = [...new Set([...profile.equip, ...EQUIP_IDS.filter((g) => !known.includes(g))].filter((g) => EQUIP_IDS.includes(g)))];
+  } else profile.equip = [...DEFAULT.profile.equip];
+  profile.equipKnown = [...EQUIP_IDS];
 
   const settings = migrateSettings({ ...DEFAULT.settings, ...storedSettings }, storedSettings);
   for (const [k, d] of Object.entries(DEFAULT.settings)) if (typeof settings[k] !== typeof d) settings[k] = d;

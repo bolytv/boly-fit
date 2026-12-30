@@ -324,9 +324,9 @@ export const PROGRAMS = [
     bw: true,
     days: [1, 2, 4, 5], // Mo, Di, Do, Fr – werden beim Aktivieren als Trainingstage eingestellt
     description:
-      'Ganzkörpertraining ohne Kettlebell – nur Boden, Wand und ein beladbarer Rucksack. Du steigerst dich über schwerere Stufen einer Übung: Hast du das obere Ziel geschafft, schlägt der Trainer die nächste Stufe vor.',
+      'Ganzkörpertraining ohne Kettlebell – nur Boden, Wand und ein beladbarer Rucksack (ohne Rucksack ein stabiler Tisch zum Rudern). Du steigerst dich über schwerere Stufen einer Übung: Hast du das obere Ziel geschafft, schlägt der Trainer die nächste Stufe vor.',
     more:
-      'Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Ohne Rucksack (Mehr › Mein Equipment) nimmt der Trainer die Stufen ohne Last und statt Rudern Y-T-W. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche: Montag, Dienstag, Donnerstag und Freitag. Auf hohen, vor allem einseitigen und langsamen Stufen fällt eine Runde oder Leiter weg, damit das Haupttraining möglichst bei 20 Minuten bleibt. Jede Übung behält mindestens zwei Runden bzw. Leitern – auf den höchsten Stufen kann es deshalb etwas länger dauern.',
+      'Kurze, dichte Einheiten mit Supersätzen, Intervall-Paaren, Leitern und Tabata. Auf jeden Druck kommt ein Zug: Rudern mit dem Rucksack, Y-T-W und Rückenstrecker. Ohne Rucksack (Mehr › Mein Equipment) nimmt der Trainer die Stufen ohne Last und statt Rudern mit Rucksack das Tisch-Rudern unter einem stabilen Tisch, ohne Tisch Y-T-W. Rucksack: leicht etwa 5 kg, mittel etwa 10 kg, schwer 15 kg oder mehr (1 Liter Wasser = 1 kg). Flaschen oder Bücher fest verpacken, Schweres nah an den Rücken, alle Gurte straff. 4 Einheiten pro Woche: Montag, Dienstag, Donnerstag und Freitag. Auf hohen, vor allem einseitigen und langsamen Stufen fällt eine Runde oder Leiter weg, damit das Haupttraining möglichst bei 20 Minuten bleibt. Jede Übung behält mindestens zwei Runden bzw. Leitern – auf den höchsten Stufen kann es deshalb etwas länger dauern.',
     workouts: [
       {
         id: 'a',
