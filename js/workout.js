@@ -140,9 +140,25 @@ export function exAt(exId, level = levelOf(exId)) {
     steps: L.steps ?? ex.steps,
     cues: L.cues ?? ex.cues,
     mistakes: L.mistakes ?? ex.mistakes,
+    left: (L.unilateral ?? ex.unilateral) ? L.left ?? ex.left : undefined,
     secPerRep: L.secPerRep,
     baseName: ex.name,
   };
+}
+
+/** Spiegelt einen Text links ↔ rechts (linke → rechte, nach links → nach rechts, Linke → Rechte). */
+export const mirrorSide = (t) =>
+  t.replace(/\b([Ll])ink(?=(?:e[nrs]?|s)\b)|\b([Rr])echt(?=(?:e[nrs]?|s)\b)/g, (m, l, r) =>
+    l ? (l === 'L' ? 'Recht' : 'recht') : r === 'R' ? 'Link' : 'link');
+
+/**
+ * Was die Seite bei einer einseitigen Übung konkret heißt (left in data/exercises.js), für links bzw. rechts:
+ * „Das linke Knie liegt am Boden …“. ex: Übung bzw. exAt(…) einer Stufe. Ohne Angabe ''.
+ */
+export function sideText(ex, side) {
+  const t = ex?.left;
+  if (!t || !side) return '';
+  return side === 'rechts' ? mirrorSide(t) : t;
 }
 
 /**
@@ -443,6 +459,7 @@ export const REST = {
   change: 90, // beim Wechsel zur nächsten Übung im Haupttraining
   section: 30, // Aufwärmen → Training → Cool-down
   prep: 10, // Übergang: in Position gehen, bevor ein Countdown startet
+  turn: 5, // Richtungswechsel einer Kreisbewegung (Halo): direkt weiter, nur kurz umstellen
   explain: 15, // Übergang im Aufwärmen und Cool-down: Erklärung der Übung (how), dann in Position
   explainFirst: 20, // erster Schritt des Trainings: Begrüßung und Erklärung
   pair: 20, // Supersatz: Wechsel zur zweiten Übung (andere Muskeln, kurz umbauen)
@@ -474,10 +491,12 @@ function addTransitions(steps) {
     const prev = out[out.length - 1];
     const timed = s.kind === 'work' && s.mode === 'time';
     const newEx = !prev || prev.bi !== s.bi;
-    const fresh = !prev || (prev.kind === 'work' && (newEx || (s.side && !s.interval && prev.side !== s.side)));
+    const turn = !newEx && s.dir !== undefined && prev?.kind === 'work' && prev.dir !== s.dir;
+    const fresh = !prev || (prev.kind === 'work' && (newEx || turn || (s.side && !s.interval && prev.side !== s.side)));
     if (timed && fresh) {
       const explain = newEx && s.section !== 'Training';
-      out.push({ kind: 'rest', prep: true, seconds: !prev ? (explain ? REST.explainFirst : REST.prep) : explain ? REST.explain : REST.prep, section: s.section });
+      const seconds = !prev ? (explain ? REST.explainFirst : REST.prep) : explain ? REST.explain : turn ? REST.turn : REST.prep;
+      out.push({ kind: 'rest', prep: true, seconds, section: s.section, turn: turn || undefined });
     }
     out.push(s);
   }
@@ -645,12 +664,14 @@ function build(workout) {
       }
       case 'timed': {
         // Runden wie Sätze: Pause erst nach beiden Seiten, Seitenwechsel über den Übergang
+        // turns (Halo & Co.): die Zeit je zur Hälfte in beide Richtungen, dazwischen 5 s Wechsel (REST.turn)
         const rounds = b.rounds || 1;
-        const secs = secondsFor(b); // Tragen und Halten: Zeit steigt (range)
+        const turns = b.turns && EX[b.ex].turns?.length === 2;
+        const secs = turns ? Math.ceil(secondsFor(b) / 2) : secondsFor(b); // Tragen und Halten: Zeit steigt (range)
         for (let r = 0; r < rounds; r++) {
           if (r) rest(Math.min(b.rest ?? REST.set, REST.set));
-          for (const side of b.sides ? ['links', 'rechts'] : [null]) {
-            steps.push({ kind: 'work', mode: 'time', ex: b.ex, seconds: secs, weight: weightFor(b), side, hold: b.range ? true : undefined,
+          for (const side of b.sides ? ['links', 'rechts'] : [null]) for (const dir of turns ? [0, 1] : [undefined]) {
+            steps.push({ kind: 'work', mode: 'time', ex: b.ex, seconds: secs, weight: weightFor(b), side, dir, hold: b.range ? true : undefined,
               setNo: r + 1, setTotal: rounds, bi, note: b.note, section, light: b.light, level, fixedLevel: b.level !== undefined });
           }
         }

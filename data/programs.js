@@ -5,7 +5,9 @@
 //  emom     { ex, minutes, reps:[min,max] }                    – jede Minute X Wdh., Rest der Minute Pause
 //  interval { name, work, rest, rounds, exercises:[…] }        – z. B. Tabata, Übungen im Wechsel
 //  circuit  { rounds, rest, items:[{ex, reps}|{ex, seconds}] } – Zirkel, Pause nach jeder Runde
-//  timed    { ex, seconds, sides, rounds, rest, light, note }  – Zeitübung (Mobilität, Tragen, Halten)
+//  timed    { ex, seconds, sides, turns, rounds, rest, light, note }
+//                                                              – Zeitübung (Mobilität, Tragen, Halten); sides: seconds je Seite,
+//                                                                turns: seconds geteilt auf zwei Richtungen (turns der Übung)
 //  pair     { name, rounds, intervall, items:[{ex, reps:[min,max]}, …] }
 //                                                              – Supersatz: zwei Übungen im Wechsel, jede mit
 //                                                                eigenem Wiederholungsbereich (Doppel-Progression);
@@ -43,8 +45,8 @@
 export const WARMUP = [
   { type: 'timed', ex: 'cat-cow', seconds: 30 },
   { type: 'timed', ex: 'worlds-greatest-stretch', seconds: 30, sides: true },
-  { type: 'timed', ex: 'halo', seconds: 30, light: true, note: 'Nach der Hälfte die Richtung wechseln.' },
-  { type: 'timed', ex: 'around-the-world', seconds: 30, light: true, note: 'Nach der Hälfte die Richtung wechseln.' },
+  { type: 'timed', ex: 'halo', seconds: 30, light: true, turns: true },
+  { type: 'timed', ex: 'around-the-world', seconds: 30, light: true, turns: true },
   { type: 'timed', ex: 'goblet-squat', seconds: 20, light: true, note: 'Unten halten, mit den Ellbogen die Knie sanft nach außen drücken.',
     how: 'Kettlebell vor der Brust, tief in die Hocke sinken und unten bleiben. Mit den Ellbogen die Knie sanft nach außen drücken.' },
   { type: 'timed', ex: 'deadlift', seconds: 30, light: true, note: 'Leichte, lockere Wiederholungen – Hüftbeuge einschleifen.',
@@ -59,7 +61,7 @@ export const COOLDOWN = [
 // Körpergewicht-Plan: Aufwärmen und Cool-down ohne Kettlebell
 export const WARMUP_BW = [
   { type: 'timed', ex: 'cat-cow', seconds: 30 },
-  { type: 'timed', ex: 'arm-circles', seconds: 30, note: 'Nach der Hälfte die Richtung wechseln.' },
+  { type: 'timed', ex: 'arm-circles', seconds: 30, turns: true },
   { type: 'timed', ex: 'worlds-greatest-stretch', seconds: 30, sides: true },
   { type: 'timed', ex: 'squat', level: 0, seconds: 30, note: 'Locker und ohne Rucksack, mit jeder Wiederholung etwas tiefer.',
     how: 'Ohne Rucksack, Füße schulterbreit. Hüfte nach hinten und unten, Fersen am Boden, mit jeder Wiederholung etwas tiefer.' },
@@ -465,7 +467,7 @@ export const PROGRAMS = [
           { type: 'timed', ex: 'cat-cow', seconds: 60 },
           { type: 'timed', ex: 'worlds-greatest-stretch', seconds: 40, sides: true },
           { type: 'timed', ex: 'hip-flexor-stretch', seconds: 45, sides: true },
-          { type: 'timed', ex: 'halo', seconds: 45, light: true, note: 'Nach der Hälfte die Richtung wechseln.' },
+          { type: 'timed', ex: 'halo', seconds: 45, light: true, turns: true },
           { type: 'timed', ex: 'goblet-squat', seconds: 45, light: true, note: 'Unten halten und sanft hin und her wiegen.' },
           { type: 'timed', ex: 'armbar', seconds: 30, sides: true, light: true },
           { type: 'sets', ex: 'windmill', sets: 2, reps: [3, 5], lightOnly: true, noteInfo: true, note: 'Erst ohne Kettlebell lernen, der Arm zeigt trotzdem senkrecht nach oben. In der Mobilität höchstens die leichteste Kettlebell.' },
