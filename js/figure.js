@@ -21,7 +21,7 @@ function backpack([x, y, deg = 0]) {
 
 /** SVG-Strichfigur für eine Pose. */
 export function poseSvg(poseId) {
-  const p = POSES[poseId];
+  const p = Object.hasOwn(POSES, poseId) ? POSES[poseId] : null;
   if (!p) return '';
   const torso = p.spine
     ? `<path d="M ${p.hp[0]} ${p.hp[1]} Q ${p.spine[0]} ${p.spine[1]} ${p.s[0]} ${p.s[1]}"/>`
@@ -116,7 +116,7 @@ const modelUrls = (m) => Object.entries(MODELS[m].list)
 /**
  * Bilder offline verfügbar machen: sw.js precacht nur das Standardmodell (Mann). Ist „Frau“ gewählt,
  * lädt die App alle Bilder aus IMAGES_W vom eigenen Ursprung; der Service Worker legt sie im
- * Laufzeit-Cache ab (kb-coach-img, bleibt bei App-Updates erhalten). Geladen wird nur, was noch fehlt,
+ * Bildercache ab (boly-fit-img-<Generation>, bleibt bei App-Updates erhalten). Geladen wird nur, was noch fehlt,
  * höchstens 4 gleichzeitig, mit niedriger Priorität und nie während eines Trainings. Abgebrochene
  * Durchläufe (offline, Training gestartet) gehen beim nächsten Start, bei „online“ oder nach dem
  * Training weiter. Fortschritt: onImageStatus(cb) → { model, done, total, loading, offline }.
@@ -187,7 +187,9 @@ export function warmModelImages() {
 addEventListener('online', () => warmModelImages());
 addEventListener('offline', () => { if (listeners.size) imageStatus(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') warmModelImages(); });
-navigator.serviceWorker?.addEventListener('controllerchange', () => warmModelImages());
+// Neuer Service Worker: Er übernimmt schon, bevor sein activate die alten Caches gelöscht hat. Deshalb kurz warten,
+// sonst zählten Bilder im gleich gelöschten Bildercache noch als vorhanden (z. B. nach neuer Generation).
+navigator.serviceWorker?.addEventListener('controllerchange', () => setTimeout(warmModelImages, 3000));
 let wasInWorkout = false;
 new MutationObserver(() => {
   const now = inWorkout();

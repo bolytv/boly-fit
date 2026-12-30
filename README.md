@@ -88,7 +88,7 @@ fonts/                 Schriften Barlow Condensed und Manrope (woff2, lokal) mit
 audio/                 stille Schleife, Signaltöne und Countdown-Spuren als MP3 (Ton bei stummem iPhone)
 img/exercises/         (optional) Übungsbilder, Frau im Unterordner w/
 docs/BILD-PROMPTS.md   Prompts zum Erzeugen der Übungsbilder
-tools/check-codex-pr.mjs  Prüfskript für Bild-Pull-Requests (nur lokal, nicht Teil der App)
+tools/check-codex-pr.mjs  Prüfskript für Pull Requests (lokal und per GitHub Action, nicht Teil der App)
 ```
 
 Kein Build-Schritt, keine Abhängigkeiten – reines HTML, CSS und JavaScript (ES-Module).
@@ -146,7 +146,7 @@ Frauen-Varianten liegen unter `img/exercises/w/<id>-<n>.webp` und stehen in `IMA
 
 ## Updates ausliefern
 
-Nach Änderungen an App-Dateien in `sw.js` die Konstante `VERSION` erhöhen (z. B. `kb-coach-v2`), damit installierte Apps die neue Fassung laden.
+Nach Änderungen an App-Dateien in `sw.js` die Konstante `VERSION` erhöhen (z. B. `boly-fit-v71`), damit installierte Apps die neue Fassung laden.
 
 ## Datenschutz
 
