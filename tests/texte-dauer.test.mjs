@@ -44,6 +44,7 @@ const SHARED_OK = {
   'backpack-row': ['Rudern beidhändig, leichter Rucksack', 'Rudern beidhändig, mittlerer Rucksack', 'Rudern beidhändig, schwerer Rucksack'],
   'backpack-row-one-arm': ['Einarmiges Rudern mit Rucksack', 'Einarmiges Rudern, oben halten'],
   'back-extension-superman': ['Superman', 'Superman mit Halten'],
+  'table-row': ['Tisch-Rudern, Beine gestreckt', 'Tisch-Rudern, oben halten'],
   ytw: ['Y-T-W am Boden', 'Y-T-W mit Halten', 'Y-T-W mit Wasserflaschen'],
 };
 

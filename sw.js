@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'boly-fit-v71';
+const VERSION = 'boly-fit-v72';
 // Bildercache (Laufzeit, v. a. die nachgeladenen Frauenbilder). Er bleibt über App-Updates erhalten.
 // Notfall (SECURITY.md, „Notfallplan“): Generation erhöhen (boly-fit-img-2 …), dann leert activate ihn.
 const IMG_CACHE = 'boly-fit-img-1';

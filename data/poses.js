@@ -3,7 +3,8 @@
 // h = Kopf, s = Schulter, hp = Hüfte, k/f = vorderes Knie/Fuß, e/w = vorderer Ellbogen/Hand,
 // k2/f2, e2/w2 = hinteres Bein/Arm (heller), kb = Kettlebell-Mitte, spine = Rückenkurve,
 // pk = Rucksack [x, y, Drehung in Grad], wall = senkrechte Wand bei x,
-// box = Unterlage (Bank, Stufe) [x links, x rechts, Höhe der Oberkante y].
+// box = Unterlage (Bank, Stufe) [x links, x rechts, Höhe der Oberkante y],
+// tbl = Tisch über der Figur [x Kante (Griff), x rechts, Höhe der Platte y].
 
 const STAND = { h: [100, 48], s: [100, 66], hp: [100, 120], k: [101, 162], f: [100, 204] };
 const LYING = { h: [32, 190], s: [50, 196], hp: [104, 196], k: [124, 170], f: [146, 203] };
@@ -88,6 +89,13 @@ export const POSES = {
   packrow_up: { h: [140, 104], s: [124, 115], hp: [76, 140], k: [112, 170], f: [100, 204], e: [100, 105], w: [104, 132], pk: [104, 145, 0] },
   packrow1_down: { h: [140, 112], s: [123, 118], hp: [72, 136], k: [110, 170], f: [104, 204], k2: [66, 172], f2: [58, 204], e2: [118, 144], w2: [112, 168], e: [122, 146], w: [121, 172], pk: [121, 185, 0] },
   packrow1_up: { h: [140, 112], s: [123, 118], hp: [72, 136], k: [110, 170], f: [104, 204], k2: [66, 172], f2: [58, 204], e2: [118, 144], w2: [112, 168], e: [100, 112], w: [100, 140], pk: [100, 153, 0] },
+  // Tisch-Rudern (table-row): Rückenlage unter dem Tisch, Kopf rechts, Hände an der Tischkante (bis Codex Bilder liefert)
+  tablerow_down: { h: [166, 177], s: [148, 180], hp: [92, 190], k: [52, 197], f: [14, 204], e: [148, 152], w: [147, 125], tbl: [144, 198, 122] },
+  tablerow_up: { h: [165, 137], s: [146, 140], hp: [90, 167], k: [50, 187], f: [14, 204], e: [132, 158], w: [142, 125], tbl: [144, 198, 122] },
+  tablerow_knees_down: { h: [165, 184], s: [148, 180], hp: [99, 168], k: [56, 158], f: [66, 204], e: [148, 152], w: [147, 125], tbl: [144, 198, 122] },
+  tablerow_knees_up: { h: [165, 137], s: [146, 140], hp: [97, 151], k: [58, 160], f: [66, 204], e: [132, 158], w: [142, 125], tbl: [144, 198, 122] },
+  tablerow_raised_down: { h: [166, 182], s: [148, 180], hp: [92, 174], k: [52, 170], f: [16, 166], e: [148, 152], w: [147, 125], tbl: [144, 198, 122], box: [0, 40, 168] },
+  tablerow_raised_up: { h: [165, 137], s: [146, 140], hp: [90, 151], k: [50, 159], f: [16, 166], e: [132, 158], w: [142, 125], tbl: [144, 198, 122], box: [0, 40, 168] },
   bridge_down: { h: [32, 190], s: [50, 196], hp: [104, 196], k: [124, 170], f: [146, 203], e: [77, 200], w: [104, 202] },
   bridge_up: { h: [32, 190], s: [50, 196], hp: [98, 177], k: [138, 161], f: [146, 203], e: [77, 200], w: [100, 201] },
   bridge_pack_down: { h: [32, 190], s: [50, 196], hp: [104, 196], k: [124, 170], f: [146, 203], e: [70, 188], w: [94, 178], pk: [102, 182, 90] },
