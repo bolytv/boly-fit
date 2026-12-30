@@ -24,12 +24,13 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
     - `back-extension-temples-1.webp`: „Same character and style. Side view from slightly above, lying face down, head on the right. Prone back extension with hands at the temples, start: lying flat, legs long and hip-width, fingertips touching the temples, elbows pointing out to the sides, chest on the floor, forehead just above the floor.“
     - `back-extension-temples-2.webp`: „Same character and style, same camera position and scale. Prone back extension with hands at the temples, top: glutes squeezed, chest lifted a hand's width off the floor, fingertips still at the temples, elbows out to the sides, eyes looking at the floor, neck long.“
     - Frau: Charakter-Prompt aus Abschnitt 3c, Pose und Ausschnitt exakt wie das Männerbild.
-  - Eintrag in `data/images.js`: `'back-extension-temples': 2` in `IMAGES` und in `IMAGES_W`. In `sw.js` nur die Männerbilder in den Precache, `VERSION` erhöhen. Achtung: Solange der Schlüssel nur in `IMAGES` steht, blendet `womanReady()` die Auswahl Mann/Frau aus – Mann und Frau deshalb im selben PR liefern.
+  - Eintrag in `data/images.js`: `'back-extension-temples': 2` in `IMAGES` und in `IMAGES_W`. In `sw.js` nur die Männerbilder in den Precache, `VERSION` erhöhen (Schreibweise `boly-fit-vNN`). Achtung: Solange der Schlüssel nur in `IMAGES` steht, blendet `womanReady()` die Auswahl Mann/Frau aus – Mann und Frau deshalb im selben PR liefern.
   - Prüfen: `node tools/check-codex-pr.mjs origin/main HEAD`. PR auf frischem `codex/…`-Branch, erst nach dem Merge von `claude/fix-texte-dauer`. **Kein Merge ohne Freigabe von @bolytv.**
 
 ## In Arbeit
 
-- [ ] T16 · Codex · Bilder: Trainingsmodell Frau für alle Übungen und Pilates-Plan (Mann und Frau)
+- [x] T16 · Codex · Bilder: Trainingsmodell Frau für alle Übungen und Pilates-Plan (Mann und Frau)
+  - **Erledigt:** Alle Bilder sind mit #17 und #21 in `main`, die Auswahl Mann/Frau ist sichtbar. Der Codex-PR #22 zu T16 wurde geschlossen.
   - Hintergrund: Die App hat jetzt den Plan „Pilates“ und die Einstellung „Trainingsmodell: Mann / Frau“ (Zweig `claude/pilates`). Die Auswahl Mann/Frau (Einrichtung, Mehr, Planseite) erscheint erst, wenn alle Bilder gemergt sind (`womanReady()` in `js/figure.js` prüft `data/images.js`); bis dahin zeigt die App den Mann. Es eilt nicht, gern in Gruppen.
   - Ablauf wie bei T13 und T15 (Bilder mit ChatGPT erstellen); keine kostenpflichtigen APIs ohne Freigabe (siehe `AGENTS.md`).
   - Prompts in `docs/BILD-PROMPTS.md`: Abschnitt 3c (Frau, Charakter-Prompt einmal vorweg, Pose und Ausschnitt exakt wie beim Männerbild derselben Datei), Abschnitt 3d (Pilates, je Datei ein Prompt).
@@ -39,7 +40,7 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - **Kopf richtig herum!** Bei früheren Bildern standen Köpfe in Umkehr- und Bodenpositionen verdreht oder auf dem Kopf. Bei Rückenlage, Seitlage, Bauchlage, Abrollen und Aufrollen jedes Bild vor dem Speichern prüfen: Gesicht, Kinn und Hals natürlich zur Körperlage, nie kopfüber.
   - Dateinamen exakt wie unten. Frau: Unterordner `img/exercises/w/`, gleicher Name wie das Männerbild.
   - Eintrag in `data/images.js` wie gehabt: Mann in `IMAGES` (z. B. `'pi-bridge': 2`), Frau in `IMAGES_W` (z. B. `'swing': 2`). Eine Übung zählt erst, wenn alle ihre Bilder da sind.
-  - `sw.js`: nur die **Männerbilder** in den Precache, Frauenbilder **nicht** (die App lädt sie nach, wenn „Frau“ gewählt ist). `VERSION` erhöhen.
+  - `sw.js`: nur die **Männerbilder** in den Precache, Frauenbilder **nicht** (die App lädt sie nach, wenn „Frau“ gewählt ist). `VERSION` erhöhen (z. B. `boly-fit-v70` → `boly-fit-v71`).
   - Prüfen: `node tools/check-codex-pr.mjs origin/main HEAD` (kennt `img/exercises/w/` und prüft den Precache).
   - PR auf einem frischen `codex/…`-Branch von `main`, kleine Gruppen (z. B. erst Pilates Mann, dann Pilates Frau, dann Frau Grundübungen …). **Kein Merge ohne Freigabe von @bolytv.**
   - **A) Frau für jede vorhandene Übung – 137 Dateien** unter `img/exercises/w/` (`w/clean-1.webp` darf wie beim Mann eine Kopie von `w/one-arm-swing-1.webp` sein):
@@ -220,6 +221,8 @@ Format: `- [ ] T<Nr> · <Zuständig> · <Aufgabe>` und darunter eingerückt die 
   - 14 von 14 Bildern in PR #5 (altes Repo), von Claude Code geprüft, wartet auf Freigabe von @bolytv
 
 ## Erledigt
+
+- [x] T16: Trainingsmodell Frau für alle Übungen und Pilates-Bilder (Mann und Frau), mit #17 und #21 – Codex, geprüft von Claude Code; #22 geschlossen
 
 - [x] Runde 2: Equipment, Trainingssicherheit, Pläne (Zweig `claude/runde2`, kein PR, wartet auf Freigabe von @bolytv) – Claude Code
   - Equipment: Ohne Rucksack bzw. Bank ersetzt der Trainer Stufen und Übungen (beste Stufe ohne Rucksack, Rudern mit Rucksack → Y-T-W, Bulgarische Kniebeuge ohne Bank → Ausfallschritt rückwärts) und zeigt „ohne Rucksack: …“ in Liste, Plan und Trainer; ohne Matte bzw. Handtuch ein Hinweis. Tests: `tests/equipment.test.mjs`.

@@ -1,7 +1,9 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'kb-coach-v69';
-const RUNTIME = 'kb-coach-img';
+const VERSION = 'boly-fit-v70';
+// Bildercache (Laufzeit, v. a. die nachgeladenen Frauenbilder). Er bleibt über App-Updates erhalten.
+// Notfall (SECURITY.md, „Notfallplan“): Generation erhöhen (boly-fit-img-2 …), dann leert activate ihn.
+const IMG_CACHE = 'boly-fit-img-1';
 
 const APP_FILES = [
   './',
@@ -266,9 +268,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(async (keys) => {
-      // Alte App-Fassungen gehen weg. Der Laufzeit-Bildcache bleibt (sonst wären die nachgeladenen
-      // Frauenbilder nach jedem Update offline wieder weg); daraus fliegt nur, was es nicht mehr gibt.
-      const old = keys.filter((k) => k !== VERSION && k !== RUNTIME);
+      // Alle anderen Caches gehen weg: alte App-Fassungen, Bildercaches anderer Generation und die
+      // alten Namen (kb-coach-v…, kb-coach-img). Der Bildercache der aktuellen Generation bleibt (sonst wären
+      // die nachgeladenen Frauenbilder nach jedem Update offline wieder weg); daraus fliegt nur, was es nicht
+      // mehr gibt.
+      const old = keys.filter((k) => k !== VERSION && k !== IMG_CACHE);
       await Promise.all(old.map((k) => caches.delete(k)));
       await pruneRuntime().catch(() => {});
       await self.clients.claim();
@@ -296,11 +300,13 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   const key = url.origin + url.pathname;
 
-  // Übungsbilder: aus dem Cache (Precache oder Laufzeit-Cache), sonst laden und im Laufzeit-Cache ablegen
+  // Übungsbilder: zuerst aus dem Precache dieser Version (der Bildercache darf ihn nie überdecken), dann aus
+  // dem Bildercache, sonst laden und im Bildercache ablegen
   if (url.pathname.startsWith(IMG_DIR) && IMG_PATH.test(url.pathname.slice(IMG_DIR.length))) {
     event.respondWith(
-      caches.open(RUNTIME).then(async (cache) => {
-        const hit = await caches.match(req, { ignoreSearch: true });
+      caches.open(IMG_CACHE).then(async (cache) => {
+        const app = await caches.open(VERSION);
+        const hit = (await app.match(key)) || (await cache.match(key));
         if (hit) return hit;
         const res = await fetch(req);
         // Erst ablegen, dann antworten: Ist das Bild bei der App angekommen, liegt es auch offline bereit.
@@ -343,7 +349,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 /**
- * Laufzeit-Bildcache aufräumen: Welche Bilder es gibt, steht in data/images.js (IMAGES Mann, IMAGES_W
+ * Bildercache aufräumen: Welche Bilder es gibt, steht in data/images.js (IMAGES Mann, IMAGES_W
  * Frau; „'<id>': <Anzahl>,“). Die Datei kommt aus dem gerade installierten Precache. Gelöscht wird jeder
  * Eintrag, der dort nicht (mehr) vorkommt. Lässt sich die Liste nicht lesen, bleibt alles, wie es ist.
  */
@@ -360,7 +366,7 @@ async function pruneRuntime() {
     }
   });
   if (valid.size < 50) return; // Liste offenbar nicht lesbar: nichts löschen
-  const cache = await caches.open(RUNTIME);
+  const cache = await caches.open(IMG_CACHE);
   const keys = await cache.keys();
   await Promise.all(keys.filter((r) => !valid.has(r.url)).map((r) => cache.delete(r)));
 }
