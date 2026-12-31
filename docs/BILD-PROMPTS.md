@@ -961,6 +961,50 @@ Same character and style. Side view, facing right, same camera position and scal
 
 ---
 
+### Tisch-Rudern – `table-row` (Stufen 2–3, Beine gestreckt)
+
+Für alle drei Varianten das gleiche Bildformat, denselben Tisch, Kamerawinkel, Maßstab und dieselbe Bodenlinie verwenden. Für die Frau den Charakter-Prompt aus Abschnitt 3c verwenden und Pose, Tisch und Ausschnitt des jeweiligen Männerbildes exakt übernehmen.
+
+`table-row-1.webp`
+```text
+Same character and style. Slight three-quarter side view from the head end as in the reference photo, head right and feet left. Inverted row under a sturdy four-legged wooden dining table, about 75 cm high, with a solid top and a smooth straight edge. The athlete lies face up lengthwise between the four table legs. The legs and hips extend under the tabletop to the left, the chest is under the short right edge and the head extends beyond it. The near right post crosses a narrow strip of the shirt, the far post stays behind the shoulder. Keep both hands visible at the two ends of the short edge, gripping it shoulder-width apart, thumbs underneath and fingers on top. Bottom position, chest directly below the edge, arms extended upwards from the shoulders, shoulders just above the floor. Legs straight, only the heels on the floor, body in one straight line from heels to head.
+```
+
+`table-row-2.webp`
+```text
+Same character and style. Slight three-quarter side view from the head end as in the reference photo, head right and feet left. Inverted row under a sturdy four-legged wooden dining table, about 75 cm high, with a solid top and a smooth straight edge. The athlete lies face up lengthwise between the four table legs. The legs and hips extend under the tabletop to the left, the chest is under the short right edge and the head extends beyond it. The near right post crosses a narrow strip of the shirt, the far post stays behind the shoulder. Keep both hands visible at the two ends of the short edge, gripping it shoulder-width apart, thumbs underneath and fingers on top. Top position, same camera, scale and foot placement. Pull the chest to the edge, elbows tucked towards the hips, shoulder blades squeezed, chin neutral, face clear of the tabletop. Legs straight, only the heels on the floor, body in one straight line from heels to head.
+```
+
+---
+
+### Tisch-Rudern mit gebeugten Knien – Stufe 1 (`table-row-knees`)
+
+`table-row-knees-1.webp`
+```text
+Same character and style. Slight three-quarter side view from the head end as in the reference photo, head right and feet left. Inverted row under a sturdy four-legged wooden dining table, about 75 cm high, with a solid top and a smooth straight edge. The athlete lies face up lengthwise between the four table legs. The legs and hips extend under the tabletop to the left, the chest is under the short right edge and the head extends beyond it. The near right post crosses a narrow strip of the shirt, the far post stays behind the shoulder. Keep both hands visible at the two ends of the short edge, gripping it shoulder-width apart, thumbs underneath and fingers on top. Bottom position, chest directly below the edge, arms extended upwards from the shoulders, shoulders just above the floor. Knees bent, feet flat on the floor close to the glutes, body in one straight line from knees to head.
+```
+
+`table-row-knees-2.webp`
+```text
+Same character and style. Slight three-quarter side view from the head end as in the reference photo, head right and feet left. Inverted row under a sturdy four-legged wooden dining table, about 75 cm high, with a solid top and a smooth straight edge. The athlete lies face up lengthwise between the four table legs. The legs and hips extend under the tabletop to the left, the chest is under the short right edge and the head extends beyond it. The near right post crosses a narrow strip of the shirt, the far post stays behind the shoulder. Keep both hands visible at the two ends of the short edge, gripping it shoulder-width apart, thumbs underneath and fingers on top. Top position, same camera, scale and foot placement. Pull the chest to the edge, elbows tucked towards the hips, shoulder blades squeezed, chin neutral, face clear of the tabletop. Knees bent, feet flat on the floor close to the glutes, body in one straight line from knees to head.
+```
+
+---
+
+### Tisch-Rudern mit erhöhten Füßen – Stufe 4 (`table-row-raised`)
+
+`table-row-raised-1.webp`
+```text
+Same character and style. Slight three-quarter side view from the head end as in the reference photo, head right and feet left. Inverted row under a sturdy four-legged wooden dining table, about 75 cm high, with a solid top and a smooth straight edge. The athlete lies face up lengthwise between the four table legs. The legs and hips extend under the tabletop to the left, the chest is under the short right edge and the head extends beyond it. The near right post crosses a narrow strip of the shirt, the far post stays behind the shoulder. Keep both hands visible at the two ends of the short edge, gripping it shoulder-width apart, thumbs underneath and fingers on top. Bottom position, chest directly below the edge, arms extended upwards from the shoulders, shoulders just above the floor. Heels resting on a plain knee-high grey bench, legs straight, body almost horizontal.
+```
+
+`table-row-raised-2.webp`
+```text
+Same character and style. Slight three-quarter side view from the head end as in the reference photo, head right and feet left. Inverted row under a sturdy four-legged wooden dining table, about 75 cm high, with a solid top and a smooth straight edge. The athlete lies face up lengthwise between the four table legs. The legs and hips extend under the tabletop to the left, the chest is under the short right edge and the head extends beyond it. The near right post crosses a narrow strip of the shirt, the far post stays behind the shoulder. Keep both hands visible at the two ends of the short edge, gripping it shoulder-width apart, thumbs underneath and fingers on top. Top position, same camera, scale and foot placement. Pull the chest to the edge, elbows tucked towards the hips, shoulder blades squeezed, chin neutral, face clear of the tabletop. Heels resting on a plain knee-high grey bench, legs straight, body almost horizontal.
+```
+
+---
+
 ### Beckenheben – `bridge` (Stufe 1, Basis)
 
 Bodenübung, leicht von oben, Kopf links (wie die Hüftbrücke).
@@ -1721,6 +1765,12 @@ Die Frauen-Varianten (Abschnitt 3c) und die Pilates-Bilder (Abschnitt 3d) stehen
 | Skater Squat | `split-squat-skater-1.webp`, `split-squat-skater-2.webp` | ✅ |
 | Rudern mit Rucksack (`backpack-row`) | `backpack-row-1.webp`, `backpack-row-2.webp` | ✅ |
 | Einarmiges Rudern mit Rucksack | `backpack-row-one-arm-1.webp`, `backpack-row-one-arm-2.webp` | ✅ |
+| Tisch-Rudern (Mann) | `table-row-1.webp`, `table-row-2.webp` | ✅ |
+| Tisch-Rudern (Frau) | `w/table-row-1.webp`, `w/table-row-2.webp` | ✅ |
+| Tisch-Rudern mit gebeugten Knien (Mann) | `table-row-knees-1.webp`, `table-row-knees-2.webp` | ✅ |
+| Tisch-Rudern mit gebeugten Knien (Frau) | `w/table-row-knees-1.webp`, `w/table-row-knees-2.webp` | ✅ |
+| Tisch-Rudern mit erhöhten Füßen (Mann) | `table-row-raised-1.webp`, `table-row-raised-2.webp` | ✅ |
+| Tisch-Rudern mit erhöhten Füßen (Frau) | `w/table-row-raised-1.webp`, `w/table-row-raised-2.webp` | ✅ |
 | Beckenheben (`bridge`) | `bridge-1.webp`, `bridge-2.webp` | ✅ |
 | Beckenheben mit Rucksack | `bridge-pack-1.webp`, `bridge-pack-2.webp` | ✅ |
 | Einbeiniges Beckenheben | `bridge-single-1.webp`, `bridge-single-2.webp` | ✅ |
