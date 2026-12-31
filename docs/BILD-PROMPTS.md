@@ -1116,7 +1116,7 @@ Same character and style, same camera position and scale. Prone W: lying face do
 
 ---
 
-### Rückenstrecker – `back-extension` (Stufen 1–2, Basis)
+### Rückenstrecker – `back-extension` (Stufe 1, Basis)
 
 `back-extension-1.webp`
 ```text
@@ -1126,6 +1126,18 @@ Same character and style. Side view from slightly above, lying face down, head o
 `back-extension-2.webp`
 ```text
 Same character and style, same camera position and scale. Prone back extension, top: glutes squeezed, chest lifted a hand's width off the floor, arms beside the body lifted slightly, eyes looking at the floor, neck long.
+```
+
+### Rückenstrecker mit Händen an den Schläfen – Stufe 2 (`back-extension-temples`)
+
+`back-extension-temples-1.webp`
+```text
+Same character and style. Match the camera, scale and floor line of the basic back extension. Side view from slightly above, lying face down, head on the right, legs long and hip-width apart. Keep fingertips lightly touching the temples just in front of the ears, elbows pointing out to the sides. Start with chest on the floor and forehead just above the floor.
+```
+
+`back-extension-temples-2.webp`
+```text
+Same character and style. Match the camera, scale and floor line of the basic back extension. Side view from slightly above, lying face down, head on the right, legs long and hip-width apart. Keep fingertips lightly touching the temples just in front of the ears, elbows pointing out to the sides. Top position, glutes squeezed, chest lifted a hand’s width off the floor, eyes looking down, neck long. Keep pelvis and legs grounded.
 ```
 
 ### Superman – Stufen 3–4 (`back-extension-superman`)
@@ -1780,6 +1792,7 @@ Die Frauen-Varianten (Abschnitt 3c) und die Pilates-Bilder (Abschnitt 3d) stehen
 | Pike-Liegestütz an der Wand | `pike-pushup-wall-1.webp`, `pike-pushup-wall-2.webp` | ✅ |
 | Y-T-W am Boden (`ytw`) | `ytw-1.webp`, `ytw-2.webp`, `ytw-3.webp` | ✅ |
 | Rückenstrecker (`back-extension`) | `back-extension-1.webp`, `back-extension-2.webp` | ✅ |
+| Rückenstrecker mit Händen an den Schläfen | `back-extension-temples-1.webp`, `back-extension-temples-2.webp`, `w/back-extension-temples-1.webp`, `w/back-extension-temples-2.webp` | ✅ |
 | Superman | `back-extension-superman-1.webp`, `back-extension-superman-2.webp` | ✅ |
 | Bergsteiger (`mountain-climber`) | `mountain-climber-1.webp`, `mountain-climber-2.webp` | ✅ |
 | Squat Thrust (`squat-thrust`) | `squat-thrust-1.webp`, `squat-thrust-2.webp` | ✅ |
