@@ -20,6 +20,10 @@ const env = {
   GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.invalid',
   GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.invalid',
   GIT_CONFIG_NOSYSTEM: '1', HOME: dir, GIT_INDEX_FILE: join(dir, 'test-index'),
+  // Git für Windows lehnt Pfade mit Zeichen, die NTFS nicht kennt (Tab, Zeilenumbruch, "), schon in update-index ab.
+  // Die Tests legen solche Pfade nur als Git-Objekte an (kein Checkout), deshalb hier nur im Wegwerf-Repo erlauben.
+  // Das Prüfskript selbst bleibt unverändert und muss sie weiter mit 3 ablehnen.
+  GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.protectNTFS', GIT_CONFIG_VALUE_0: 'false',
 };
 const git = (args, input) => execFileSync('git', args, { cwd: dir, env, input, encoding: 'utf8' }).trim();
 
