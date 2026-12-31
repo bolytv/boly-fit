@@ -11,6 +11,7 @@ import * as coach from './coach.js';
 import { ICON } from './icons.js';
 import { exportBackup, importBackup } from './backup.js';
 import { buildIcs, shareIcs } from './calendar.js';
+import { versionLabel, buildNumber } from './version.js';
 
 // Schutz vor Einbetten (Clickjacking): Läuft die App in einem Rahmen (iframe) einer anderen Seite,
 // zeigt sie ihren Inhalt nicht an. Bis hierher ist die Seite per CSS unsichtbar (html ohne .app-ok).
@@ -1094,7 +1095,8 @@ function renderSettings() {
       <label class="btn ghost">Importieren<input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
-    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version 1.0 · <a href="datenschutz.html">Datenschutz</a></p>`;
+    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version <span id="app-version">${versionLabel(null)}</span> · <a href="datenschutz.html">Datenschutz</a></p>`;
+  buildNumber().then((n) => { const el = $('#app-version'); if (el) el.textContent = versionLabel(n); });
   bellEditor($('#bells'), null, 'Keine Kettlebell eingetragen. Körpergewicht, Pilates und Mobilität gehen ohne. Vor einem Kettlebell-Plan fragt die App nach deinen Kettlebells.');
   dayEditor($('#days'));
   bindXp();
