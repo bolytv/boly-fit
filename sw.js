@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Bei jeder Änderung an App-Dateien VERSION erhöhen, damit Handys die neue Fassung laden.
-const VERSION = 'boly-fit-v73';
+const VERSION = 'boly-fit-v75';
 // Bildercache (Laufzeit, v. a. die nachgeladenen Frauenbilder). Er bleibt über App-Updates erhalten.
 // Notfall (SECURITY.md, „Notfallplan“): Generation erhöhen (boly-fit-img-2 …), dann leert activate ihn.
 const IMG_CACHE = 'boly-fit-img-1';
@@ -31,6 +31,7 @@ const APP_FILES = [
   './js/gate.js',
   './js/gate-config.js',
   './js/app.js',
+  './js/version.js',
   './js/backup.js',
   './js/calendar.js',
   './js/store.js',
@@ -132,6 +133,8 @@ const APP_FILES = [
   './img/exercises/pike-pushup-2.webp',
   './img/exercises/back-extension-1.webp',
   './img/exercises/back-extension-2.webp',
+  './img/exercises/back-extension-temples-1.webp',
+  './img/exercises/back-extension-temples-2.webp',
   './img/exercises/mountain-climber-1.webp',
   './img/exercises/mountain-climber-2.webp',
   './img/exercises/squat-thrust-1.webp',

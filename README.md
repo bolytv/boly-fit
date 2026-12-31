@@ -146,7 +146,7 @@ Frauen-Varianten liegen unter `img/exercises/w/<id>-<n>.webp` und stehen in `IMA
 
 ## Updates ausliefern
 
-Nach Änderungen an App-Dateien in `sw.js` die Konstante `VERSION` erhöhen (z. B. `boly-fit-v71`), damit installierte Apps die neue Fassung laden.
+Nach Änderungen an App-Dateien in `sw.js` die Konstante `VERSION` erhöhen (z. B. `boly-fit-v71`), damit installierte Apps die neue Fassung laden. Die sichtbare Version in den Einstellungen („Version 1.0“, „1.1“ …) ergibt sich daraus über `js/version.js` (1.0 = `boly-fit-v75`); nur für ein großes Update (2.0) dort `MAJOR` erhöhen und `BASE` auf die neue Nummer setzen.
 
 ## Datenschutz
 
