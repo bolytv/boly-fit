@@ -160,11 +160,17 @@ test('Migration: Bestandsnutzer bekommen den Tisch einmalig, ein abgewählter Ti
   assert.deepEqual([...S.get().profile.equip].sort(), ['mat', 'table']);
 });
 
-test('Bilder: noch keine Fotos – Strichfigur, Auswahl Mann/Frau unberührt', () => {
+test('Bilder: je 2 für Mann und Frau, jede Stufe hat Bilder, Auswahl Mann/Frau bleibt möglich', () => {
   for (const k of ['table-row', 'table-row-knees', 'table-row-raised']) {
-    assert.ok(!Object.hasOwn(IMAGES, k), k);
-    assert.ok(!Object.hasOwn(IMAGES_W, k), k);
+    assert.equal(IMAGES[k], 2, `${k} Mann`);
+    assert.equal(IMAGES_W[k], 2, `${k} Frau`);
   }
-  // womanReady() (js/figure.js) vergleicht nur IMAGES mit IMAGES_W und Pilates: Tisch-Rudern ist keine Pilates-Übung
+  // Jede Stufe zeigt ein Bild mit Eintrag in beiden Modellen (sonst Strichfigur bzw. Mann/Frau ausgeblendet)
+  for (const [i, l] of EX['table-row'].levels.entries()) {
+    const key = l.img ?? 'table-row';
+    assert.ok(Object.hasOwn(IMAGES, key) && Object.hasOwn(IMAGES_W, key), `Stufe ${i + 1}: ${key}`);
+  }
+  // womanReady() (js/figure.js): jedes Männerbild hat das Frauenbild mit gleicher Anzahl
+  assert.ok(Object.entries(IMAGES).every(([k, n]) => IMAGES_W[k] === n));
   assert.notEqual(EX['table-row'].cat, 'pilates');
 });
