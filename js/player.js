@@ -424,7 +424,7 @@ function restTxt(s) {
   else if (next.interval) {
     const blk = W.steps.filter((x) => x.bi === next.bi);
     const exs = [...new Set(blk.map((x) => plural(x)))];
-    parts.push(`Als Nächstes: ${next.interval.replace(/\s*\d+$/, '')}, ${exs.join(' und ')} im Wechsel.`);
+    parts.push(`Als Nächstes: ${next.interval.replace(/\s*\d+$/, '')}, ${andList(exs)} im Wechsel.`);
     // im Intervall selbst ist keine Zeit für Tipps: Technik bzw. Tipps kommen hier in der Pause davor
     const firsts = firstsOf(next.bi);
     const tech = techTxt(firsts, budget());
@@ -433,7 +433,7 @@ function restTxt(s) {
   } else if (next.flow) parts.push('Als Nächstes: der Zirkel.');
   else if (next.pair) {
     const pair = W.steps.filter((x) => x.bi === next.bi && x.setNo === 1).map((x) => nm(x));
-    parts.push(`Als Nächstes: ${next.pair.replace(/\s*\d+$/, '')}, ${pair.join(' und ')} im Wechsel.`);
+    parts.push(`Als Nächstes: ${next.pair.replace(/\s*\d+$/, '')}, ${andList(pair)} im Wechsel.`);
     parts.push(techTxt(firstsOf(next.bi), budget()));
   } else {
     parts.push(vary('next', [`Als Nächstes: ${nm(next)}.`, `Danach: ${nm(next)}.`, `Gleich: ${nm(next)}.`]));
@@ -442,7 +442,10 @@ function restTxt(s) {
   return parts.filter(Boolean).join(' ');
 }
 
-/** Supersatz bzw. Intervall-Paar: zwei Übungen im Wechsel. */
+/** „A und B“ bzw. „A, B und C“ für die Ansage. */
+const andList = (xs) => (xs.length > 2 ? `${xs.slice(0, -1).join(', ')} und ${xs[xs.length - 1]}` : xs.join(' und '));
+
+/** Supersatz bzw. Intervall-Paar: zwei (oder drei) Übungen im Wechsel. */
 function pairTxt(s, prev) {
   const ex = X(s);
   const reps = coach.repsPhrase(ex, s.reps, s.perSide);
@@ -451,7 +454,7 @@ function pairTxt(s, prev) {
     const kind = s.pair.replace(/\s*\d+$/, '');
     const names = W.steps.filter((x) => x.bi === s.bi && x.setNo === 1).map((x) => nm(x));
     const first = !prev || prev.section !== 'Training';
-    return [first ? `Wir starten mit dem ${kind}.` : `${kind}.`, `${names.join(' und ')} im Wechsel, ${num(s.setTotal, { fem: true })} Runden.`,
+    return [first ? `Wir starten mit dem ${kind}.` : `${kind}.`, `${andList(names)} im Wechsel, ${num(s.setTotal, { fem: true })} Runden.`,
       `Zuerst ${name}: ${reps}.`, tipTxt(s)].join(' ');
   }
   if (s.setNo === 1) return [`Jetzt ${name}: ${reps}.`, tipTxt(s)].join(' ');
@@ -837,7 +840,7 @@ function timedDone(s) {
   const fromTrack = W.track;
   if (!fromTrack) coach.beep({ name: 'go', freq: 990, ms: 350 });
   coach.vibrate([150, 80, 150]);
-  if (s.kind === 'work' && s.mode === 'time') markDone(W.i, s.reps ?? 1);
+  if (s.kind === 'work' && s.mode === 'time') markDone(W.i, s.emom ? W.done[W.i] ?? s.reps : s.reps ?? 1); // EMOM: eingetragene Wdh.
   afterDone(s, { afterBeep: !fromTrack });
 }
 
@@ -912,6 +915,7 @@ function render() {
         ${ringHtml(visualHtml(ex, { size: 'lg' }))}
         <div class="pl-meta">${nx.side ? `<b>${nx.side === 'links' ? 'Linke' : 'Rechte'} Seite</b> · ` : ''}${turnName(nx) ? `<b>${turnName(nx)}</b> · ` : ''}${nx.seconds} s</div>
         <h2 class="pl-ex">${ex.name}</h2>
+        ${swapLine(nx)}
         <div class="pl-num"><span class="big" id="pl-count">${fmtSec(s.seconds)}</span></div>
         ${how && !s.turn ? `<p class="pl-note">${how}</p>` : ''}
         ${sideNote(nx)}
@@ -944,18 +948,19 @@ function render() {
     const lvl = ex.levels ? `<button class="chip weight" data-act="level">Stufe ${ex.level + 1}/${ex.levels.length} ▾</button>` : '';
     const doneVal = W.done[W.i] ?? s.reps;
     const vb = s.blk ?? W.blocks[s.bi];
-    const variant = s.section === 'Training' && !s.rampBlock && vb?.ex && atTop(vb) ? variantFor(s.ex) : null;
+    const variant = s.section === 'Training' && !s.rampBlock && vb?.ex && atTop(vb) ? variantFor(s.ex, vb.type) : null;
     const nav = `<div class="pl-row small">
           <button class="link" data-act="prev">‹ Zurück</button>
           ${painable(s) ? '<button class="link" data-act="pain">Tut weh</button>' : ''}
           <button class="link" data-act="skip">Überspringen ›</button>
         </div>`;
     body = `
-      <div class="pl-work${timed ? '' : ' pl-reps'}">
+      <div class="pl-work${timed ? '' : ' pl-reps'}${s.emom ? ' pl-emom' : ''}">
         <div class="pl-stage">
         ${ringHtml(visualHtml(ex, { size: 'lg' }), timed ? 1 : (s.setNo ?? 1) / (s.setTotal || 1))}
         <div class="pl-meta">${s.label || (s.setTotal > 1 ? (s.flow ? `Runde ${s.setNo}/${s.setTotal}` : `Satz ${s.setNo} von ${s.setTotal}`) : '')}${s.side ? ` · <b>${s.side === 'links' ? 'Linke' : 'Rechte'} Seite</b>` : ''}${turnName(s) ? ` · <b>${turnName(s)}</b>` : ''}</div>
         <h2 class="pl-ex">${ex.name}</h2>
+        ${swapLine(s)}
         <div class="pl-num">${timed
           ? `<span class="big" id="pl-count">${fmtSec(s.seconds)}</span>`
           : `<span class="big">${s.reps}</span><span class="unit">Wdh.${s.perSide ? '<br>pro Seite' : ''}</span>`}</div>
@@ -965,10 +970,10 @@ function render() {
         </div>
         ${s.rampBlock ? `<p class="pl-ramp">${rampLine(s)}</p>` : ''}
         ${variant ? `<p class="pl-ramp">Variante: ${variant.short}</p>` : ''}
-        ${s.equip ? `<p class="pl-ramp">${s.equip[0].toUpperCase()}${s.equip.slice(1)}</p>` : ''}
         ${s.note ? `<p class="pl-note">${s.note}</p>` : ''}
         ${sideNote(s)}
         ${timed ? `
+          ${s.emom ? doneInput(s, doneVal) : ''}
           <div class="pl-row">
             <button class="btn ghost" data-act="pause">${W.paused ? 'Fortsetzen' : 'Anhalten'}</button>
             <button class="btn" data-act="next">Weiter ›</button>
@@ -976,12 +981,7 @@ function render() {
           ${nav}` : `
           <div class="pl-cta">
             ${nav}
-            <p class="pl-goal" id="pl-goal">Geschafft<span class="sr-only"> von ${s.reps} Wdh.${s.perSide ? ' pro Seite' : ''}</span></p>
-            <div class="pl-done" role="group" aria-labelledby="pl-goal">
-              <button class="icon-btn" data-act="minus" aria-label="Eine Wiederholung weniger">−</button>
-              <b id="pl-doneval" class="big" aria-live="polite">${doneVal}</b>
-              <button class="icon-btn" data-act="plus" aria-label="Eine Wiederholung mehr">+</button>
-            </div>
+            ${doneInput(s, doneVal)}
             <button class="btn primary xl pl-fertig" data-act="done">Fertig</button>
           </div>`}
         </div>
@@ -998,6 +998,24 @@ function render() {
   }
   root.onclick = onClick;
 }
+
+/**
+ * Eingabe „Geschafft“ mit − und +: bei Sätzen und in jeder EMOM-Minute (dort vorbelegt mit dem Ziel; wer in
+ * einer Minute nicht alle Wiederholungen geschafft hat, tippt in der Restzeit auf −). Zählt für Verlauf und Steigerung.
+ */
+const doneInput = (s, v) => `
+            <div${s.emom ? ' class="pl-done-row"' : ''}><p class="pl-goal" id="pl-goal">Geschafft<span class="sr-only"> von ${s.reps} Wdh.${s.perSide ? ' pro Seite' : ''}</span></p>
+            <div class="pl-done" role="group" aria-labelledby="pl-goal">
+              <button class="icon-btn" data-act="minus" aria-label="Eine Wiederholung weniger">−</button>
+              <b id="pl-doneval" class="big" aria-live="polite">${v}</b>
+              <button class="icon-btn" data-act="plus" aria-label="Eine Wiederholung mehr">+</button>
+            </div></div>`;
+
+/**
+ * Ersatz wegen fehlenden Equipments („Ohne Rucksack: statt Rudern mit Rucksack“): kleine Zeile direkt unter dem
+ * Übungsnamen, damit sie auch auf kleinen Displays ohne Scrollen zu sehen ist. Feste App-Texte (equipNote).
+ */
+const swapLine = (s) => (s?.equip ? `<p class="pl-swap">${s.equip[0].toUpperCase()}${s.equip.slice(1)}</p>` : '');
 
 /** Technik der Übung – dauerhaft sichtbar unter den Bedienelementen. */
 function techBox(ex) {
@@ -1115,7 +1133,7 @@ function doAct(act) {
         // (EMOM: Die Wiederholungen der Minute sind geschafft, der Rest der Minute ist Pause)
         const left = Math.max(0, W.paused ? W.pausedLeft / 1000 : (W.endAt - Date.now()) / 1000);
         const sec = Math.min(s.seconds, Math.round(s.seconds - left));
-        if (s.emom || sec >= 1) markDone(W.i, s.reps ?? 1, sec);
+        if (s.emom || sec >= 1) markDone(W.i, s.emom ? W.done[W.i] ?? s.reps : s.reps ?? 1, sec);
         else unmarkDone(W.i);
         if (s.emom) { afterDone(s); break; }
       }
@@ -1549,7 +1567,7 @@ function finish(early = false) {
     // Keine erbrachte Leistung: keine Vorschläge (weder Steigerung noch Rückschritt)
     // Tragen und Halten: Steigerung über die Zeit, ohne Bewertung (Treffer = volle Zeit gehalten)
     const holds = results.filter((r) => r.block.type === 'timed' && isMain(r) && !r.sub && !pained.has(r.ex))
-      .map((r) => ({ block: r.block, weight: r.weight, done: r.holdDone ?? 0, full: r.full ?? 0, planned: r.planned }));
+      .map((r) => ({ block: r.block, weight: r.weight, level: r.level, done: r.holdDone ?? 0, full: r.full ?? 0, planned: r.planned }));
     let sg = counts ? [...suggestions(res), ...holdSuggestions(holds)] : [];
     let note = '';
     if (deload) {

@@ -12,6 +12,7 @@ import { ICON } from './icons.js';
 import { exportBackup, importBackup } from './backup.js';
 import { buildIcs, shareIcs } from './calendar.js';
 import { versionLabel, buildNumber } from './version.js';
+import { CHANGELOG } from '../data/changelog.js';
 
 // Schutz vor Einbetten (Clickjacking): Läuft die App in einem Rahmen (iframe) einer anderen Seite,
 // zeigt sie ihren Inhalt nicht an. Bis hierher ist die Seite per CSS unsichtbar (html ohne .app-ok).
@@ -234,7 +235,7 @@ function blockSummary(b) {
   const wSub = load ? '' : wTxt;
   const side = ex.unilateral ? ' pro Seite' : '';
   // Schwerste Kettlebell bzw. höchste Stufe und oberes Ziel erreicht: kurze Empfehlung für eine Variante
-  const vTxt = atTop(b) ? ` · Variante: ${variantFor(b.ex).short}` : '';
+  const vTxt = atTop(b) ? ` · Variante: ${variantFor(b.ex, b.type).short}` : '';
   // Zwischenstufe: welche Sätze (Leitern, Minuten) mit welcher Kettlebell
   const n = b.type === 'sets' ? b.sets : b.type === 'emom' ? b.minutes : b.type === 'ladder' ? targetFor(b) - (b.less ?? 0) : 0;
   const ramp = rampFor(b, n);
@@ -398,6 +399,31 @@ function quickCheck(base, deload, go) {
       go({ feel, short: feel === 'muede' || lowTime });
     }
   };
+}
+
+/**
+ * „Was ist neu“ (Mehr › ganz unten): Änderungen je Version aus data/changelog.js (feste App-Texte), nur auf Wunsch.
+ * Schließen über den Knopf, einen Tipp daneben oder Escape; danach zurück zum Auslöser. Speichert nichts.
+ */
+function whatsNew() {
+  const opener = document.activeElement;
+  const dlg = document.createElement('div');
+  dlg.className = 'sheet';
+  dlg.innerHTML = `<div class="sheet-card news" role="dialog" aria-modal="true" aria-labelledby="news-title" tabindex="-1">
+    <h3 id="news-title">Was ist neu</h3>
+    ${CHANGELOG.map((e) => `<h4>Version ${e.version}</h4><ul>${e.items.map((t) => `<li>${t}</li>`).join('')}</ul>`).join('')}
+    <button class="btn primary xl" id="news-ok">Schließen</button>
+  </div>`;
+  document.body.appendChild(dlg);
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    dlg.remove();
+    opener?.focus?.();
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  dlg.onclick = (e) => { if (e.target === dlg || e.target.closest('#news-ok')) close(); };
+  $('.news', dlg).focus();
 }
 
 function weekDone() {
@@ -1095,7 +1121,7 @@ function renderSettings() {
       <label class="btn ghost">Importieren<input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <button class="link danger" id="reset">Alle Daten löschen</button>
     </section>
-    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version <span id="app-version">${versionLabel(null)}</span> · <a href="datenschutz.html">Datenschutz</a></p>`;
+    <p class="disclaimer">Stechender oder ausstrahlender Schmerz, Taubheit, Schwindel oder Brustenge: sofort aufhören. Muskelbrennen und Anstrengung sind normal. Die App ersetzt keine Einweisung durch Trainer:innen oder ärztlichen Rat.<br>boly-fit · Version <span id="app-version">${versionLabel(null)}</span> · <button class="link inline" id="whats-new" aria-haspopup="dialog">Was ist neu</button> · <a href="datenschutz.html">Datenschutz</a></p>`;
   buildNumber().then((n) => { const el = $('#app-version'); if (el) el.textContent = versionLabel(n); });
   bellEditor($('#bells'), null, 'Keine Kettlebell eingetragen. Körpergewicht, Pilates und Mobilität gehen ohne. Vor einem Kettlebell-Plan fragt die App nach deinen Kettlebells.');
   dayEditor($('#days'));
@@ -1130,6 +1156,7 @@ function renderSettings() {
   const off = coach.onVoices(() => ($('#voice-box') ? drawVoices() : off()));
   $('#test').onclick = preview;
   $('#export').onclick = () => exportBackup().then(() => route());
+  $('#whats-new').onclick = whatsNew;
   $('#install-hint-on') && ($('#install-hint-on').onclick = () => { update((s) => (s.settings.installHint = true)); route(); });
   $('#import').onchange = async (e) => {
     const f = e.target.files[0];

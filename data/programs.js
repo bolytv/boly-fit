@@ -9,7 +9,7 @@
 //                                                              – Zeitübung (Mobilität, Tragen, Halten); sides: seconds je Seite,
 //                                                                turns: seconds geteilt auf zwei Richtungen (turns der Übung)
 //  pair     { name, rounds, intervall, items:[{ex, reps:[min,max]}, …] }
-//                                                              – Supersatz: zwei Übungen im Wechsel, jede mit
+//                                                              – Supersatz: zwei (oder drei) Übungen im Wechsel, jede mit
 //                                                                eigenem Wiederholungsbereich (Doppel-Progression);
 //                                                                intervall: true = Intervall-Paar mit kurzen Übergängen
 //  rest     { seconds }
@@ -347,7 +347,7 @@ export const PROGRAMS = [
         changeRest: 60, // dichte Einheit: kürzere Pause zwischen den Intervallen
         blocks: [
           WARM_BW,
-          { type: 'pair', name: 'Intervall 1', rounds: 4, intervall: true, bw: true, noteInfo: true, note: 'Im Wechsel, nur kurze Übergänge. Geht es nicht mehr sauber, lieber eine Wiederholung weniger.', items: [{ ex: 'split-squat', reps: [6, 10] }, { ex: 'pike-pushup', reps: [4, 8] }] },
+          { type: 'pair', name: 'Intervall 1', rounds: 3, intervall: true, bw: true, noteInfo: true, note: 'Im Wechsel, nur kurze Übergänge. Geht es nicht mehr sauber, lieber eine Wiederholung weniger.', items: [{ ex: 'split-squat', reps: [6, 10] }, { ex: 'pike-pushup', reps: [4, 8] }, { ex: 'backpack-row', reps: [8, 15] }] },
           { type: 'pair', name: 'Intervall 2', rounds: 4, intervall: true, bw: true, items: [{ ex: 'bridge', reps: [10, 15] }, { ex: 'ytw', reps: [4, 8] }] },
           { type: 'timed', ex: 'dead-bug-bw', seconds: 30, range: [30, 45], step: 5, rounds: 2, rest: 20, bw: true, note: 'Arme gestreckt zur Decke. Arm und Bein gegengleich langsam absenken.' },
           COOL_BW,

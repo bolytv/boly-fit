@@ -83,6 +83,7 @@ data/exercises.js      Übungen (dazu EASIER: leichtere Variante bei Beschwerden
 data/programs.js       Trainingspläne
 data/poses.js          Posen der Strichfiguren
 data/images.js         Liste der vorhandenen echten Übungsbilder (IMAGES Mann, IMAGES_W Frau)
+data/changelog.js      „Was ist neu“: Änderungen je Version (in der App unter Mehr, ganz unten)
 icons/                 App-Icons (Kettlebell in Lindgrün auf Dunkel, auch maskable und Apple-Touch-Icon)
 fonts/                 Schriften Barlow Condensed und Manrope (woff2, lokal) mit Lizenztexten (SIL OFL)
 audio/                 stille Schleife, Signaltöne und Countdown-Spuren als MP3 (Ton bei stummem iPhone)
@@ -143,6 +144,10 @@ Die Prompts für die Übungsbilder stehen in [`docs/BILD-PROMPTS.md`](docs/BILD-
 Übungen ohne Eintrag zeigen weiterhin die Strichfigur. Bilder werden beim ersten Anzeigen offline zwischengespeichert.
 
 Frauen-Varianten liegen unter `img/exercises/w/<id>-<n>.webp` und stehen in `IMAGES_W`. Sie sind nicht im Precache; ist „Frau“ gewählt, lädt die App sie einmal im Hintergrund vom eigenen Server nach.
+
+## Updates
+
+Änderungen werden in **Paketen** ausgeliefert: je Paket ein Sprung von `VERSION` in `sw.js` (sichtbar als 1.1, 1.2 …) und ein Eintrag in `data/changelog.js` („Was ist neu“ unter Mehr, neueste Version oben, kurz und in du-Form). Ausnahme: Sicherheitsrelevante Korrekturen und Änderungen, die ein Gesundheitsrisiko beheben, gehen sofort einzeln live – ebenfalls mit Changelog-Eintrag.
 
 ## Updates ausliefern
 

@@ -229,12 +229,28 @@ const HOLD = new Set(['getup', 'half-getup', 'windmill', 'goblet-squat', 'front-
  * Eine kurze Empfehlung, wie es ohne schwerere Kettlebell (bzw. über der höchsten Stufe) weitergeht:
  * schnelle Übungen über Dichte, Kniebeugen, Brücken und Rudern über eine Pause am Umkehrpunkt,
  * Drücken und Kreuzheben über langsames Ablassen.
+ * „Mehr Dichte“ setzt der Trainer selbst um: kürzere Pause zwischen den Sätzen bzw. Leitern (denseRest).
+ * Im EMOM gibt es keine Satzpause (der Rest der Minute ist die Pause, das Ziel bleibt bei höchstens 15 Wdh.):
+ * dort statt Dichte „Explosiver“. type: Block-Typ ('sets', 'ladder', 'emom').
  */
-export function variantFor(exId) {
+export function variantFor(exId, type) {
   if (EX[exId]?.cat === 'pilates') return { key: 'tempo', short: 'Noch langsamer', text: 'Noch langsamer: jede Wiederholung über vier Zählzeiten hin und vier zurück, am Endpunkt kurz halten.' };
-  if (DENSE.has(exId)) return { key: 'dichte', short: 'Mehr Dichte', text: 'Mehr Dichte: die Pause zwischen den Sätzen auf etwa 15 Sekunden kürzen.' };
+  if (DENSE.has(exId) && type === 'emom') return { key: 'explosiv', short: 'Explosiver', text: 'Explosiver: beim Ziel bleiben und jede Wiederholung noch kraftvoller und sauberer ausführen.' };
+  if (DENSE.has(exId)) return { key: 'dichte', short: 'Mehr Dichte', text: `Mehr Dichte: Der Trainer kürzt die Pause zwischen den Sätzen auf ${REST_DENSE} Sekunden.` };
   if (HOLD.has(exId)) return { key: 'pause', short: 'Pause am Umkehrpunkt', text: 'Pause am Umkehrpunkt: jede Wiederholung 2 Sekunden halten, unten bzw. oben.' };
   return { key: 'tempo', short: '3 s ablassen', text: 'Langsamer: jede Wiederholung 3 Sekunden ablassen.' };
+}
+
+/** „Mehr Dichte“: Pause zwischen den Sätzen bzw. Leitern (statt 30 s), nie kürzer. */
+export const REST_DENSE = 15;
+
+/**
+ * Pause zwischen Sätzen bzw. Leitern eines Blocks: normal base, mit der Variante „Mehr Dichte“ (atTop, variantFor)
+ * 15 s weniger, aber nie unter REST_DENSE. Wechselpausen zur nächsten Übung bleiben gleich.
+ */
+export function denseRest(b, base) {
+  if (!['sets', 'ladder'].includes(b.type) || b.light || !atTop(b) || variantFor(b.ex, b.type).key !== 'dichte') return base;
+  return Math.max(REST_DENSE, base - 15);
 }
 
 /**
@@ -593,7 +609,7 @@ function build(workout) {
         const reps = targetFor(b);
         const ramp = rampFor(b, b.sets); // Zwischenstufe: die ersten Sätze mit der schweren Kettlebell
         for (let i = 0; i < b.sets; i++) {
-          if (i) rest(workout.setRest ?? REST.set);
+          if (i) rest(denseRest(b, workout.setRest ?? REST.set));
           const heavy = ramp && i < ramp.heavy;
           steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps: heavy ? ramp.reps : reps, target: heavy ? ramp.reps : reps,
             weight: heavy ? ramp.to : weightFor(b), perSide: ex.unilateral, setNo: i + 1, setTotal: b.sets, bi, note: b.note, section, level,
@@ -614,10 +630,10 @@ function build(workout) {
         const total = n * b.rungs.length;
         const ramp = rampFor(b, n); // Zwischenstufe: die ersten Leitern mit der schweren Kettlebell
         for (let l = 0; l < n; l++) {
-          if (l) rest(REST.set);
+          if (l) rest(denseRest(b, REST.set));
           const heavy = ramp && l < ramp.heavy;
           b.rungs.forEach((r, ri) => {
-            if (ri) rest(Math.min(b.restRung ?? REST.set, REST.set));
+            if (ri) rest(Math.min(b.restRung ?? REST.set, denseRest(b, REST.set)));
             setNo++;
             steps.push({ kind: 'work', mode: 'reps', ex: b.ex, reps: r, weight: heavy ? ramp.to : weightFor(b), perSide: ex.unilateral,
               ramp: heavy || undefined, rampBlock: ramp ? true : undefined,
@@ -742,15 +758,15 @@ export function secPerRep(exId, level = null) {
  * Sekunden je Wiederholung für eine Variante (atTop/variantFor), die der Trainer an der schwersten Kettlebell
  * bzw. höchsten Stufe empfiehlt: „Pause am Umkehrpunkt“ und „3 s ablassen“ je etwa 2 s mehr, Pilates
  * „Noch langsamer“ (vier Zählzeiten hin, vier zurück) mindestens 9 s. Stufen mit eigenem Tempo (secPerRep)
- * enthalten ihre Pause bzw. ihr Tempo schon. „Mehr Dichte“ verlängert nichts.
+ * enthalten ihre Pause bzw. ihr Tempo schon. „Mehr Dichte“ und „Explosiver“ verlängern nichts (Dichte kürzt die Pausen, denseRest).
  */
 function variantSeconds(s, base, blocks) {
   if (!blocks || s.section !== 'Training' || s.rampBlock) return base;
   const vb = s.blk ?? blocks[s.bi];
   if (!vb?.ex || !atTop(vb)) return base;
   if (exAt(s.ex, s.level)?.secPerRep) return base;
-  const v = variantFor(s.ex);
-  if (v.key === 'dichte') return base;
+  const v = variantFor(s.ex, vb.type);
+  if (v.key === 'dichte' || v.key === 'explosiv') return base;
   return EX[s.ex]?.cat === 'pilates' ? Math.max(base, 9) : base + 2;
 }
 
@@ -814,23 +830,47 @@ export function focusOf(workout) {
   return top.filter(([, v], i) => i < 2 || (i < 4 && v >= max * 0.4)).map(([g]) => g);
 }
 
+/**
+ * EMOM: Wer in Summe weniger als diesen Anteil der geplanten Wiederholungen geschafft hat (eingetragen je Minute
+ * im Trainer), geht gleich eine Wiederholung pro Minute zurück; knapp verfehlt zählt wie ein Fehlversuch.
+ */
+export const EMOM_MISS = 0.8;
+
 /** Blöcke, die bewertet werden und eine Steigerung bekommen. */
 export const PROGRESSIVE = ['sets', 'ladder', 'emom'];
 
 // ---------- Tragen und Halten: Steigerung über die Zeit ----------
 
-/** Sekunden einer Zeitübung: mit range die erreichte Zeit (secs im Übungsstand) im Bereich, sonst fest. */
+/**
+ * Obergrenze je Übungsart für Tragen und Halten (Sekunden je Runde bzw. Seite), gilt zusätzlich zum range des Plans.
+ * Länger bringt kaum mehr Kraft, nur Ermüdung, und die Haltung leidet – weiter geht es über Gewicht bzw. Stufe:
+ *  - Koffer- und Rack-Tragen 60 s: danach entscheidet die Griffkraft, nicht mehr der Rumpf.
+ *  - Überkopf-Tragen 45 s: Schulter unter Last über Kopf, müde wird der Arm unsicher.
+ *  - Dead Bug 45 s: langsam und kontrolliert, danach geht der untere Rücken ins Hohlkreuz.
+ *  - Unterarmstütz 60 s, Seitstütz 45 s je Seite: länger halten bringt wenig, besser die schwerere Stufe.
+ *  - Hundert 60 s: 100 Pumpbewegungen dauern etwa eine Minute.
+ * Andere Halteübungen mit range: 60 s.
+ */
+export const HOLD_MAX = { 'suitcase-carry': 60, 'rack-carry': 60, 'overhead-carry': 45, 'dead-bug': 45, 'dead-bug-bw': 45,
+  'pi-plank': 60, 'pi-side-plank': 45, 'pi-hundred': 60 };
+const holdMax = (exId) => HOLD_MAX[exId] ?? 60;
+/** Zeitbereich [von, bis] einer Zeitübung mit range, oben durch HOLD_MAX begrenzt. */
+const holdRange = (b) => { const hi = Math.min(b.range[1], holdMax(b.ex)); return [Math.min(b.range[0], hi), hi]; };
+
+/** Sekunden einer Zeitübung: mit range die erreichte Zeit (secs im Übungsstand) im Bereich (höchstens HOLD_MAX), sonst fest. */
 export function secondsFor(b) {
   if (b.type !== 'timed' || !b.range) return b.seconds;
   const v = exState(b.ex).secs;
-  return clamp(Number.isFinite(v) ? v : b.seconds, b.range[0], b.range[1]);
+  const [lo, hi] = holdRange(b);
+  return clamp(Number.isFinite(v) ? v : b.seconds, lo, hi);
 }
 
 /**
  * Steigerung für Tragen und Halten (timed mit range: [von, bis] Sekunden, step: Schritt, Standard 5 s).
  * Treffer heißt: jede Runde (jede Seite) die volle Zeit gehalten. Dann nächstes Mal step Sekunden mehr,
- * bis zum oberen Ende. Dort beim Tragen mit bellUp die nächstschwerere Kettlebell und wieder unten
- * beginnen; sonst bleibt es (Überkopf-Tragen bleibt leicht, Dead Bug ohne Gewicht).
+ * bis zum oberen Ende (höchstens HOLD_MAX der Übung). Dort beim Tragen mit bellUp die nächstschwerere Kettlebell
+ * und wieder unten beginnen, bei Stufen-Übungen die nächste Stufe (mit dem vorhandenen Equipment), wieder unten;
+ * sonst bleibt es (Überkopf-Tragen bleibt leicht, Dead Bug ohne Gewicht).
  * Eine Runde vorzeitig beendet: Fehlversuch, zweimal hintereinander: step zurück. Runden ausgelassen,
  * die übrigen voll gehalten: Die Zeit bleibt.
  * results: [{ block, weight, done, full, planned }] – done: gelaufene Runden, full: davon mit voller Zeit,
@@ -844,11 +884,15 @@ export function holdSuggestions(results) {
     if (b?.type !== 'timed' || !b.range || seen.has(b.ex) || !r.planned || !r.done) continue;
     seen.add(b.ex);
     const ex = EX[b.ex];
-    const [lo, hi] = b.range;
+    const [lo, hi] = holdRange(b);
     const step = b.step ?? 5;
     const st = exState(b.ex);
     const bellUp = !!b.bellUp && ex.load !== 'none' && !b.bw && !b.light;
     const cur = { weight: r.weight ?? 0, value: secondsFor(b) };
+    // Stufen-Übung (nicht mit fester Stufe im Plan): am oberen Ende die nächste Stufe
+    const lv = ex.levels && b.level === undefined ? (Number.isInteger(r.level) ? r.level : levelOf(b.ex)) : null;
+    if (lv !== null) cur.level = lv;
+    const up = lv !== null ? nextLevel(b.ex, lv, 1) : null;
     let next = { ...cur };
     let text;
     let neg = false;
@@ -862,6 +906,9 @@ export function holdSuggestions(results) {
       } else if (heavier) {
         next = { weight: heavier, value: lo };
         text = `Oberes Ziel erreicht! Weiter mit ${heavier} kg, wieder ${lo} s.`;
+      } else if (up !== null) {
+        next = { ...cur, level: up, value: lo };
+        text = `Oberes Ziel erreicht! Weiter mit Stufe ${up + 1}: ${ex.levels[up].name}, wieder ${lo} s.`;
       } else text = 'Oberes Ziel erreicht – bleib bei dieser Zeit und halte sie sauber.';
     } else if (r.full === r.done) {
       text = 'Nicht alle Runden gemacht – die Zeit bleibt.';
@@ -878,7 +925,7 @@ export function holdSuggestions(results) {
       } else text = 'Die Zeit bleibt – nächstes Mal die volle Zeit halten.';
     }
     out.push({ ex: b.ex, name: ex.name, field: 'secs', failField: 'holdFails', cur, next, fails, neg, text, bw: !bellUp, hold: true,
-      changed: next.value !== cur.value || next.weight !== cur.weight });
+      changed: next.value !== cur.value || next.weight !== cur.weight || next.level !== cur.level });
   }
   return out;
 }
@@ -899,6 +946,8 @@ export function holdSuggestions(results) {
  *   targets: Ziel je Satz (Zwischenstufe: schwere Sätze haben ein anderes Ziel), heavyDone: Anzahl geschaffter schwerer Sätze.
  *   incomplete: nicht alle geplanten Sätze gemacht (vorzeitig beendet, übersprungen) – dann keine Steigerung;
  *   ein Rückschritt („schwer“, Ziel verfehlt) zählt wie bisher.
+ * EMOM: Gesteigert wird nur, wenn in jeder Minute alle Wiederholungen geschafft sind; deutlich weniger
+ * (unter EMOM_MISS) nimmt das Ziel gleich um eine Wiederholung zurück.
  * Jeder Vorschlag trägt neg: true, wenn er ein Rückschritt wäre oder Fehlversuche zählt (für Kurzfassung).
  */
 export function suggestions(results) {
@@ -987,7 +1036,7 @@ export function suggestions(results) {
           ? `Du hast ${r.done.length > 1 ? 'in jedem Satz ' : ''}${got} geschafft – nächstes Mal ${next.value} ${unit}.`
           : `Nächstes Mal ${next.value} ${unit}.`;
       } else if (levels) {
-        text = `Höchste Stufe${lockTxt()} und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
+        text = `Höchste Stufe${lockTxt()} und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex, b.type).text}`;
       } else {
         const heavier = heavierBell(b, cur.weight);
         if (heavier && ex.load !== 'none') {
@@ -1001,20 +1050,27 @@ export function suggestions(results) {
           }
         } else {
           text = ex.cat === 'pilates'
-            ? `Oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`
+            ? `Oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex, b.type).text}`
             : ex.load !== 'none' && nextBell(cur.weight, 1) && cur.weight
-            ? `Oberes Ziel erreicht. Hier bleibt es bei der leichtesten Kettlebell. Weiter mit einer Variante – ${variantFor(b.ex).text}`
+            ? `Oberes Ziel erreicht. Hier bleibt es bei der leichtesten Kettlebell. Weiter mit einer Variante – ${variantFor(b.ex, b.type).text}`
             : ex.load === 'none'
             ? 'Ziel erreicht – bleib dran.'
             : !cur.weight && !hasBells()
             ? 'Oberes Ziel erreicht. Mit einer Kettlebell geht es weiter: Trag sie unter Mehr › Meine Kettlebells ein.'
-            : `Schwerste Kettlebell und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex).text}`;
+            : `Schwerste Kettlebell und oberes Ziel erreicht. Weiter mit einer Variante – ${variantFor(b.ex, b.type).text}`;
         }
       }
     } else {
       neg = true;
       fails += 1;
-      if (fails >= 2 && cur.value > lo) {
+      // EMOM: in Summe deutlich weniger geschafft (unter EMOM_MISS des Ziels) – gleich eine Wiederholung zurück
+      const sum = (xs) => xs.reduce((a, x) => a + x, 0);
+      const missed = b.type === 'emom' && r.done.length && sum(r.done) < EMOM_MISS * sum(r.done.map((_, i) => goalAt(i)));
+      if (missed && cur.value > lo) {
+        next.value = cur.value - 1;
+        text = `Deutlich weniger geschafft – nächstes Mal ${next.value} ${unit}.`;
+        fails = 0;
+      } else if (fails >= 2 && cur.value > lo) {
         next.value = cur.value - 1;
         text = `Zweimal zu schwer – wir gehen auf ${next.value} ${unit} zurück.`;
         fails = 0;

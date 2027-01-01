@@ -99,7 +99,7 @@ test('Ersatzlogik: alle Kombinationen aus Rucksack, Tisch und Bank', () => {
   }
 });
 
-test('ohne Rucksack, mit Tisch: Einheiten A, C, D rudern am Tisch, mit Hinweis im Trainer', () => {
+test('ohne Rucksack, mit Tisch: Einheiten A, B, C, D rudern am Tisch, mit Hinweis im Trainer', () => {
   S.replaceAll(known(['mat', 'bench', 'towel', 'table']));
   const a = W.forWeek(KG.workouts[0], 1);
   const row = a.blocks.find((b) => b.type === 'pair').items[1];
@@ -115,6 +115,11 @@ test('ohne Rucksack, mit Tisch: Einheiten A, C, D rudern am Tisch, mit Hinweis i
   assert.deepEqual(ladder.rungs, [2, 4, 6]);
   const d = W.forWeek(KG.workouts[3], 1);
   assert.ok(JSON.stringify(d.blocks).includes('"table-row"'));
+  // Einheit B (seit 1.1): Tisch-Rudern im Intervall 1 nach dem Pike-Liegestütz
+  const b = W.forWeek(KG.workouts[1], 1);
+  const trio = b.blocks.find((x) => x.type === 'pair' && x.items.some((it) => it.ex === 'table-row'));
+  assert.deepEqual(trio.items.map((it) => it.ex), ['split-squat', 'pike-pushup', 'table-row']);
+  assert.equal(trio.items[2].swap, NOTE);
 });
 
 test('Steigerung: Stufe für Stufe, Füße erhöht nur mit Bank', () => {

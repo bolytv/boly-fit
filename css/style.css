@@ -706,6 +706,13 @@ body.no-tabs .tabbar, body.in-workout .tabbar { display: none; }
 .sheet-card .chips { margin: 12px 0 16px; }
 .sheet-card .chip { min-height: 52px; min-width: 72px; font-size: 1.05rem; }
 .sheet-card .btn { width: 100%; }
+/* „Was ist neu“: lange Liste im Sheet scrollbar */
+.news { max-height: 85vh; max-height: 85svh; overflow-y: auto; }
+.news h4 { margin: 14px 0 4px; }
+.news ul { margin: 0; padding-left: 1.2em; line-height: 1.5; }
+.news li { margin: 0 0 4px; }
+.news .btn { margin-top: 16px; }
+.news:focus { outline: none; }
 .kb-ask .btn:disabled { opacity: .55; cursor: default; } /* Kettlebell-Abfrage: „Weiter“ erst mit mindestens einer Kettlebell */
 /* Passwort-Dialog der Sicherung: oben, damit die Bildschirmtastatur ihn nicht verdeckt */
 .sheet.dlg { align-items: flex-start; padding: calc(16px + var(--sat)) calc(12px + var(--sar)) 16px calc(12px + var(--sal)); overflow-y: auto; }
@@ -959,6 +966,14 @@ body.in-workout { overflow: hidden; }
 .pl-goal { margin: 0 0 2px; color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .07em; }
 .pl-done b.big { font-size: min(2.8rem, 60px); font-weight: 800; line-height: 1; min-width: 2ch; }
 .pl-done .icon-btn { width: 56px; height: 56px; flex-basis: 56px; font-size: 1.7rem; }
+/* EMOM: Eingabe „Geschafft“ in einer Zeile, Ring etwas kleiner – „Weiter“ bleibt ohne Scrollen sichtbar */
+.pl-emom .pl-ring { --ring: min(44vw, 18vh, 200px); }
+.pl-emom .pl-done-row + .pl-row { margin-top: 8px; }
+.pl-done-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2px 0 0; }
+.pl-done-row .pl-goal { margin: 0; }
+.pl-done-row .pl-done { margin: 0; gap: 12px; }
+.pl-done-row .pl-done .icon-btn { width: 48px; height: 48px; flex-basis: 48px; }
+.pl-done-row .pl-done b.big { font-size: 2.2rem; }
 
 .pl-work .btn.xl { min-height: 72px; font-size: 1.7rem; margin-top: 12px; }
 
@@ -1120,6 +1135,8 @@ body.in-workout { overflow: hidden; }
 /* Zwischenstufe und Variante im Trainer: ruhige Zeile unter dem Ziel */
 .pl-ramp { margin: 2px auto 4px; color: var(--muted); font-size: .92rem; line-height: 1.5; }
 .pl-ramp b { color: var(--text); font-weight: 700; }
+/* Ersatz wegen fehlenden Equipments: kompakt direkt unter dem Übungsnamen */
+.pl-swap { margin: 0 auto 4px; color: var(--muted); font-size: .85rem; line-height: 1.3; }
 
 /* „Fertig“: groß und unten im Daumenbereich, Ein-Hand-Bedienung. Der Arbeitsbereich füllt den ersten
    Bildschirm, die Technik-Box folgt darunter. Auf kleinen Bildschirmen bleibt der Knopf unten stehen. */
@@ -1189,6 +1206,7 @@ body.in-workout { overflow: hidden; }
 @media (min-height: 740px) {
   .pl-ring { --ring: min(64vw, 30vh, 260px); }
   .pl-reps .pl-ring { --ring: min(58vw, 24vh, 240px); }
+  .pl-emom .pl-ring { --ring: min(56vw, 24vh, 240px); }
   .pl-num .big { font-size: min(44vw, 19vh, 180px); }
   .pl-work .btn.xl.pl-fertig { min-height: 78px; }
 }
